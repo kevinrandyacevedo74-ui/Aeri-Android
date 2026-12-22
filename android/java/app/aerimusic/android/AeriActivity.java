@@ -102,6 +102,12 @@ public final class AeriActivity extends NativeActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         edges = new Edges(this);
+        // Android owns PiP bounds. Redraw the actual resized surface, even
+        // when paused, without feeding its size back as a new aspect ratio.
+        getWindow().getDecorView().addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            if (isInPictureInPictureMode() && (r-l != or-ol || b-t != ob-ot))
+                command("pip", 1);
+        });
         keyboard = new Keyboard(this);
         addContentView(keyboard, new ViewGroup.LayoutParams(1, 1));
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -184,7 +190,10 @@ public final class AeriActivity extends NativeActivity {
 
     private PictureInPictureParams pipParams(String ratio) {
         int width = Math.min(2300, Math.max(435, Integer.parseInt(ratio)));
-        return new PictureInPictureParams.Builder().setAspectRatio(new Rational(width, 1000)).build();
+        PictureInPictureParams.Builder params = new PictureInPictureParams.Builder()
+            .setAspectRatio(new Rational(width, 1000));
+        if (Build.VERSION.SDK_INT >= 31) params.setSeamlessResizeEnabled(true);
+        return params.build();
     }
 
     private void dispatch(String op, String arg) {
@@ -206,7 +215,7 @@ public final class AeriActivity extends NativeActivity {
                     boolean entered = false;
                     try {
                         if (foreground && getPackageManager().hasSystemFeature("android.software.picture_in_picture")) {
-                            keyboard.show(false);
+                            keyboard.show("0");
                             entered = enterPictureInPictureMode(pipParams(arg));
                         }
                     } catch (RuntimeException unavailable) { /* Disabled by the device or user. */ }
@@ -215,7 +224,7 @@ public final class AeriActivity extends NativeActivity {
                 case "pip-ratio":
                     if (isInPictureInPictureMode()) setPictureInPictureParams(pipParams(arg));
                     break;
-                case "keyboard": keyboard.show(arg.equals("1")); break;
+                case "keyboard": keyboard.show(arg); break;
                 case "fullscreen": fullscreen(arg.equals("1")); break;
                 case "awake":
                     if (arg.equals("1")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

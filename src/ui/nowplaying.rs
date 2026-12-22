@@ -1798,30 +1798,41 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
         }
         None => video_placeholder(ui, picture, track, radius.nw as f32),
     }
-    let cover = named(ui.interact(picture, ui.scope_id().with(("video-playback", &track.id)), Sense::click()), if app.playing() { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }).on_hover_cursor(egui::CursorIcon::PointingHand);
-    let hover = theme::anim_bool(ui.ctx(), ("video-playback-hover", &track.id), cover.hovered(), 0.16);
-    if hover > 0.0 {
-        ui.painter().circle_filled(picture.center(), 38.0, theme::shade(0.58 * hover));
-        widgets::icon_at(ui, picture.center(), if app.playing() || app.buffering { icon::PAUSE } else { icon::PLAY }, 37.0, theme::with_alpha(Color32::WHITE, hover));
+    #[cfg(target_os = "android")]
+    {
+        let aspect = w / h.max(1.0);
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("android-video-aspect"), aspect));
+        let controls = Rect::from_center_size(picture.center(),
+            vec2(picture.width().max(248.).min(stage.width()), picture.height()));
+        touch_video(app, ui, controls, track, false);
     }
-    if cover.double_clicked() {
-        // The first of the two clicks paused it, or played it: back as it was.
-        app.actions.push(Action::TogglePlay);
-        app.set_video_fullscreen(ui.ctx(), true);
-    } else if cover.clicked() {
-        app.actions.push(Action::TogglePlay);
-    }
-    // Picture in picture at the video's top right while it's pointed at, full screen at
-    // its bottom right.
-    if ui.rect_contains_pointer(picture) || hover > 0.0 {
-        let over = if ui.rect_contains_pointer(picture) { 1.0 } else { hover };
-        let pip = pos2(picture.right() - 30.0, picture.top() + 30.0);
-        if corner_button(ui, pip, icon::PICTURE_IN_PICTURE, &crate::tr!("player-with-shortcut", action = crate::tr!("player-pip"), key = "Ctrl+M"), over).clicked() {
-            app.actions.push(Action::Mini(true));
+    #[cfg(not(target_os = "android"))]
+    {
+        let cover = named(ui.interact(picture, ui.scope_id().with(("video-playback", &track.id)), Sense::click()), if app.playing() { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let hover = theme::anim_bool(ui.ctx(), ("video-playback-hover", &track.id), cover.hovered(), 0.16);
+        if hover > 0.0 {
+            ui.painter().circle_filled(picture.center(), 38.0, theme::shade(0.58 * hover));
+            widgets::icon_at(ui, picture.center(), if app.playing() || app.buffering { icon::PAUSE } else { icon::PLAY }, 37.0, theme::with_alpha(Color32::WHITE, hover));
         }
-        let full = pos2(picture.right() - 30.0, picture.bottom() - 30.0);
-        if corner_button(ui, full, icon::EXPAND, &crate::tr!("player-with-shortcut", action = crate::tr!("player-full-screen"), key = "F"), over).clicked() {
+        if cover.double_clicked() {
+            // The first of the two clicks paused it, or played it: back as it was.
+            app.actions.push(Action::TogglePlay);
             app.set_video_fullscreen(ui.ctx(), true);
+        } else if cover.clicked() {
+            app.actions.push(Action::TogglePlay);
+        }
+        // Picture in picture at the video's top right while it's pointed at, full screen at
+        // its bottom right.
+        if ui.rect_contains_pointer(picture) || hover > 0.0 {
+            let over = if ui.rect_contains_pointer(picture) { 1.0 } else { hover };
+            let pip = pos2(picture.right() - 30.0, picture.top() + 30.0);
+            if corner_button(ui, pip, icon::PICTURE_IN_PICTURE, &crate::tr!("player-with-shortcut", action = crate::tr!("player-pip"), key = "Ctrl+M"), over).clicked() {
+                app.actions.push(Action::Mini(true));
+            }
+            let full = pos2(picture.right() - 30.0, picture.bottom() - 30.0);
+            if corner_button(ui, full, icon::EXPAND, &crate::tr!("player-with-shortcut", action = crate::tr!("player-full-screen"), key = "F"), over).clicked() {
+                app.set_video_fullscreen(ui.ctx(), true);
+            }
         }
     }
     let y = picture.bottom() + 12.0;
@@ -1854,6 +1865,94 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
         } else {
             super::shell::queue_list(app, &mut q, "np");
         }
+    }
+}
+
+/// Android has no hover. A tap reveals or hides the overlay, and only the
+/// explicit playback button may pause the song.
+#[cfg(target_os = "android")]
+fn touch_video(app: &mut App, ui: &mut Ui, area: Rect, track: &crate::model::Track, full: bool) {
+    let ctx = ui.ctx().clone();
+    let id = ui.scope_id().with(("touch-video", &track.id, full));
+    let stage = named(ui.interact(area, id, Sense::click()), crate::tr!("ui-video"));
+    let now = ctx.input(|i| i.time);
+    let key = still_since_id();
+    let mut since = ctx.data(|d| d.get_temp::<f64>(key)).unwrap_or(now);
+    let playing = app.playing() || app.buffering;
+    let hold = !playing || app.seek_drag.is_some() || egui::Popup::is_any_open(&ctx);
+    let visible = hold || now - since < 3.0;
+    if stage.double_clicked() {
+        app.set_video_fullscreen(&ctx, !full);
+        return;
+    }
+    if stage.clicked() {
+        since = if visible && !hold { now - 4.0 } else { now };
+    } else if hold || (visible && ctx.input(|i| i.pointer.any_down())) {
+        since = now;
+    }
+    ctx.data_mut(|d| d.insert_temp(key, since));
+    if !hold {
+        if now - since >= 3.0 { return; }
+        ctx.request_repaint_after(Duration::from_secs_f64((3.0 - (now - since)).clamp(0.01, 3.0)));
+    }
+    let controls = super::android_layout::video_controls(area);
+    let color = Color32::WHITE;
+    if full { ui.painter().rect_filled(area, 0.0, theme::shade(0.27)); }
+    let (pos, total) = song_times(app, track);
+    if let Some(hit) = controls.seek {
+        super::shell::vgradient(ui.painter(), area.with_min_y(hit.top() - 14.), Color32::TRANSPARENT, theme::shade(0.6));
+        seek_line(app, ui, hit, id.with("seek"), (pos,total), app.accent_color());
+    }
+    let button = |i: usize, glyph, name: &str| {
+        let r = controls.buttons[i];
+        let response = named(ui.interact(r, id.with(i), Sense::click()), name);
+        let radius = (r.width()*0.5 - 2.).max(0.);
+        ui.painter().circle_filled(r.center(), radius, theme::shade(if response.is_pointer_button_down_on() { 0.85 } else { 0.60 }));
+        widgets::icon_at(ui, r.center(), glyph, (radius * 1.25).min(27.), color);
+        response.clicked()
+    };
+    if button(0, icon::PICTURE_IN_PICTURE, crate::tr!("player-pip")) {
+        app.actions.push(Action::Mini(true));
+    }
+    if button(1, icon::SKIP_BACK, crate::tr!("ui-previous")) { app.prev(); }
+    if button(2, if playing { icon::PAUSE } else { icon::PLAY }, if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }) {
+        app.actions.push(Action::TogglePlay);
+    }
+    if button(3, icon::SKIP_FORWARD, crate::tr!("ui-next")) { app.next(); }
+    if button(4, if full { icon::SHRINK } else { icon::EXPAND },
+        if full { crate::tr!("player-exit-full-screen") } else { crate::tr!("player-full-screen") }) {
+        app.set_video_fullscreen(&ctx, !full);
+        return;
+    }
+    if !full { return; }
+    // The desktop footer needs more than a phone's width. Keep volume,
+    // quality and fill together in their own row above the transport.
+    let top = area.shrink2(vec2(8., 0.)).with_max_y(area.top()+48.);
+    let mut right = ui.new_child(egui::UiBuilder::new().max_rect(top).layout(egui::Layout::right_to_left(egui::Align::Center)));
+    right.spacing_mut().item_spacing.x = 2.;
+    let quality = app.video.as_ref().and_then(|(_,p,_)| p.as_ref()).map(crate::video::Player::height).filter(|&h| h > 0);
+    quality_button(app, &mut right, quality);
+    let fit = if app.video_fill { crate::tr!("player-fit-video") } else { crate::tr!("player-fill-video") };
+    if icon_button(&mut right, icon::MAXIMIZE_2, 22., fit, app.video_fill).clicked() {
+        set_video_fill(app, !app.video_fill);
+    }
+    let vol = app.audio.volume();
+    if icon_button(&mut right, if vol == 0. { icon::VOLUME_X } else { icon::VOLUME_2 }, 22.,
+        if vol == 0. { crate::tr!("ui-unmute") } else { crate::tr!("ui-mute") }, false).clicked() {
+        super::mini::toggle_mute(app, &right);
+    }
+    let width = (right.available_width()-4.).clamp(1.,100.);
+    let (slider, _) = right.allocate_exact_size(vec2(width,32.), Sense::hover());
+    super::shell::volume_slider(app, &mut right, slider, "video-full-vol");
+    if controls.buttons[2].top() >= area.top()+108. {
+        let w = area.width()-32.;
+        widgets::title_at(ui, area.min+vec2(16.,50.), &track.title, track.explicit, theme::bold(18.), color, w);
+        widgets::linked_text(ui, area.min+vec2(16.,76.), &track.artist_line(), &track.artists, theme::regular(14.), color, w, &mut app.actions);
+    }
+    if total > 0. && area.bottom()-controls.buttons[2].bottom() >= 72. {
+        let g = widgets::time_galley(ui, &super::fmt_running(pos,total,app.time_left), theme::regular(14.), color);
+        let at = pos2(area.left()+16.,area.bottom()-61.);
+        widgets::time_toggle(ui, Rect::from_min_size(at,g.size()).expand(5.), at, g, [color;2], &mut app.time_left);
     }
 }
 
@@ -1951,109 +2050,118 @@ fn video_fullscreen(app: &mut App, ui: &mut Ui, rect: Rect, track: &crate::model
         }
         None => video_placeholder(ui, picture, track, 0.0),
     }
-    let stage = named(ui.interact(rect, ui.scope_id().with("video-full-stage"), Sense::click()), if app.playing() { crate::tr!("ui-pause") } else { crate::tr!("ui-play") });
-    if stage.double_clicked() {
-        // The first of the two clicks paused it, or played it: back as it was.
-        app.actions.push(Action::TogglePlay);
-        app.set_fullscreen(&ctx, false);
-        return;
-    } else if stage.clicked() {
-        app.actions.push(Action::TogglePlay);
+    #[cfg(target_os = "android")]
+    {
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("android-video-aspect"), w / h.max(1.0)));
+        touch_video(app, ui, rect, track, true);
+        let _ = now;
     }
-    let bar_h = 104.0;
-    let pointer = ui.input(|i| i.pointer.hover_pos());
-    let on_controls = pointer.is_some_and(|p| p.y >= rect.bottom() - bar_h || p.y <= rect.top() + 88.0);
-    // A held button counts, and a wheel turned for the volume, as for the pointer.
-    let moved = super::pointer_hide::stirred(&ctx) || ui.input(|i| !i.events.is_empty());
-    let since = ctx.data(|d| d.get_temp::<f64>(still_since_id()));
-    let since = match since {
-        Some(t) if !moved => t,
-        _ => {
-            ctx.data_mut(|d| d.insert_temp(still_since_id(), now));
-            now
+    #[cfg(not(target_os = "android"))]
+    {
+        let stage = named(ui.interact(rect, ui.scope_id().with("video-full-stage"), Sense::click()), if app.playing() { crate::tr!("ui-pause") } else { crate::tr!("ui-play") });
+        if stage.double_clicked() {
+            // The first of the two clicks paused it, or played it: back as it was.
+            app.actions.push(Action::TogglePlay);
+            app.set_fullscreen(&ctx, false);
+            return;
+        } else if stage.clicked() {
+            app.actions.push(Action::TogglePlay);
         }
-    };
-    let busy = on_controls || app.seek_drag.is_some() || egui::Popup::is_any_open(&ctx) || !app.playing();
-    let quiet = !busy && now - since > super::pointer_hide::STILL_SECS;
-    let shown = theme::anim_bool(&ctx, "video-full-controls", !quiet, 0.25);
-    if !quiet && !busy {
-        // To see the pointer has been still long enough. Busy (paused, say), it never counts
-        // as still, so there's nothing to wait for.
-        ctx.request_repaint_after(std::time::Duration::from_millis(250));
-    }
-    // Full screen hides the pointer once it's still, but not on the controls kept up for it.
-    if on_controls {
-        super::pointer_hide::keep(&ctx);
-    }
-    if shown <= 0.02 {
-        return;
-    }
-    let painter = ui.painter();
-    let top = Rect::from_min_size(rect.min, vec2(rect.width(), 120.0));
-    super::shell::vgradient(painter, top, theme::shade(0.6 * shown), Color32::TRANSPARENT);
-    let bottom = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 160.0), rect.max);
-    super::shell::vgradient(painter, bottom, Color32::TRANSPARENT, theme::shade(0.75 * shown));
-    let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(rect));
-    cui.multiply_opacity(shown);
-    let ui = &mut cui;
-    let text_w = rect.width() - 56.0;
-    widgets::title_at(ui, pos2(rect.left() + 28.0, rect.top() + 22.0), &track.title, track.explicit, theme::bold(20.0), Color32::WHITE, text_w);
-    let line = track.artist_line();
-    widgets::linked_text(ui, pos2(rect.left() + 28.0, rect.top() + 50.0), &line, &track.artists, theme::regular(15.0), theme::text_dim(), text_w, &mut app.actions);
+        let bar_h = 104.0;
+        let pointer = ui.input(|i| i.pointer.hover_pos());
+        let on_controls = pointer.is_some_and(|p| p.y >= rect.bottom() - bar_h || p.y <= rect.top() + 88.0);
+        // A held button counts, and a wheel turned for the volume, as for the pointer.
+        let moved = super::pointer_hide::stirred(&ctx) || ui.input(|i| !i.events.is_empty());
+        let since = ctx.data(|d| d.get_temp::<f64>(still_since_id()));
+        let since = match since {
+            Some(t) if !moved => t,
+            _ => {
+                ctx.data_mut(|d| d.insert_temp(still_since_id(), now));
+                now
+            }
+        };
+        let busy = on_controls || app.seek_drag.is_some() || egui::Popup::is_any_open(&ctx) || !app.playing();
+        let quiet = !busy && now - since > super::pointer_hide::STILL_SECS;
+        let shown = theme::anim_bool(&ctx, "video-full-controls", !quiet, 0.25);
+        if !quiet && !busy {
+            // To see the pointer has been still long enough. Busy (paused, say), it never counts
+            // as still, so there's nothing to wait for.
+            ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        }
+        // Full screen hides the pointer once it's still, but not on the controls kept up for it.
+        if on_controls {
+            super::pointer_hide::keep(&ctx);
+        }
+        if shown <= 0.02 {
+            return;
+        }
+        let painter = ui.painter();
+        let top = Rect::from_min_size(rect.min, vec2(rect.width(), 120.0));
+        super::shell::vgradient(painter, top, theme::shade(0.6 * shown), Color32::TRANSPARENT);
+        let bottom = Rect::from_min_max(pos2(rect.left(), rect.bottom() - 160.0), rect.max);
+        super::shell::vgradient(painter, bottom, Color32::TRANSPARENT, theme::shade(0.75 * shown));
+        let mut cui = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+        cui.multiply_opacity(shown);
+        let ui = &mut cui;
+        let text_w = rect.width() - 56.0;
+        widgets::title_at(ui, pos2(rect.left() + 28.0, rect.top() + 22.0), &track.title, track.explicit, theme::bold(20.0), Color32::WHITE, text_w);
+        let line = track.artist_line();
+        widgets::linked_text(ui, pos2(rect.left() + 28.0, rect.top() + 50.0), &line, &track.artists, theme::regular(15.0), theme::text_dim(), text_w, &mut app.actions);
 
-    let (pos, total) = song_times(app, track);
-    let line_y = rect.bottom() - 66.0;
-    let hit = Rect::from_min_max(pos2(rect.left() + 20.0, line_y - 8.0), pos2(rect.right() - 20.0, line_y + 8.0));
-    let accent = app.accent_color();
-    seek_line(app, ui, hit, ui.scope_id().with("video-full-seek"), (pos, total), accent);
+        let (pos, total) = song_times(app, track);
+        let line_y = rect.bottom() - 66.0;
+        let hit = Rect::from_min_max(pos2(rect.left() + 20.0, line_y - 8.0), pos2(rect.right() - 20.0, line_y + 8.0));
+        let accent = app.accent_color();
+        seek_line(app, ui, hit, ui.scope_id().with("video-full-seek"), (pos, total), accent);
 
-    // The buttons under it: playing and the volume on the left, the rest on the right.
-    let row = Rect::from_min_max(pos2(rect.left() + 12.0, line_y + 10.0), pos2(rect.right() - 12.0, rect.bottom() - 6.0));
-    let mut left = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::left_to_right(egui::Align::Center)));
-    left.spacing_mut().item_spacing.x = 2.0;
-    if icon_button(&mut left, icon::SKIP_BACK, 20.0, crate::tr!("ui-previous"), false).clicked() {
-        app.prev();
+        // The buttons under it: playing and the volume on the left, the rest on the right.
+        let row = Rect::from_min_max(pos2(rect.left() + 12.0, line_y + 10.0), pos2(rect.right() - 12.0, rect.bottom() - 6.0));
+        let mut left = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        left.spacing_mut().item_spacing.x = 2.0;
+        if icon_button(&mut left, icon::SKIP_BACK, 20.0, crate::tr!("ui-previous"), false).clicked() {
+            app.prev();
+        }
+        let playing = app.playing() || app.buffering;
+        if icon_button(&mut left, if playing { icon::PAUSE } else { icon::PLAY }, 24.0, if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }, false).clicked() {
+            app.actions.push(Action::TogglePlay);
+        }
+        if icon_button(&mut left, icon::SKIP_FORWARD, 20.0, crate::tr!("ui-next"), false).clicked() {
+            app.next();
+        }
+        let vol = app.audio.volume();
+        let vglyph = if vol == 0.0 { icon::VOLUME_X } else if vol < 0.5 { icon::VOLUME_1 } else { icon::VOLUME_2 };
+        if icon_button(&mut left, vglyph, 19.0, if vol > 0.0 { crate::tr!("ui-mute") } else { crate::tr!("ui-unmute") }, false).clicked() {
+            super::mini::toggle_mute(app, &left);
+        }
+        let (slider, _) = left.allocate_exact_size(vec2(90.0, 20.0), Sense::hover());
+        super::shell::volume_slider(app, &mut left, slider, "video-full-vol");
+        left.add_space(14.0);
+        if total > 0.0 {
+            let g = widgets::time_galley(&left, &super::fmt_running(pos, total, app.time_left), theme::regular(13.5), Color32::WHITE);
+            // Room for the widest it gets (all the time left), so a second click doesn't land on
+            // the video (pause).
+            let w = widgets::time_galley(&left, &super::fmt_running(0.0, total, true), theme::regular(13.5), Color32::WHITE).size().x;
+            let (r, _) = left.allocate_exact_size(vec2(w, g.size().y), Sense::hover());
+            widgets::time_toggle(&left, r, r.min, g, [Color32::WHITE; 2], &mut app.time_left);
+        }
+        let mut right = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::right_to_left(egui::Align::Center)));
+        right.spacing_mut().item_spacing.x = 2.0;
+        if icon_button(&mut right, icon::SHRINK, 20.0, &crate::tr!("player-with-shortcut", action = crate::tr!("player-exit-full-screen"), key = crate::tr!("settings-esc")), false).clicked() {
+            app.set_fullscreen(&ctx, false);
+        }
+        if icon_button(&mut right, icon::PICTURE_IN_PICTURE, 19.0, &crate::tr!("player-with-shortcut", action = crate::tr!("player-pip"), key = "Ctrl+M"), false).clicked() {
+            app.actions.push(Action::Mini(true));
+        }
+        let fill_action = if app.video_fill { crate::tr!("player-fit-video") } else { crate::tr!("player-fill-video") };
+        let fill_tip = crate::tr!("player-with-shortcut", action = fill_action, key = "Z");
+        if icon_button(&mut right, icon::MAXIMIZE_2, 18.0, &fill_tip, app.video_fill).clicked() {
+            set_video_fill(app, !app.video_fill);
+        }
+        right.add_space(6.0);
+        // What it plays at: a video may not come as sharp as asked.
+        let playing_at = app.video.as_ref().and_then(|(_, p, _)| p.as_ref()).map(crate::video::Player::height).filter(|&h| h > 0);
+        quality_button(app, &mut right, playing_at);
     }
-    let playing = app.playing() || app.buffering;
-    if icon_button(&mut left, if playing { icon::PAUSE } else { icon::PLAY }, 24.0, if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }, false).clicked() {
-        app.actions.push(Action::TogglePlay);
-    }
-    if icon_button(&mut left, icon::SKIP_FORWARD, 20.0, crate::tr!("ui-next"), false).clicked() {
-        app.next();
-    }
-    let vol = app.audio.volume();
-    let vglyph = if vol == 0.0 { icon::VOLUME_X } else if vol < 0.5 { icon::VOLUME_1 } else { icon::VOLUME_2 };
-    if icon_button(&mut left, vglyph, 19.0, if vol > 0.0 { crate::tr!("ui-mute") } else { crate::tr!("ui-unmute") }, false).clicked() {
-        super::mini::toggle_mute(app, &left);
-    }
-    let (slider, _) = left.allocate_exact_size(vec2(90.0, 20.0), Sense::hover());
-    super::shell::volume_slider(app, &mut left, slider, "video-full-vol");
-    left.add_space(14.0);
-    if total > 0.0 {
-        let g = widgets::time_galley(&left, &super::fmt_running(pos, total, app.time_left), theme::regular(13.5), Color32::WHITE);
-        // Room for the widest it gets (all the time left), so a second click doesn't land on
-        // the video (pause).
-        let w = widgets::time_galley(&left, &super::fmt_running(0.0, total, true), theme::regular(13.5), Color32::WHITE).size().x;
-        let (r, _) = left.allocate_exact_size(vec2(w, g.size().y), Sense::hover());
-        widgets::time_toggle(&left, r, r.min, g, [Color32::WHITE; 2], &mut app.time_left);
-    }
-    let mut right = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::right_to_left(egui::Align::Center)));
-    right.spacing_mut().item_spacing.x = 2.0;
-    if icon_button(&mut right, icon::SHRINK, 20.0, &crate::tr!("player-with-shortcut", action = crate::tr!("player-exit-full-screen"), key = crate::tr!("settings-esc")), false).clicked() {
-        app.set_fullscreen(&ctx, false);
-    }
-    if icon_button(&mut right, icon::PICTURE_IN_PICTURE, 19.0, &crate::tr!("player-with-shortcut", action = crate::tr!("player-pip"), key = "Ctrl+M"), false).clicked() {
-        app.actions.push(Action::Mini(true));
-    }
-    let fill_action = if app.video_fill { crate::tr!("player-fit-video") } else { crate::tr!("player-fill-video") };
-    let fill_tip = crate::tr!("player-with-shortcut", action = fill_action, key = "Z");
-    if icon_button(&mut right, icon::MAXIMIZE_2, 18.0, &fill_tip, app.video_fill).clicked() {
-        set_video_fill(app, !app.video_fill);
-    }
-    right.add_space(6.0);
-    // What it plays at: a video may not come as sharp as asked.
-    let playing_at = app.video.as_ref().and_then(|(_, p, _)| p.as_ref()).map(crate::video::Player::height).filter(|&h| h > 0);
-    quality_button(app, &mut right, playing_at);
 }
 
 /// Full screen fills the screen with the video, or fits it whole. Looks for its bars afresh.

@@ -162,3 +162,64 @@ pub fn nested_drag(ui: &Ui, id: egui::Id) {
         handoff(ui);
     }
 }
+
+pub fn search_id() -> egui::Id {
+    egui::Id::unique("android-main-search")
+}
+
+/// The keyboard shortens the content, but is not a rotation. Keep the same
+/// sidebar and search position until the window itself changes size.
+pub fn navigation_rect(ctx: &egui::Context) -> egui::Rect {
+    let key = egui::Id::unique("android-navigation-rect");
+    let viewport = ctx.viewport_rect();
+    let safe = ctx.content_rect();
+    if ctx.input(|i| i.safe_area_insets().0.bottom > 100.0) {
+        if let Some((window, previous)) = ctx.data(|d| d.get_temp::<(egui::Rect, egui::Rect)>(key))
+            && window == viewport && previous.x_range() == safe.x_range()
+        {
+            return previous;
+        }
+        return safe.with_max_y(viewport.bottom());
+    }
+    ctx.data_mut(|d| d.insert_temp(key, (viewport, safe)));
+    safe
+}
+
+pub fn coasting(state: &egui::scroll_area::State) -> bool {
+    state.velocity().y.abs() > 1.0 || state.overscroll().y.abs() > 0.5
+}
+
+/// Invisible cards keep the same layout and implicit widget ID as a rendered
+/// card, without starting animations or looking up metadata.
+pub fn skip_card(ui: &mut Ui, width: f32, side: f32) -> bool {
+    let size = egui::vec2(width, side + 58.);
+    let x = ui.cursor().left();
+    let clip = ui.clip_rect().expand(32.);
+    if !ui.is_sizing_pass() && (x > clip.right() || x + width < clip.left()) {
+        ui.allocate_space(size);
+        return true;
+    }
+    false
+}
+
+/// Five independent touch targets, including on a portrait video with
+/// letterboxing. A short stage leaves seeking to the main player bar.
+pub struct VideoControls {
+    pub buttons: [egui::Rect; 5],
+    pub seek: Option<egui::Rect>,
+}
+
+pub fn video_controls(area: egui::Rect) -> VideoControls {
+    let width = (area.width() - 4.).max(1.);
+    let pitch = (width / 5.).min(74.);
+    let side = pitch.min(48.).min(area.height().max(1.));
+    let seek = (area.height() >= 90. && width >= 90.).then(|| {
+        egui::Rect::from_center_size(egui::pos2(area.center().x, area.bottom()-19.), egui::vec2(width-24.,34.))
+    });
+    let cy = area.center().y.min(seek.map_or(area.bottom(), |r| r.top()) - side/2.);
+    let buttons = std::array::from_fn(|i| {
+        let x = area.center().x + (i as f32 - 2.) * pitch;
+        egui::Rect::from_center_size(egui::pos2(x,cy),egui::Vec2::splat(side))
+    });
+    VideoControls { buttons, seek }
+}

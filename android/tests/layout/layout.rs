@@ -115,6 +115,7 @@ fn vertical_swipe_over_a_shelf_keeps_scrolling_after_release() {
 fn swipe_filters(vertical: bool) {
     use egui::{Event, TouchPhase, TouchDeviceId, TouchId, PointerButton, Modifiers, pos2};
     let ctx = Context::default();
+    let coasting = std::cell::Cell::new(false);
     let mut t = 0.;
     let mut frame = |events| {
         let mut raw = input(720.,1600.,1.83,[14.,78.,14.,48.]);
@@ -126,7 +127,7 @@ fn swipe_filters(vertical: bool) {
             let mut ui = android_layout::content(root);
             let salt = "vertical-page";
             android_layout::page_scroll(&ui, ui.make_persistent_id(egui::IdSalt::new(salt)));
-            egui::ScrollArea::vertical().id_salt(salt).show(&mut ui, |ui| {
+            let out = egui::ScrollArea::vertical().id_salt(salt).show(&mut ui, |ui| {
                 ui.add_space(180.);
                 android_layout::filters(ui, |ui| {
                     for i in 0..10 {
@@ -137,6 +138,7 @@ fn swipe_filters(vertical: bool) {
                 });
                 ui.add_space(1600.);
             });
+            coasting.set(android_layout::coasting(&out.state));
         });
         output.textures_delta.clear();
         first
@@ -160,6 +162,7 @@ fn swipe_filters(vertical: bool) {
         assert!(first.top()-moved.top()>32., "before {first:?}, after {moved:?}");
         frame(vec![]);
         assert!(frame(vec![]).top() < moved.top()-2.);
+        assert!(coasting.get());
         return;
     }
     assert!(first.left()-moved.left()>100., "before {first:?}, after {moved:?}");
@@ -519,6 +522,111 @@ fn system_background_reaches_the_edges_while_controls_keep_clear() {
                     }
                 }
             }
+        });
+        output.textures_delta.clear();
+    }
+}
+
+#[test]
+fn keyboard_preserves_tablet_navigation_but_not_across_rotation() {
+    let ctx = Context::default();
+    for (w,h,bottom,expected) in [
+        (1600.,1400.,70.,635.), (1600.,1400.,690.,635.),
+        (720.,1600.,690.,770.), (720.,1600.,48.,746.),
+    ] {
+        let mut output = ctx.run_ui(input(w,h,2.,[0.,60.,0.,bottom]), |root| {
+            let nav = android_layout::navigation_rect(root.ctx());
+            assert_eq!(nav.height(), expected);
+            assert_eq!(nav.width(), w/2.);
+            assert_eq!(nav.top(), 30.);
+            assert_eq!(responsive::drawer(nav.width(),nav.height()), w == 720.);
+            assert_eq!(android_layout::content(root).max_rect().bottom(), (h-bottom)/2.);
+        });
+        output.textures_delta.clear();
+    }
+}
+
+#[test]
+fn search_keeps_focus_and_composition_when_the_keyboard_opens() {
+    simulate_search(false);
+    simulate_search(true);
+}
+
+fn simulate_search(commit_on_enter: bool) {
+    use egui::{Event, ImeEvent, Key, Modifiers};
+    let ctx = Context::default();
+    let id = android_layout::search_id();
+    let mut query = String::new();
+    let mut position = None;
+    for (i, bottom) in [48.,680.,680.,680.,48.].into_iter().enumerate() {
+        let mut raw = input(720.,1600.,1.83,[0.,78.,0.,bottom]);
+        raw.events = match i {
+            1 | 2 => vec![Event::Ime(ImeEvent::Preedit {
+                text: if i == 1 { "Ma" } else { "Malu" }.into(), active_range_chars: None,
+            })],
+            3 if !commit_on_enter => vec![Event::Ime(ImeEvent::Commit("Maluma".into()))],
+            4 => vec![if commit_on_enter {
+                Event::Ime(ImeEvent::Commit("Maluma Te entiendo".into()))
+            } else { Event::Text(" Te entiendo".into()) }, Event::Key {
+                key: Key::Enter, physical_key: None, modifiers: Modifiers::NONE,
+                pressed: true, repeat: false,
+            }],
+            _ => vec![],
+        };
+        let mut output = ctx.run_ui(raw, |root| {
+            let mut ui = android_layout::content(root);
+            let rect = Rect::from_min_size(ui.max_rect().min,vec2(190.,40.));
+            if i == 0 { ctx.memory_mut(|m| m.request_focus(id)); }
+            if bottom > 100. { ui.allocate_space(vec2(1.,1.)); }
+            let edit = ui.put(rect, egui::TextEdit::singleline(&mut query).id(id).frame(egui::Frame::NONE));
+            assert_eq!(edit.rect.min, *position.get_or_insert(edit.rect.min));
+            if i < 4 { assert!(edit.has_focus()); } else { assert!(edit.lost_focus()); }
+        });
+        output.textures_delta.clear();
+    }
+    assert_eq!(query, "Maluma Te entiendo");
+}
+
+#[test]
+fn video_buttons_and_scrubber_stay_separate_at_phone_and_tablet_sizes() {
+    for w in [232.,248.,320.,360.,393.,780.,1280.] {
+        for h in [60.,90.,136.,190.,320.,640.] {
+            let area = Rect::from_min_size(egui::pos2(13.,47.),vec2(w,h));
+            let layout = android_layout::video_controls(area);
+            assert_eq!(layout.seek.is_some(), h >= 90.);
+            let mut targets = layout.buttons.to_vec();
+            targets.extend(layout.seek);
+            for (i, r) in targets.iter().enumerate() {
+                assert!(area.expand(0.01).contains_rect(*r));
+                assert!(r.width() >= 44.);
+                for other in &targets[..i] {
+                    let overlap = r.intersect(*other);
+                    assert!(overlap.width() < 0.01 || overlap.height() < 0.01);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn offscreen_cards_preserve_row_width_and_widget_ids() {
+    let ctx = Context::default();
+    let mut expected = None;
+    for cull in [false,true] {
+        let mut output = ctx.run_ui(input(720.,1600.,2.,[0.,78.,0.,48.]), |root| {
+            let mut ui = android_layout::content(root);
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 12.;
+                let mut count = 0;
+                for _ in 0..60 {
+                    if cull && android_layout::skip_card(ui,148.,148.) { continue; }
+                    count += 1;
+                    ui.allocate_exact_size(vec2(148.,206.),Sense::click());
+                }
+                if cull { assert!((3..=4).contains(&count)); }
+                let result = (ui.min_rect(), ui.next_auto_id());
+                assert_eq!(result, *expected.get_or_insert(result));
+            });
         });
         output.textures_delta.clear();
     }

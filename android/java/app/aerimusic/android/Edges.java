@@ -28,8 +28,12 @@ final class Edges {
             window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
             window.setStatusBarContrastEnforced(false);
         }
-        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
-        else decor.setSystemUiVisibility(LAYOUT);
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false);
+            // Insets already reserve the IME below the content. Don't also
+            // resize or pan the SurfaceView containing the entire application.
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        } else decor.setSystemUiVisibility(LAYOUT);
         decor.setOnApplyWindowInsetsListener((view, insets) -> {
             update(insets);
             return view.onApplyWindowInsets(insets);

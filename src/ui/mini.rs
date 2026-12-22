@@ -1050,11 +1050,14 @@ impl Mini {
     /// Switch to the strip or back. The full window leaves full screen first (the caller's).
     /// `video`: going to the mini player with a video on show, which it then plays.
     #[cfg(target_os = "android")]
-    pub fn toggle(&mut self, _: &egui::Context, _: f64, video: bool) {
+    pub fn toggle(&mut self, ctx: &egui::Context, _: f64, video: bool) {
         if !self.on {
             VIDEO.store(video, std::sync::atomic::Ordering::Relaxed);
-            self.video_shape = None;
-            crate::android::send("pip", if video { "1778" } else { "1000" });
+            let aspect = if video {
+                ctx.data(|d| d.get_temp::<f32>(egui::Id::unique("android-video-aspect"))).unwrap_or(16.0 / 9.0)
+            } else { 1.0 };
+            self.video_shape = Some(aspect);
+            crate::android::send("pip", &format!("{:.0}", aspect * 1000.0));
         }
     }
 

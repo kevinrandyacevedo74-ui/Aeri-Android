@@ -397,7 +397,10 @@ pub(super) fn macos_sidebar_button(app: &mut App, ui: &Ui, r: Rect) {
     sidebar_button(app, ui, r, resp);
 }
 
-fn needs_drawer(ctx: &egui::Context) -> bool {
+pub(super) fn needs_drawer(ctx: &egui::Context) -> bool {
+    #[cfg(target_os = "android")]
+    let screen = super::android_layout::navigation_rect(ctx);
+    #[cfg(not(target_os = "android"))]
     let screen = ctx.content_rect();
     super::responsive::drawer(screen.width(), screen.height())
 }
@@ -1483,10 +1486,14 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         } else {
             hint
         };
+        // A panel can appear or disappear as the keyboard opens. Keep
+        // the text cursor and composition independent of sibling widget IDs.
+        let editor = egui::TextEdit::singleline(&mut app.search_text);
+        #[cfg(target_os = "android")]
+        let editor = editor.id(super::android_layout::search_id());
         let edit = ui.put(
             inner,
-            egui::TextEdit::singleline(&mut app.search_text)
-                .hint_text(egui::RichText::new(display_hint).color(theme::text_faint()))
+            editor.hint_text(egui::RichText::new(display_hint).color(theme::text_faint()))
                 .font(theme::regular(15.0))
                 .frame(egui::Frame::NONE)
                 .align(egui::Align2::LEFT_CENTER)
@@ -1530,7 +1537,9 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 edit.request_focus();
             }
         }
-        if field.clicked() || ui.input(|i| i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::F)) {
+        let submit_icon = cfg!(target_os = "android") && clearable && field.clicked()
+            && field.interact_pointer_pos().is_some_and(|p| p.x < inner.left());
+        if (field.clicked() && !submit_icon) || ui.input(|i| i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::F)) {
             edit.request_focus();
         }
         if edit.changed() {
@@ -1541,7 +1550,14 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 app.suggestions = Default::default();
             }
         }
-        if edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+        if submit_icon || (edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) {
+            #[cfg(target_os = "android")]
+            {
+                edit.surrender_focus();
+                app.search_focused = false;
+                app.search_refocus = false;
+                app.suggest_due = None;
+            }
             let sel = app.suggest_sel.filter(|_| fresh);
             let hit = sel.and_then(|s| s.checked_sub(app.suggestions.1.len())).and_then(|h| app.suggestions.2.get(h)).map(|c| c.target.clone());
             let picked = sel.and_then(|s| app.suggestions.1.get(s)).map(|s| s.text.clone());

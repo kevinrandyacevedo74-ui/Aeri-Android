@@ -46,7 +46,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='7' versionName='0.5.0-android.7'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='8' versionName='0.5.0-android.8'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-permission: name='android.permission.INTERNET'"):
@@ -72,8 +72,8 @@ print("Launcher aliases, native library metadata and microphone permissions OK",
 for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
-    version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([56])'", old_manifest)
-    require(version, "Expected Android build 5 or 6")
+    version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([567])'", old_manifest)
+    require(version, "Expected Android build 5, 6 or 7")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -81,7 +81,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 7 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 8 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -99,6 +99,9 @@ with TemporaryDirectory() as tmp:
     for name in ("AeriActivity", "AeriActivity$Microphone", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
     signatures = {
+        "performEditorAction": "(I)Z",
+        "sendKeyEvent": "(Landroid/view/KeyEvent;)Z",
+        "commitText": "(Ljava/lang/CharSequence;I)Z",
         "openMicrophone": "()Lapp/aerimusic/android/AeriActivity$Microphone;",
         "read": "([S)I",
         "close": "()V",
@@ -138,6 +141,7 @@ with TemporaryDirectory() as tmp:
     compiler = ["java", "-jar", ecj, "-proc:none", "-1.8"] if ecj else ["javac"]
     launcher = runpy.run_path(str(repo / "android/tests/launcher.py"))
     launcher["verify"](compiler, ids)
+    runpy.run_path(str(repo / "android/tests/keyboard.py"))["verify"](compiler)
     for name in ("SafeArea", "ArtworkSlot", "SessionState"):
         sp.run(compiler + ["-d", tmp, repo / f"android/java/app/aerimusic/android/{name}.java",
                            repo / f"android/tests/{name}Test.java"], check=True)

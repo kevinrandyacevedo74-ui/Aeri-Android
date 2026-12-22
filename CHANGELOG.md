@@ -2,6 +2,13 @@
 
 Las cuatro primeras entregas se reconstruyeron a partir de sus paquetes de código fuente. Para consultar el código de una versión, abre su enlace. Los cambios de organización y documentación se aplicaron después de importar la entrega 4.
 
+## [0.5.0-android.8](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v0.5.0-android.8)
+
+- **Buscador.** El campo conserva el foco y la posición al abrir el teclado. Puedes enviar la consulta con **Buscar** en el teclado o tocando la lupa después de escribir.
+- **Desplazamiento.** Las páginas mantienen la animación al levantar el dedo. Inicio evita calcular las tarjetas que quedan fuera de la vista y deja de evaluar las animaciones terminadas.
+- **Vídeo.** Toca la imagen para mostrar los controles. Puedes pausar, cambiar de pista, desplazarte por la canción, abrir la ventana flotante o activar la pantalla completa. También puedes tocar dos veces la imagen fuera de los botones para entrar y salir de la pantalla completa.
+- **Ventana flotante (PiP).** Aeri ajusta la imagen al cambiar de tamaño. En Android 12 o posterior, prueba a pellizcar la ventana o a tocarla dos veces. Android y el fabricante determinan qué gestos y tamaños están disponibles.
+
 ## [0.5.0-android.7](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v0.5.0-android.7)
 
 - El margen superior respeta la altura real del reloj y la cámara. El fondo del reproductor llega hasta el borde superior.

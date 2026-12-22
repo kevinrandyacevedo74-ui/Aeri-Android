@@ -1,6 +1,13 @@
-# Aeri para Android · Actualización 7
+# Aeri para Android · Actualización 8
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+
+## Cambios en 0.5.0-android.8
+
+- El editor de búsqueda conserva su identificador al cambiar la distribución. El teclado de Android maneja la composición, la acción Buscar y las teclas de edición. Desde la API 30, Aeri usa los márgenes del teclado para evitar un segundo ajuste de la ventana.
+- Las páginas solicitan fotogramas durante el desplazamiento por inercia. Las filas horizontales conservan las dimensiones y los identificadores de las tarjetas que quedan fuera de pantalla sin dibujarlas.
+- El vídeo tiene controles táctiles en la vista normal y en pantalla completa. Durante la reproducción se ocultan tras tres segundos de inactividad. Al pausar o arrastrar la barra de progreso se mantienen visibles.
+- La ventana PiP usa la proporción del vídeo y actualiza el contenido al redimensionarse. Desde la API 31 se habilita el redimensionamiento continuo. El sistema controla los gestos y los límites de tamaño.
 
 ## Cambios en 0.5.0-android.7
 
@@ -115,6 +122,13 @@ El verificador examina la firma, la alineación, el manifiesto, las clases DEX, 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
 La verificación de la entrega 4 también ejecuta las pruebas originales del modelo, la cola y el orden aleatorio con tipos auxiliares mínimos para la interfaz y Jam. Simula eventos sucesivos de reproducción en el bucle nativo sin fotogramas y comprueba el estado del servicio al cambiar de pista durante el arranque, adelantar en pausa y reanudar. En una página de prueba de 80 secciones, tras la medición inicial, se recalcularon 4 a mitad del recorrido manteniendo una altura de 21 236 puntos. Este resultado mide llamadas de distribución en una prueba de egui. Los tiempos de fotograma y el consumo de batería requieren un dispositivo real.
+
+## Comprobaciones específicas de la actualización 8
+
+1. Con la aplicación en vertical y horizontal, escribe una consulta con tildes, borra un carácter y elige una sugerencia. Repite enviando con la lupa y con la tecla Buscar. Verifica que la barra permanezca en su sitio y que haya una sola consulta por envío.
+2. Desliza desde una portada en Inicio y suelta el dedo. Repite en Explorar, Biblioteca, búsqueda y una lista. Comprueba la inercia vertical y que puedas recorrer las filas horizontalmente.
+3. Reproduce una canción con vídeo. Toca la imagen para ver los controles, arrastra la barra de tiempo, cambia de pista y prueba el botón de pantalla completa, el doble toque sobre la imagen y Atrás.
+4. En Android 12 o posterior, abre PiP, cambia el tamaño con dos dedos o con un doble toque si el sistema lo permite y regresa a Aeri. Comprueba las proporciones tanto en pausa como en reproducción.
 
 ## Comprobaciones específicas de la actualización 7
 

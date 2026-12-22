@@ -7,7 +7,7 @@ mod ab_loop;
 #[cfg(target_os = "android")]
 mod android_bar;
 #[cfg(target_os = "android")]
-mod android_layout;
+pub(crate) mod android_layout;
 #[cfg(target_os = "android")]
 mod android_player;
 #[cfg(target_os = "android")]
@@ -3059,7 +3059,7 @@ impl eframe::App for App {
             bar
         });
         // The sidebar goes down beside a floating bar: the bar's panel comes after it then.
-        let drawer = responsive::drawer(screen.width(), screen.height());
+        let drawer = shell::needs_drawer(&ctx);
         let beside_bar = !drawer && (!cfg!(target_os = "android") || screen.width() >= 1100.0) && app_style.sidebar_full_height && look.chrome.player_bar == crate::preset::PlayerBar::Floating && !self.fullscreen && !covered;
         // What of the sidebar is below the Settings sheet's region.
         let mut side_foot = None;

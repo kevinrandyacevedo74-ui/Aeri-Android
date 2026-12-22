@@ -6,7 +6,7 @@ use super::{Action, App, LibTab, Page, android_layout, shell, widgets};
 impl App {
     pub(super) fn dock(&self, ctx: &egui::Context) -> Option<android_layout::Dock> {
         let mut size = ctx.content_rect().size();
-        if self.np_open || !super::responsive::drawer(size.x, size.y) {
+        if self.np_open || !shell::needs_drawer(ctx) {
             return None;
         }
         let chrome = &self.look().chrome;

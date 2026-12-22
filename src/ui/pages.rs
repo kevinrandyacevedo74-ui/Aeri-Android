@@ -54,7 +54,10 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     // A search's Show all too, so closing it goes back to where the results were.
     let salt = ("page", &page, app.search_all_shown());
     #[cfg(target_os = "android")]
-    super::android_layout::page_scroll(ui, ui.make_persistent_id(egui::IdSalt::new(salt)));
+    {
+        super::android_layout::page_scroll(ui, ui.make_persistent_id(egui::IdSalt::new(salt)));
+        ui.spacing_mut().scroll.kinetic.decay_time = 0.60;
+    }
     let mut area = egui::ScrollArea::vertical().id_salt(salt).auto_shrink(false);
     // At the window's right edge: clear of where it resizes the window.
     ui.spacing_mut().scroll.bar_outer_margin += super::titlebar::edge_inset();
@@ -85,6 +88,12 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
         }
         ui.add_space(40.0 + insets[1]);
     });
+    #[cfg(target_os = "android")]
+    {
+        // Maintain the display cadence while coasting. egui requests its
+        // own frames and stops doing so when the motion has settled.
+        app.full_rate_frame |= super::android_layout::coasting(&out.state);
+    }
     app.page_scrolled = out.state.clamped_offset().y;
     selection_bar(app, ui.ctx(), &page, out.inner_rect);
     // Infinite scroll on home: fetch the next shelves when nearing the bottom.
@@ -814,6 +823,8 @@ fn card_width(c: &Card, widescreen: bool) -> f32 {
 fn draw_card_row(ui: &mut Ui, liked: &HashSet<String>, acts: &mut Vec<Action>, g: Option<f64>, row: &[(usize, &Card, f32)], side: f32, gap: f32) {
     ui.spacing_mut().item_spacing.x = gap;
     for &(i, c, w) in row {
+        #[cfg(target_os = "android")]
+        if super::android_layout::skip_card(ui, w, side) { continue; }
         let is_liked = matches!(&c.target, Target::Song(t) if liked.contains(&t.id));
         arrive::item(ui, g, 1 + i, 16.0, |ui| card_sized(ui, c, vec2(w, side), w > side, is_liked, None, acts));
     }

@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión experimental 0.5.0-android.7" src="https://img.shields.io/badge/experimental-0.5.0--android.7-9B5DE5?style=flat-square">
+    <img alt="Versión experimental 0.5.0-android.8" src="https://img.shields.io/badge/experimental-0.5.0--android.8-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,7 +26,14 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Novedades de Aeri Android 7
+## Novedades de Aeri Android 8
+
+- **Buscador.** El campo conserva el foco y la posición al abrir el teclado. Puedes enviar la consulta con **Buscar** en el teclado o tocando la lupa después de escribir.
+- **Desplazamiento.** Las páginas mantienen la animación al levantar el dedo. Inicio evita calcular las tarjetas que quedan fuera de la vista y deja de evaluar las animaciones terminadas.
+- **Vídeo.** Toca la imagen para mostrar los controles. Puedes pausar, cambiar de pista, desplazarte por la canción, abrir la ventana flotante o activar la pantalla completa. También puedes tocar dos veces la imagen fuera de los botones para entrar y salir de la pantalla completa.
+- **Ventana flotante (PiP).** Aeri ajusta la imagen al cambiar de tamaño. En Android 12 o posterior, prueba a pellizcar la ventana o a tocarla dos veces. Android y el fabricante determinan qué gestos y tamaños están disponibles.
+
+### Márgenes y botones de la versión 7
 
 El reproductor del teléfono usa botones más grandes y reparte los controles en función del espacio disponible. Las barras del sistema comparten el fondo de Aeri. El contenido empieza debajo del reloj o de la cámara, según cuál ocupe más espacio. En la parte inferior, el modo por gestos reserva una franja corta y el modo por botones conserva la altura de la barra de Android. Al girar, se tienen en cuenta las barras laterales.
 
@@ -60,15 +67,15 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Para actualizar desde la versión 5 o la prueba 6 abre `Aeri-Android-arm64.apk` y elige **Actualizar**. Conserva la instalación existente para mantener tus datos.
+Para actualizar desde la versión 5, la prueba 6 o la versión 7, abre `Aeri-Android-arm64.apk` y elige **Actualizar**. Conserva la instalación existente para mantener tus datos.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. El código de versión de esta entrega es 7.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. El código de versión de esta entrega es 8.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir una entrega anterior en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
-3. Pulsa **Instalar** o **Actualizar**. Las versiones 5, 6 y 7 comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
+3. Pulsa **Instalar** o **Actualizar**. Las versiones 5, 6, 7 y 8 comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
 
 Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Los archivos **Source code** en ZIP y TAR contienen el código para compilar. Desinstalar Aeri puede borrar tus datos y descargas.
 
@@ -98,7 +105,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 
 ## Pruebas y rendimiento
 
-Para esta entrega se ejecutan **98 pruebas de Rust** y comprobaciones Java de márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
+Para esta entrega se ejecutan **102 pruebas de Rust** y comprobaciones Java de teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
 
 - [Resultados y alcance de las pruebas](docs/VALIDACION.md)
 - [Pruebas para teléfonos y tablets](android/README.md#validación-pendiente-en-dispositivo)

@@ -59,7 +59,12 @@ pub fn group(ui: &Ui, key: impl Hash + std::fmt::Debug) -> Option<f64> {
     let id = Id::unique("arrive").with(key);
     // Reading Shown by value clones the entire map for every shelf.
     let at = ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<Shown>(shown_id()).groups.get(&id).copied());
-    if at.is_some() {
+    if let Some(since) = at {
+        // Once the entire group has arrived, avoid a clock read and
+        // easing calculation for each off-screen card on every scroll.
+        if cfg!(target_os = "android") && progress(since, MAX_SEQ, ui.input(|i| i.time)) >= 1.0 {
+            return None;
+        }
         return at;
     }
     let top = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width().max(1.0), 24.0));

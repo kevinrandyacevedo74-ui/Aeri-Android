@@ -194,12 +194,15 @@ pub fn output(ctx: &egui::Context) {
             }
             _ => true,
         });
-        output.ime.is_some()
+        // The focused Java editor owns this IME. Leaving the request in
+        // PlatformOutput makes winit also try to focus the NativeActivity.
+        output.ime.take().is_some()
     });
+    let mode = if !ime { 0u8 } else if ctx.memory(|m| m.has_focus(crate::ui::android_layout::search_id())) { 2 } else { 1 };
     let id = egui::Id::unique("android-keyboard");
-    let old = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<bool>(id), ime));
-    if old != ime || (ime && ctx.input(|i| i.pointer.any_click())) {
-        send("keyboard", if ime { "1" } else { "0" });
+    let old = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<u8>(id), mode));
+    if old != mode || (ime && ctx.input(|i| i.pointer.any_click())) {
+        send("keyboard", match mode { 2 => "search", 1 => "1", _ => "0" });
     }
 }
 
