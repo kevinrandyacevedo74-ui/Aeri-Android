@@ -46,7 +46,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='6' versionName='0.5.0-android.6'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='7' versionName='0.5.0-android.7'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-permission: name='android.permission.INTERNET'"):
@@ -69,10 +69,11 @@ for variant in ids:
 require(len(icons) == len(ids), "Missing distinct launcher icons")
 print("Launcher aliases, native library metadata and microphone permissions OK", flush=True)
 
-if len(sys.argv) > 2:
-    previous = Path(sys.argv[2])
+for path in sys.argv[2:]:
+    previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
-    require("package: name='app.aerimusic.android' versionCode='5'" in old_manifest, "Expected Android build 5")
+    version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([56])'", old_manifest)
+    require(version, "Expected Android build 5 or 6")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -80,7 +81,7 @@ if len(sys.argv) > 2:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print("app.aerimusic.android · versionCode 5 → 6 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 7 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:

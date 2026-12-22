@@ -40,7 +40,7 @@ fn root_panels_stay_clear_on_rotation_and_when_switching_navigation() {
                 let mut ui = android_layout::content(root);
                 let safe = ctx.content_rect();
                 assert_eq!(ui.max_rect(), safe);
-                let controls = responsive::Player::fit(safe.width(), false, loaded).map_or(80., |bar| bar.height);
+                let controls = responsive::Player::fit(safe.width(), safe.height(), false, loaded).map_or(80., |bar| bar.height);
                 let height = if responsive::drawer(safe.width(), safe.height()) {
                     android_layout::Dock::fit(safe.size(), loaded, false, controls).height
                 } else { controls };
@@ -250,7 +250,7 @@ fn navigation_and_song_share_only_the_space_they_need() {
             if !responsive::drawer(size.x, size.y) { continue; }
             for loaded in [true, false] {
                 for expanded in [true, false] {
-                    let controls = responsive::Player::fit(size.x, true, loaded).map_or(80., |p| p.height);
+                    let controls = responsive::Player::fit(size.x, size.y, true, loaded).map_or(80., |p| p.height);
                     let dock = Dock::fit(size, loaded, expanded, controls);
                     let screen = Rect::from_min_size(egui::pos2(13., 48.), size);
                     let panel = screen.with_min_y(screen.bottom() - dock.height);
@@ -260,7 +260,7 @@ fn navigation_and_song_share_only_the_space_they_need() {
                     assert_eq!(dock.labels(), height >= 480.);
                     assert_eq!(dock.mini, loaded && !expanded);
                     if expanded {
-                        assert_eq!(body.height(), controls);
+                        assert!((body.height() - controls).abs() < 0.001);
                     } else if !loaded {
                         assert_eq!(panel, nav);
                     } else {
@@ -482,6 +482,43 @@ fn spanish_player_labels_fit_the_phone_in_the_report() {
             }
             assert!(measure("Te Entiendo (Remix)",19.) < width-16.);
             assert!(measure("Maisak, Feid, Maluma",15.) < width-16.);
+        });
+        output.textures_delta.clear();
+    }
+}
+
+#[test]
+fn system_background_reaches_the_edges_while_controls_keep_clear() {
+    let ctx = Context::default();
+    for nav in [29.,88.,0.,29.] {
+        let mut output = ctx.run_ui(input(720.,1600.,1.83,[7.,72.,7.,nav]), |root| {
+            let viewport = ctx.viewport_rect();
+            let safe = ctx.content_rect();
+            let painter = android_layout::edge_painter(&ctx,root.layer_id());
+            assert_eq!(painter.clip_rect(),viewport);
+            assert_eq!(android_layout::content(root).clip_rect(),safe);
+            assert!((safe.top()*1.83-72.).abs() < 0.1);
+            assert!((safe.bottom()*1.83-(1600.-nav)).abs() < 0.1);
+            for tempo in [false, true] {
+                let p = responsive::Player::fit(safe.width(),safe.height(),tempo,true).unwrap();
+                let y = safe.bottom()-p.height;
+                let mut hits = Vec::new();
+                for i in -2i32..=2 {
+                    let at = egui::pos2(safe.left()+p.transport_x+i as f32*p.pitch,y+p.transport_y);
+                    let size = if i == 0 { vec2(p.play,p.play) } else { vec2(p.pitch.min(54.),48.) };
+                    hits.push(Rect::from_center_size(at,size));
+                }
+                for i in 0..if tempo {7} else {6} {
+                    let at = egui::pos2(safe.left()+p.tools_right-(i as f32+0.5)*p.button_step, y+p.tools_y);
+                    hits.push(Rect::from_center_size(at,vec2(p.button_step.min(52.),48.)));
+                }
+                for (i,r) in hits.iter().enumerate() {
+                    assert!(safe.contains_rect(*r) && r.width()>=47.99 && r.height()>=47.99);
+                    for other in &hits[..i] {
+                        assert!(r.intersect(*other).area() < 0.01);
+                    }
+                }
+            }
         });
         output.textures_delta.clear();
     }

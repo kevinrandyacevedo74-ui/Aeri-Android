@@ -20,6 +20,14 @@ final class Edges {
             ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         window.setAttributes(params);
+        // Android 15 enforces edge-to-edge. Match it on older versions so
+        // Aeri paints the same background behind the clock and gesture handle.
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+            window.setStatusBarContrastEnforced(false);
+        }
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false);
         else decor.setSystemUiVisibility(LAYOUT);
         decor.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -42,12 +50,13 @@ final class Edges {
 
     private void update(WindowInsets wi) {
         int[] bars, camera = new int[4], gestures = new int[4], mandatory = new int[4];
-        int keyboard = 0;
+        int keyboard = 0, tappableBottom = -1;
         if (Build.VERSION.SDK_INT >= 30) {
             bars = pixels(wi.getInsets(WindowInsets.Type.systemBars()));
             camera = pixels(wi.getInsets(WindowInsets.Type.displayCutout()));
             gestures = pixels(wi.getInsets(WindowInsets.Type.systemGestures()));
             mandatory = pixels(wi.getInsets(WindowInsets.Type.mandatorySystemGestures()));
+            tappableBottom = wi.getInsets(WindowInsets.Type.tappableElement()).bottom;
             keyboard = wi.getInsets(WindowInsets.Type.ime()).bottom;
         } else {
             bars = new int[]{wi.getSystemWindowInsetLeft(), wi.getSystemWindowInsetTop(),
@@ -55,6 +64,10 @@ final class Edges {
             if (Build.VERSION.SDK_INT >= 29) {
                 gestures = pixels(wi.getSystemGestureInsets());
                 mandatory = pixels(wi.getMandatorySystemGestureInsets());
+                tappableBottom = wi.getTappableElementInsets().bottom;
+                // API 29 includes the IME in the system window. Never cap it
+                // as if it were a handle, even when its buttons are hidden.
+                if (bars[3] > wi.getStableInsetBottom()) keyboard = bars[3];
             }
         }
         DisplayCutout cutout = wi.getDisplayCutout();
@@ -64,7 +77,7 @@ final class Edges {
             camera[2] = Math.max(camera[2], cutout.getSafeInsetRight());
             camera[3] = Math.max(camera[3], cutout.getSafeInsetBottom());
         }
-        int[] area = SafeArea.measure(bars, camera, gestures, mandatory, keyboard,
+        int[] area = SafeArea.measure(bars, camera, gestures, mandatory, tappableBottom, keyboard,
             activity.getResources().getDisplayMetrics().density, activity.isInPictureInPictureMode());
         if (!Arrays.equals(last, area)) {
             last = area;

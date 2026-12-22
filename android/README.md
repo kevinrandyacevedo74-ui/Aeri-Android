@@ -1,10 +1,17 @@
-# Aeri para Android · Actualización 6 · Prueba local
+# Aeri para Android · Actualización 7
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Cambios en 0.5.0-android.6
+## Cambios en 0.5.0-android.7
 
-Se instala con **Actualizar** sobre la versión 5. El botón público sigue enlazado a la última entrega publicada.
+Abre el APK y pulsa **Actualizar** sobre la versión 5 o la prueba 6.
+
+- El margen superior usa el máximo del recorte de pantalla y la barra de estado. El fondo de reproducción continúa bajo el reloj con una capa de contraste.
+- Desde la API 29, [Edges](java/app/aerimusic/android/Edges.java) consulta las zonas de interacción del sistema junto con las de navegación y gestos. [SafeArea](java/app/aerimusic/android/SafeArea.java) limita la reserva del indicador de gestos a 16 dp. Los botones, las barras de tareas interactivas, el teclado y los recortes conservan su área completa. En la API 28 se respeta la barra del sistema.
+- El fondo bajo la navegación usa el color de la barra de reproducción, incluso cuando el tema de las páginas es claro y el reproductor es oscuro.
+- Con un lado útil menor de 600 puntos, los controles centrales se distribuyen en cinco posiciones. Reproducir puede alcanzar 54 puntos de diámetro. La fila de herramientas dispone de 48 puntos de altura. La velocidad opcional y los márgenes de los temas se incluyen en el cálculo del ancho.
+
+## Cambios incorporados desde 0.5.0-android.6
 
 - La interfaz de reproducción usa una fila para las pestañas en teléfonos con lado útil menor de 600 puntos. Las etiquetas admiten dos líneas. La información de calidad se consulta en **⋯**.
 - El desplazamiento vertical puede empezar en filtros o carruseles. Las secciones finitas terminan cuando se agotan los datos. La búsqueda agrupa pistas por identificador y carga más canciones al final para mantener estables las secciones de listas y pódcasts.
@@ -103,11 +110,17 @@ python3 android/verify.py
 
 Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y las variantes originales del icono extraídas por `launcher_icons.py` con Python 3.9 o superior. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
 
-El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 528 anchos enteros, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, nueve escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
+El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 793 anchos enteros y tres alturas, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, 17 escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
 La verificación de la entrega 4 también ejecuta las pruebas originales del modelo, la cola y el orden aleatorio con tipos auxiliares mínimos para la interfaz y Jam. Simula eventos sucesivos de reproducción en el bucle nativo sin fotogramas y comprueba el estado del servicio al cambiar de pista durante el arranque, adelantar en pausa y reanudar. En una página de prueba de 80 secciones, tras la medición inicial, se recalcularon 4 a mitad del recorrido manteniendo una altura de 21 236 puntos. Este resultado mide llamadas de distribución en una prueba de egui. Los tiempos de fotograma y el consumo de batería requieren un dispositivo real.
+
+## Comprobaciones específicas de la actualización 7
+
+1. Con un tema claro, abrir una pista y revisar el color detrás del reloj y del indicador de gestos. Confirmar que la barra inferior sigue siendo oscura al abrir Letras.
+2. Cambiar a navegación por botones desde Ajustes del sistema y regresar a Aeri. Repetir en sentido inverso. Comprobar las dos orientaciones horizontales, el teclado y la barra de tareas de la tablet.
+3. Probar anterior, siguiente, pausa, aleatorio y repetir desde sus bordes. Abrir también volumen, salida, letras, cola y ventana flotante con la velocidad activada y desactivada.
 
 ## Comprobaciones específicas de la actualización 6
 

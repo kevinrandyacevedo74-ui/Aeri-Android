@@ -3,6 +3,12 @@
 //! as popups and the Now Playing overlay, without translating pointer events.
 use egui::{Ui, UiBuilder};
 
+/// The usual layer painter is clipped to content_rect. Fills must reach
+/// the physical edges, while input always uses the inset content child.
+pub fn edge_painter(ctx: &egui::Context, layer: egui::LayerId) -> egui::Painter {
+    egui::Painter::new(ctx.clone(), layer, ctx.viewport_rect())
+}
+
 pub fn content(root: &mut Ui) -> Ui {
     let safe = root.ctx().content_rect().intersect(root.max_rect());
     let mut content = root.new_child(UiBuilder::new().id_salt("android-content").max_rect(safe));

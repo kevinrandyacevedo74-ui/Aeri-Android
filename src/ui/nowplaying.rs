@@ -88,9 +88,25 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
             }
             let [pad_x, pad_y] = look.now_playing.fullscreen_padding.filter(|_| app.fullscreen).unwrap_or([32.0, 20.0]);
             let pad_x = if rect.width() < 540.0 { pad_x.min(10.0) } else { pad_x };
-            let pad_y = if cfg!(target_os = "android") && rect.width() < 600.0 { pad_y.min(8.0) } else if rect.height() < 480.0 { pad_y.min(6.0) } else { pad_y };
+            let pad_y = if phone(ctx) { 0.0 } else if rect.height() < 480.0 { pad_y.min(6.0) } else { pad_y };
             let area = rect.shrink2(vec2(pad_x, pad_y));
             let behind = behind_panel(app, ui.ctx(), area, now);
+            // Keep controls inside the cutout, but let the backdrop reach the
+            // status icons instead of leaving a black strip above the sheet.
+            #[cfg(target_os = "android")]
+            if t >= 1.0 {
+                let viewport = ctx.viewport_rect();
+                let clip = ui.clip_rect();
+                ui.set_clip_rect(viewport);
+                backdrop(app, ui, viewport, viewport, now, behind);
+                if screen.top() > viewport.top() {
+                    ui.painter().rect_filled(viewport.with_max_y(screen.top()), 0.0, theme::shade(0.42));
+                }
+                ui.set_clip_rect(clip);
+            } else {
+                backdrop(app, ui, sheet, shown, now, behind);
+            }
+            #[cfg(not(target_os = "android"))]
             backdrop(app, ui, sheet, shown, now, behind);
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(area));
             body(app, &mut child, now);
@@ -468,7 +484,7 @@ fn classic_header(app: &mut App, ui: &mut Ui, header: Rect, heard: &crate::model
     if gap > 0.0 {
         hui.add_space(gap);
     }
-    if icon_button(&mut hui, icon::CHEVRON_DOWN, 22.0, crate::tr!("ui-close-now-playing"), false).clicked() {
+    if icon_button(&mut hui, icon::CHEVRON_DOWN, if phone(ui.ctx()) { 28.0 } else { 22.0 }, crate::tr!("ui-close-now-playing"), false).clicked() {
         app.np_open = false;
         if app.fullscreen {
             app.set_fullscreen(ui.ctx(), false);
@@ -2662,7 +2678,7 @@ pub(super) fn sync_label(k: SyncKind) -> &'static str {
 /// song's timing offset among them, so the header stays clean until you want them. A
 /// round button, or one that fits the window buttons' notch (`compact`). Whether it's open.
 fn options_menu(app: &mut App, ui: &mut Ui, track: &crate::model::Track, lyrics: bool, compact: bool) -> bool {
-    let size = if compact { super::titlebar::NOTCH_BUTTON } else { vec2(34.0, 34.0) };
+    let size = if compact { super::titlebar::NOTCH_BUTTON } else if phone(ui.ctx()) { Vec2::splat(44.0) } else { vec2(34.0, 34.0) };
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let resp = named(resp, crate::tr!("ui-options")).on_hover_cursor(egui::CursorIcon::PointingHand);
     let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp));

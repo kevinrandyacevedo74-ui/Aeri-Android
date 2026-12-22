@@ -38,7 +38,7 @@ pub(super) fn navigation(app: &mut App, ui: &mut Ui, nav: Rect, labels: bool) {
         let press = if resp.is_pointer_button_down_on() { 0.12 } else { 0.0 };
         ui.painter().rect_filled(pill, 15.0, theme::glass(0.15 * on + press));
         widgets::focus_ring(ui, &resp, pill, 15.0);
-        widgets::icon_at(ui, center, glyph, 21.0, fg);
+        widgets::icon_at(ui, center, glyph, 24.0, fg);
         if labels {
             let font = if active { theme::semibold(12.0) } else { theme::regular(12.0) };
             let g = widgets::galley_based(ui, label, font, Color32::PLACEHOLDER, rect.width() - 4.0, widgets::ui_base());
@@ -75,7 +75,7 @@ pub(super) fn mini(app: &mut App, ui: &mut Ui, now: f64, bottom: bool) {
         if resp.is_pointer_button_down_on() {
             ui.painter().circle_filled(rect.center(), 20.0, theme::glass(0.15));
         }
-        widgets::icon_at(ui, rect.center(), glyph, 22.0, theme::text());
+        widgets::icon_at(ui, rect.center(), glyph, 27.0, theme::text());
         resp.clicked()
     };
     if previous.is_some_and(|r| skip(r, icon::SKIP_BACK, crate::tr!("ui-previous"))) {
@@ -84,5 +84,5 @@ pub(super) fn mini(app: &mut App, ui: &mut Ui, now: f64, bottom: bool) {
     if skip(next, icon::SKIP_FORWARD, crate::tr!("ui-next")) {
         app.next();
     }
-    shell::play_button(app, ui, now, play, 0.84);
+    shell::play_button(app, ui, now, play, 0.96);
 }

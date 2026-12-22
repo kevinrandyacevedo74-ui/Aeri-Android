@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión de prueba local 0.5.0-android.6" src="https://img.shields.io/badge/prueba_local-0.5.0--android.6-9B5DE5?style=flat-square">
+    <img alt="Versión experimental 0.5.0-android.7" src="https://img.shields.io/badge/experimental-0.5.0--android.7-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -24,11 +24,13 @@
 Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://github.com/grapedjuice/ytm-rs). Reutiliza el reproductor, el cliente de YouTube Music y la interfaz de escritorio escrita en Rust. La capa de Android conecta esos componentes con la pantalla táctil, la sesión multimedia y el almacenamiento del dispositivo.
 
 > [!IMPORTANT]
-> **Prueba local de la versión 6.** El botón de GitHub sigue apuntando a la última versión pública. Para probar la 6 utiliza el APK adjunto a esta entrega o compila desde el ZIP de esta versión.
->
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Novedades de la prueba
+## Novedades de Aeri Android 7
+
+El reproductor del teléfono usa botones más grandes y reparte los controles en función del espacio disponible. Las barras del sistema comparten el fondo de Aeri. El contenido empieza debajo del reloj o de la cámara, según cuál ocupe más espacio. En la parte inferior, el modo por gestos reserva una franja corta y el modo por botones conserva la altura de la barra de Android. Al girar, se tienen en cuenta las barras laterales.
+
+### Cambios incluidos desde la prueba 6
 
 En teléfonos, el selector **Canción/Vídeo** se sitúa arriba del reproductor. Las pestañas comparten una fila y el menú de tres puntos incluye la información de calidad y la pantalla completa. La búsqueda combina resultados generales y de canciones. Puedes seguir desplazándote para cargar más resultados cuando YouTube Music los ofrece.
 
@@ -58,21 +60,21 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Para actualizar desde la versión 5 abre `Aeri-Android-6-arm64.apk` y elige **Actualizar**. Conserva la instalación existente para mantener tus datos.
+Para actualizar desde la versión 5 o la prueba 6 abre `Aeri-Android-arm64.apk` y elige **Actualizar**. Conserva la instalación existente para mantener tus datos.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. El código de versión de la prueba local es 6.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. El código de versión de esta entrega es 7.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir una entrega anterior en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
-3. Pulsa **Instalar** o **Actualizar**. Las cinco entregas publicadas comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
+3. Pulsa **Instalar** o **Actualizar**. Las versiones 5, 6 y 7 comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
 
 Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Los archivos **Source code** en ZIP y TAR contienen el código para compilar. Desinstalar Aeri puede borrar tus datos y descargas.
 
 ### Compilar desde el código
 
-Para compilar la prueba, extrae el ZIP, entra en la carpeta `Aeri-Android` y omite los dos primeros comandos, que descargan el código público. En Linux x86-64, prepara Rust estable, JDK 17 o 21, el SDK de Android con la plataforma 35, Build Tools 35.0.0, NDK r27d y las [dependencias de compilación](android/README.md#compilar-y-verificar). Ajusta las rutas de tu instalación.
+En Linux x86-64, prepara Rust estable, JDK 17 o 21, el SDK de Android con la plataforma 35, Build Tools 35.0.0, NDK r27d y las [dependencias de compilación](android/README.md#compilar-y-verificar). Ajusta las rutas de tu instalación.
 
 ```bash
 git clone https://github.com/kevinrandyacevedo74-ui/Aeri-Android.git
@@ -96,7 +98,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 
 ## Pruebas y rendimiento
 
-Para esta prueba se ejecutan **97 pruebas de Rust** y comprobaciones Java de márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
+Para esta entrega se ejecutan **98 pruebas de Rust** y comprobaciones Java de márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
 
 - [Resultados y alcance de las pruebas](docs/VALIDACION.md)
 - [Pruebas para teléfonos y tablets](android/README.md#validación-pendiente-en-dispositivo)

@@ -2362,7 +2362,7 @@ impl App {
         if floating {
             w = (w - c.bar_margin[0] * 2.0).min(c.bar_max_px.unwrap_or(f32::MAX));
         }
-        if cfg!(target_os = "android") { responsive::Player::fit(w, self.tempo_on, self.current().is_some()) } else { None }
+        if cfg!(target_os = "android") { responsive::Player::fit(w, ctx.content_rect().height(), self.tempo_on, self.current().is_some()) } else { None }
     }
 
     fn bar_height(&self, ctx: &egui::Context) -> f32 {
@@ -3013,12 +3013,6 @@ impl eframe::App for App {
                 // Keep the system clock readable even over light cover art.
                 ui.painter().rect_filled(viewport.with_max_y(screen.top()), 0.0, theme::shade(0.42));
             }
-            if screen.bottom() < viewport.bottom() && !self.fullscreen
-                && look.chrome.player_bar != crate::preset::PlayerBar::Floating
-            {
-                let fill = shell::bar_fill(shell::flat_bar_color(self), look, app_style.bar_alpha.clamp(0.0, 1.0));
-                ui.painter().rect_filled(viewport.with_min_y(screen.bottom()), 0.0, fill);
-            }
             &mut android_layout::content(ui)
         };
         // Song menus everywhere (now playing's too) offer Hide or Unhide by it.
@@ -3081,6 +3075,15 @@ impl eframe::App for App {
                     Some(a) => theme::shade(a),
                     None => shell::bar_fill(shell::flat_bar_color(self), look, bar_alpha),
                 };
+                // Extend the actual bar (including the dark Now Playing override)
+                // behind navigation. Only the artwork and fills extend past safe controls.
+                #[cfg(target_os = "android")]
+                if screen.bottom() < ctx.viewport_rect().bottom() {
+                    let viewport = ctx.viewport_rect();
+                    let bottom = viewport.with_min_y(screen.bottom());
+                    let painter = android_layout::edge_painter(&ctx, over_np.unwrap_or(ui.layer_id()));
+                    painter.rect_filled(bottom, 0.0, fill);
+                }
                 let mut f = egui::Frame::new().fill(fill);
                 if (app_style.bar_border || look.chrome.bar_border_alpha.is_some()) && (look.chrome.bar_np_border || !self.np_open) && !look.chrome.bar_edge_top {
                     f = f.stroke(egui::Stroke::new(1.0, theme::glass(look.chrome.bar_border_alpha.unwrap_or(0.1))));

@@ -2,6 +2,13 @@
 
 Las cuatro primeras entregas se reconstruyeron a partir de sus paquetes de código fuente. Para consultar el código de una versión, abre su enlace. Los cambios de organización y documentación se aplicaron después de importar la entrega 4.
 
+## [0.5.0-android.7](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v0.5.0-android.7)
+
+- El margen superior respeta la altura real del reloj y la cámara. El fondo del reproductor llega hasta el borde superior.
+- El margen inferior distingue el indicador de gestos de las zonas de botones y la barra de tareas. La barra de reproducción mantiene su color detrás del indicador al abrir una canción desde el tema claro.
+- Los controles de reproducción y herramientas ocupan más ancho en teléfonos. Al girar, se colocan en la misma fila cuando disponen de espacio.
+- Incluye los cambios de la prueba 6 y permite actualizar desde la 5 o la 6.
+
 ## 0.5.0-android.6 · Prueba local
 
 - En teléfonos, las pestañas de reproducción se reparten el ancho. El título y el artista aprovechan el espacio a ambos lados de la portada. El selector de vídeo deja libre la cola.

@@ -636,6 +636,17 @@ pub fn icon_button(ui: &mut Ui, glyph: char, size: f32, name: &str, active: bool
 pub fn icon_button_turning(ui: &mut Ui, glyph: char, size: f32, name: &str, active: bool, hover: Option<[f32; 2]>) -> Response {
     let d = size + 16.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(d), Sense::click());
+    draw_icon_button(ui, rect, resp, glyph, size, name, active, hover)
+}
+
+pub fn player_icon_button(ui: &mut Ui, rect: Rect, glyph: char, size: f32, name: &str, active: bool) -> Response {
+    let resp = ui.interact(rect, ui.scope_id().with(("player-icon", glyph)), Sense::click());
+    draw_icon_button(ui, rect, resp, glyph, size, name, active, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_icon_button(ui: &mut Ui, rect: Rect, resp: Response, glyph: char, size: f32, name: &str, active: bool, hover: Option<[f32; 2]>) -> Response {
+    let d = rect.width().min(rect.height());
     let resp = named(resp, name).on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand);
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
     let c = &crate::preset::active().app.controls;

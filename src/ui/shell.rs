@@ -2514,7 +2514,9 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
     // middle of what's left then being about the bar's.
     let art_side = if stack.is_some() { 38.0 } else { chrome.thumb_px.unwrap_or(full.height() - 26.0).clamp(28.0, 64.0) };
     let show_dislike = app.rating_settings.player_button;
-    let song_tail = if show_dislike { 116.0 } else { 80.0 };
+    let phone_actions = stack.is_some_and(|s| s.phone) && full.width() >= 320.0;
+    let song_tail = if phone_actions { if show_dislike { 128.0 } else { 88.0 } }
+        else if show_dislike { 116.0 } else { 80.0 };
     // A disliked song keeps its red thumb: it's all that shows it, and the menu can't take it back.
     let disliked = show_dislike && app.playing_track().is_some_and(|t| app.ratings.get(&t.id) == Some(crate::ytm::SongRating::Dislike));
     let title_w = |room: f32| if stack.is_some() { room.max(10.0) } else { (row.width() * 0.3 - 110.0).max(80.0).min(room).max(10.0) };
@@ -2531,6 +2533,7 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
         });
         (plain, album)
     });
+    let phone = stack.filter(|s| s.phone);
     let right_button_step = stack.map_or(40.0, |s| s.button_step);
     let speed_w = if app.tempo_on { right_button_step } else { 0.0 };
     // The right-hand buttons left with `fold` of them folded away (see `song_left_fold`), speed too.
@@ -2778,11 +2781,11 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
         let liked = app.heard_liked();
         let text_end = tr.right().max(ax).min(x + w);
         let lpos = pos2(text_end + 24.0, cy);
-        let lr = Rect::from_center_size(lpos, Vec2::splat(36.0));
-        let dpos = lpos + vec2(36.0, 0.0);
-        let dr = Rect::from_center_size(dpos, Vec2::splat(34.0));
+        let lr = Rect::from_center_size(lpos, if phone_actions { vec2(40.0, 42.0) } else { Vec2::splat(36.0) });
+        let dpos = lpos + vec2(lr.width(), 0.0);
+        let dr = Rect::from_center_size(dpos, if phone_actions { lr.size() } else { Vec2::splat(34.0) });
         let menu_x = if show_dislike { dpos.x } else { lpos.x };
-        let kr = Rect::from_center_size(pos2(menu_x + 34.0, cy), Vec2::splat(30.0));
+        let kr = Rect::from_center_size(pos2(menu_x + dr.width(), cy), if phone_actions { lr.size() } else { Vec2::splat(30.0) });
         if let (Some(slot), Some([a, r])) = (block_slot, chrome.track_block) {
             // Around the heart and menu, or with them folded away, the text.
             let end = if fold < 5 { kr.right() + 4.0 } else if show_dislike { lr.right() + 4.0 } else { text_end + 12.0 };
@@ -2821,7 +2824,7 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
             let lh = theme::anim_bool(ui.ctx(), lresp.id.with("h"), lresp.hovered(), 0.15);
             let pop = theme::anim_bool(ui.ctx(), ("liked", &t.id), liked, 0.3);
             ui.painter().circle_filled(lpos, 18.0, theme::glass(0.1 * lh));
-            let rating_size = 19.0;
+            let rating_size = if phone_actions { 22.0 } else { 19.0 };
             let size = rating_size * (1.0 + (chrome.like_hover_scale - 1.0) * lh) * (1.0 + 0.25 * (pop * std::f32::consts::PI).sin());
             // Hidden at rest in some themes, there as soon as the pointer's on the song, and a liked song always shows it.
             let show_like = cfg!(target_os = "android") || !chrome.like_on_hover || liked || on_song || lresp.has_focus();
@@ -2843,7 +2846,7 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
             // Hidden at rest with the heart in the same themes; kept while its menu is open.
             let kid = ui.scope_id().with("song-more");
             let open_id = kid.with("open");
-            if !chrome.like_on_hover || on_song || ui.data(|d| d.get_temp::<bool>(open_id).unwrap_or(false)) {
+            if phone.is_some() || !chrome.like_on_hover || on_song || ui.data(|d| d.get_temp::<bool>(open_id).unwrap_or(false)) {
                 let more = widgets::more_button(ui, kr, kid, crate::tr!("ui-song-options")).on_hover_text(crate::tr!("ui-song-options"));
                 // Up from the bar: below it is the window's edge.
                 widgets::menu_popup(&more).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).align(egui::RectAlign::TOP_START).show(|ui| bar_song_menu(app, ui, t, liked, remove.as_ref()));
@@ -2863,15 +2866,21 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
     let center = pos2(if song_middle { left_transport_x(fold) } else { mid + shift }, cy) + vec2(0.0, if time_under { -9.0 } else if time_over { 12.0 } else { 0.0 });
     let center = stack.map_or(center, |s| full.min + vec2(s.transport_x, s.transport_y));
     let ctl = |ui: &mut Ui, dx: f32, glyph: char, name: &str, active: bool, size: f32| -> bool {
-        let r = transport_button(center, dx, size, spread);
-        let size = size * spread[1];
+        let (r, size) = if let Some(layout) = phone {
+            let skip = matches!(glyph, icon::SKIP_BACK | icon::SKIP_FORWARD);
+            let x = dx.signum() * layout.pitch * if skip { 1.0 } else { 2.0 };
+            (Rect::from_center_size(center + vec2(x, 0.0), vec2(layout.pitch.min(54.0), 48.0)),
+                if skip { 30.0 } else { 24.0 })
+        } else { (transport_button(center, dx, size, spread), size * spread[1]) };
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));
         if matches!(glyph, icon::SKIP_BACK | icon::SKIP_FORWARD) {
             child.multiply_opacity(chrome.side_alpha.clamp(0.5, 1.0));
         }
-        let resp = icon_button(&mut child, glyph, size, name, active);
+        let resp = if phone.is_some() { widgets::player_icon_button(&mut child, r, glyph, size, name, active) }
+            else { icon_button(&mut child, glyph, size, name, active) };
         if active {
-            ui.painter().circle_filled(pos2(r.center().x, (r.bottom() + 2.0).min(dot_floor)), 2.0, accent);
+            let y = if phone.is_some() { r.center().y + 20.0 } else { r.bottom() + 2.0 };
+            ui.painter().circle_filled(pos2(r.center().x, y.min(dot_floor)), 2.0, accent);
         }
         resp.clicked()
     };
@@ -2895,6 +2904,7 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
         app.queue.repeat = app.queue.repeat.next();
     }
     let play_size = chrome.play_scale.clamp(0.8, if stack.is_some() { 1.0 } else { 1.5 });
+    let play_size = phone.map_or(play_size, |layout| layout.play / 46.0);
     let pr = Rect::from_center_size(center, Vec2::splat(46.0 * play_size));
     play_button(app, ui, now, pr, play_size);
     if time_under
@@ -2917,17 +2927,20 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
     // Right: time, volume, lyrics, queue, expand
     let cy = stack.map_or(cy, |s| full.top() + s.tools_y);
     let mut rx = stack.map_or(row.right(), |s| full.left() + s.tools_right);
-    let size = (18.0 * bar_scale).min(right_button_step - 16.0);
+    let size = if phone.is_some() { 24.0_f32.min(right_button_step - 6.0).max(1.0) } else { (18.0 * bar_scale).min(right_button_step - 16.0) };
     // The button is the icon's size plus 16: centred, whatever the theme scales it to. No
     // wider than the step to the next, so a big icon doesn't take the next one's clicks.
     let slot_center = if stack.is_some() { right_button_step * 0.5 } else { 18.0 };
-    let button_rect = |x| Rect::from_center_size(pos2(x - slot_center, cy), vec2((size + 16.0).min(right_button_step), size + 16.0));
+    let hit = if phone.is_some() { vec2(right_button_step.min(52.0), 48.0) }
+        else { vec2((size + 16.0).min(right_button_step), size + 16.0) };
+    let button_rect = |x| Rect::from_center_size(pos2(x - slot_center, cy), hit);
     let mut right_btn = |ui: &mut Ui, glyph: char, name: &str, active: bool| -> egui::Response {
         let r = button_rect(rx);
         rx -= right_button_step;
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(r));
         child.multiply_opacity(bar_rest);
-        let resp = icon_button(&mut child, glyph, size, name, active);
+        let resp = if phone.is_some() { widgets::player_icon_button(&mut child, r, glyph, size, name, active) }
+            else { icon_button(&mut child, glyph, size, name, active) };
         if active {
             ui.painter().circle_filled(pos2(r.center().x, (cy + size / 2.0 + 11.0).min(dot_floor)), 2.0, accent);
         }
@@ -2987,7 +3000,7 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
     // slider in a small popup above it while the pointer is over either. A theme that
     // hides the volume hides only the slider in the bar: the icon and its popup stay.
     let vol = app.audio.volume();
-    let vi = if compact_vol {
+    let vi = if phone.is_some() { button_rect(rx) } else if compact_vol {
         Rect::from_center_size(pos2(rx - if stack.is_some() { slot_center } else { 16.0 }, cy), Vec2::splat(right_button_step.min(32.0)))
     } else {
         let slider = Rect::from_min_size(pos2(rx - 96.0, cy - 10.0), vec2(90.0, 20.0));
@@ -2996,7 +3009,7 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
     };
     let vglyph = if vol == 0.0 { icon::VOLUME_X } else if vol < 0.5 { icon::VOLUME_1 } else { icon::VOLUME_2 };
     let mresp = named(ui.interact(vi, ui.scope_id().with("mute"), Sense::click()), crate::tr!("ui-mute")).on_hover_cursor(egui::CursorIcon::PointingHand);
-    icon_at(ui, vi.center(), vglyph, 18.0, if mresp.hovered() { theme::text() } else { theme::text_dim() });
+    icon_at(ui, vi.center(), vglyph, if phone.is_some() { size } else { 18.0 }, if mresp.hovered() { theme::text() } else { theme::text_dim() });
     if compact_vol {
         let pop_id = ui.scope_id().with("vol-pop");
         let pop = widgets::keep_in_window(ui, Rect::from_center_size(pos2(vi.center().x, full.top() - 30.0), vec2(140.0, 40.0)));

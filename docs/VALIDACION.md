@@ -1,18 +1,18 @@
-# Verificación de la entrega 6 · Prueba local
+# Verificación de la entrega 7
 
-La prueba se prepara para Android 9 o posterior en ARM64. La compilación utiliza la API objetivo 35. El verificador compara el paquete, el código de versión y el certificado con la entrega 5. El informe se entrega junto al APK y al ZIP.
+La prueba se prepara para Android 9 o posterior en ARM64. La compilación utiliza la API objetivo 35. El verificador compara el paquete, el código de versión y el certificado con la entrega 5 y la prueba 6. La verificación se puede repetir con `python3 android/verify.py nuevo.apk version5.apk version6.apk`.
 
 | Área | Qué se comprueba |
 | --- | --- |
-| Interfaz, eventos y servicios de música | 22 pruebas de geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda y generación de la huella acústica a partir de señales sintéticas. |
+| Interfaz, eventos y servicios de música | 23 pruebas de geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda y generación de la huella acústica a partir de señales sintéticas. |
 | Cola y modelo | 72 pruebas del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
-| Integración Java | Márgenes, carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
+| Integración Java | 17 casos de márgenes, carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
 | Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y segmentos de 16 KiB. |
 
-La prueba de teléfono usa un área de 720 × 1600 con márgenes y varias densidades. Mide las etiquetas españolas de reproducción con Inter y comprueba que el gesto vertical sobre los filtros conserva la inercia. La prueba de reconocimiento genera una huella local con bloques de audio a 16 kHz. La prueba de búsqueda usa muestras de respuestas JSON.
+La simulación distingue un indicador de gestos de una barra de botones y verifica los márgenes tras volver al modo original. Comprueba que las áreas táctiles de transporte y herramientas están dentro del área útil y separadas entre sí. La prueba de teléfono usa un área de 720 × 1600 con márgenes y varias densidades. Mide las etiquetas españolas de reproducción con Inter y comprueba que el gesto vertical sobre los filtros conserva la inercia. La prueba de reconocimiento genera una huella local con bloques de audio a 16 kHz. La prueba de búsqueda usa muestras de respuestas JSON.
 
-Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#comprobaciones-específicas-de-la-actualización-6), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
+Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#comprobaciones-específicas-de-la-actualización-7), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 
 ## Registro histórico de la entrega 4
 
