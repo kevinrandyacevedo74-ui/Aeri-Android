@@ -25,15 +25,17 @@ impl Player {
             return None;
         }
         let buttons = if tempo { 7.0 } else { 6.0 };
-        let together = width >= 560.0;
-        let step = ((width - 12.0) / buttons).clamp(32.0, 42.0);
-        let height = if together { 118.0 } else { 162.0 };
+        // Reserve two touch groups only when both fit alongside each other.
+        let together = width >= 244.0 + buttons * 38.0;
+        let available = width - if together { 244.0 } else { 12.0 };
+        let step = (available / buttons).clamp(24.0, 42.0);
+        let height = if together { 104.0 } else { 144.0 };
         Some(Self {
             height,
-            song_y: 34.0,
-            transport_x: if together { 132.0 } else { width / 2.0 },
-            transport_y: 88.0,
-            tools_y: if together { 88.0 } else { 137.0 },
+            song_y: 29.0,
+            transport_x: if together { 118.0 } else { width / 2.0 },
+            transport_y: 77.0,
+            tools_y: if together { 77.0 } else { 122.0 },
             tools_right: if together { width - 6.0 } else { (width + buttons * step) / 2.0 },
             button_step: step,
         })
@@ -55,19 +57,22 @@ mod tests {
 
     #[test]
     fn controls_fit_every_width_including_floating_bar_margins() {
-        for w in 268..760 {
+        for w in 232..760 {
             for tempo in [true, false] {
                 let w = w as f32;
                 let bar = Player::fit(w, tempo).unwrap();
                 let left = bar.tools_right - bar.button_step * if tempo { 7.0 } else { 6.0 };
                 assert!(left >= 0.0 && bar.tools_right <= w);
-                assert!(bar.transport_y - bar.song_y >= 50.0);
+                assert!(bar.transport_y - bar.song_y >= 48.0);
                 assert!(bar.tools_y + 21.0 <= bar.height);
-                assert!(bar.transport_x >= 128.0 && bar.transport_x + 128.0 <= w);
-                assert!(bar.tools_y - bar.transport_y >= 44.0 || left >= bar.transport_x + 128.0);
+                assert!(bar.transport_x >= 114.0 && bar.transport_x + 114.0 <= w);
+                assert!(bar.tools_y - bar.transport_y >= 44.0 || left >= bar.transport_x + 114.0);
                 assert!(queue_width(w, 340.0) < w);
             }
         }
+        assert_eq!(Player::fit(360.0, true).unwrap().height, 144.0);
+        assert_eq!(Player::fit(480.0, false).unwrap().height, 104.0);
+        assert_eq!(Player::fit(510.0, true).unwrap().height, 104.0);
         assert!(Player::fit(760.0, true).is_none());
     }
 }

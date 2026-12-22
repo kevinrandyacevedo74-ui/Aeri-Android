@@ -144,7 +144,26 @@ impl Drop for MediaControls {
 static INPUT: Mutex<Vec<egui::Event>> = Mutex::new(Vec::new());
 pub static PIP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-pub fn input(raw: &mut egui::RawInput) {
+// Insets arrive in window pixels, including the camera cutout and IME.
+// Convert on each pass because zoom and display density can change independently.
+static INSETS: Mutex<[i32; 4]> = Mutex::new([0; 4]);
+
+#[unsafe(no_mangle)]
+extern "system" fn Java_app_aerimusic_android_AeriActivity_insets(
+    _: JNIEnv, _: JObject, left: i32, top: i32, right: i32, bottom: i32,
+) {
+    *INSETS.lock().unwrap() = [left, top, right, bottom];
+    wake();
+}
+
+pub fn input(raw: &mut egui::RawInput, scale: f32) {
+    let [left, top, right, bottom] = INSETS.lock().unwrap().map(|px| px as f32 / scale.max(0.01));
+    let mut safe = egui::SafeAreaInsets::default();
+    safe.0.left = left;
+    safe.0.right = right;
+    safe.0.top = top;
+    safe.0.bottom = bottom;
+    raw.safe_area_insets = Some(safe);
     raw.events.append(&mut INPUT.lock().unwrap());
 }
 
@@ -202,4 +221,78 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_label(
         _ => crate::tr!("ui-play"),
     };
     env.new_string(label).map(JString::into_raw).unwrap_or(std::ptr::null_mut())
+}
+
+/// Run JNI on the calling worker. Do not retain local references between frames.
+fn on_worker<T>(host: &Host, f: impl FnOnce(&mut JNIEnv) -> anyhow::Result<T>) -> anyhow::Result<T> {
+    let mut env = host.vm.attach_current_thread_permanently()?;
+    let result = env.with_local_frame(24, f);
+    if env.exception_check()? {
+        env.exception_clear()?;
+        anyhow::bail!("Android worker operation failed");
+    }
+    result
+}
+
+pub fn artwork(key: &str, bytes: &[u8]) -> anyhow::Result<()> {
+    let host = HOST.lock().unwrap().clone().ok_or_else(|| anyhow::anyhow!("Activity closed"))?;
+    on_worker(&host, |env| {
+        let key = env.new_string(key)?;
+        let data = env.byte_array_from_slice(bytes)?;
+        env.call_method(&host.activity, "artwork", "(Ljava/lang/String;[B)V",
+            &[JValue::Object(&key), JValue::Object(&data)])?;
+        Ok(())
+    })
+}
+
+pub struct Codec {
+    host: std::sync::Arc<Host>,
+    decoder: GlobalRef,
+}
+
+impl Codec {
+    pub fn open(width: u32, height: u32, params: &[u8]) -> anyhow::Result<Self> {
+        let host = HOST.lock().unwrap().clone().ok_or_else(|| anyhow::anyhow!("Activity closed"))?;
+        let decoder = on_worker(&host, |env| {
+            let setup = env.byte_array_from_slice(params)?;
+            let decoder = env.call_method(&host.activity, "decoder", "(II[B)Lapp/aerimusic/android/Avc;",
+                &[JValue::Int(width as i32), JValue::Int(height as i32), JValue::Object(&setup)])?.l()?;
+            anyhow::ensure!(!decoder.is_null(), "No hardware AVC decoder");
+            Ok(env.new_global_ref(decoder)?)
+        })?;
+        Ok(Self { host, decoder })
+    }
+
+    /// Read the three YUV planes in place, only while the codec owns the output buffer.
+    pub fn decode<T>(&mut self, packet: &[u8], pts: f64, read: impl FnOnce(f64, [i32; 10], [&[u8]; 3]) -> anyhow::Result<T>) -> anyhow::Result<Option<T>> {
+        use jni::objects::{JByteBuffer, JIntArray};
+        on_worker(&self.host, |env| {
+            let bytes = env.byte_array_from_slice(packet)?;
+            let time = env.call_method(&self.decoder, "decode", "([BJ)J",
+                &[JValue::Object(&bytes), JValue::Long((pts * 1e6).round() as i64)])?.j()?;
+            if time == i64::MIN { return Ok(None); }
+            let layout = JIntArray::from(env.get_field(&self.decoder, "layout", "[I")?.l()?);
+            let mut info = [0; 10];
+            env.get_int_array_region(&layout, 0, &mut info)?;
+            let mut planes: [&[u8]; 3] = [&[]; 3];
+            for (index, name) in ["y", "u", "v"].into_iter().enumerate() {
+                let buf = JByteBuffer::from(env.get_field(&self.decoder, name, "Ljava/nio/ByteBuffer;")?.l()?);
+                let ptr = env.get_direct_buffer_address(&buf)?;
+                let len = env.get_direct_buffer_capacity(&buf)?;
+                // SAFETY: Direct slices stay referenced by Avc and its Image until
+                // the next exclusive decode/close. The closure cannot return a borrow.
+                planes[index] = unsafe { std::slice::from_raw_parts(ptr, len) };
+            }
+            read(time as f64 / 1e6, info, planes).map(Some)
+        })
+    }
+}
+
+impl Drop for Codec {
+    fn drop(&mut self) {
+        let _ = on_worker(&self.host, |env| {
+            env.call_method(&self.decoder, "close", "()V", &[])?;
+            Ok(())
+        });
+    }
 }

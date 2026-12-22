@@ -2426,7 +2426,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     let time_w = time_g.as_ref().map_or(0.0, |_| time_galley(0.0, true).size().x);
     // Where the song starts: at the left, or just right of the left-hand transport, the
     // middle of what's left then being about the bar's.
-    let art_side = if stack.is_some() { 44.0 } else { chrome.thumb_px.unwrap_or(full.height() - 26.0).clamp(28.0, 64.0) };
+    let art_side = if stack.is_some() { 38.0 } else { chrome.thumb_px.unwrap_or(full.height() - 26.0).clamp(28.0, 64.0) };
     let show_dislike = app.rating_settings.player_button;
     let song_tail = if show_dislike { 116.0 } else { 80.0 };
     // A disliked song keeps its red thumb: it's all that shows it, and the menu can't take it back.
@@ -2451,7 +2451,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     let right_buttons = |fold: usize| bar_right_buttons(fold) + speed_w;
     // How the theme spreads and scales the transport's buttons.
     let spread = [chrome.transport_gap.clamp(0.7, 1.5), bar_scale * chrome.transport_scale.clamp(0.75, 1.5)];
-    let spread = if stack.is_some() { [spread[0].clamp(0.92, 1.0), spread[1].min(1.1)] } else { spread };
+    let spread = if stack.is_some() { [spread[0].clamp(0.87, 0.89), spread[1].min(1.04)] } else { spread };
     let shift = chrome.transport_shift + chrome.transport_shift_frac * full.width();
     // With the song in the middle, the transport's middle, on the left: closer to the edge by
     // as much as shuffle and repeat took, once they've folded away.
@@ -2806,7 +2806,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     if ends && ctl(ui, outer, rep_icon, crate::tr!("ui-repeat"), rep_on, 18.0) {
         app.queue.repeat = app.queue.repeat.next();
     }
-    let play_size = chrome.play_scale.clamp(0.8, if stack.is_some() { 1.06 } else { 1.5 });
+    let play_size = chrome.play_scale.clamp(0.8, if stack.is_some() { 1.0 } else { 1.5 });
     let pr = Rect::from_center_size(center, Vec2::splat(46.0 * play_size));
     let presp = ui.interact(pr, ui.scope_id().with("play"), Sense::click());
     let presp = named(presp, if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -2879,7 +2879,8 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     let size = (18.0 * bar_scale).min(right_button_step - 16.0);
     // The button is the icon's size plus 16: centred, whatever the theme scales it to. No
     // wider than the step to the next, so a big icon doesn't take the next one's clicks.
-    let button_rect = |x| Rect::from_center_size(pos2(x - 18.0, cy), vec2((size + 16.0).min(right_button_step), size + 16.0));
+    let slot_center = if stack.is_some() { right_button_step * 0.5 } else { 18.0 };
+    let button_rect = |x| Rect::from_center_size(pos2(x - slot_center, cy), vec2((size + 16.0).min(right_button_step), size + 16.0));
     let mut right_btn = |ui: &mut Ui, glyph: char, name: &str, active: bool| -> egui::Response {
         let r = button_rect(rx);
         rx -= right_button_step;
@@ -2946,7 +2947,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     // hides the volume hides only the slider in the bar: the icon and its popup stay.
     let vol = app.audio.volume();
     let vi = if compact_vol {
-        Rect::from_center_size(pos2(rx - 16.0, cy), Vec2::splat(32.0))
+        Rect::from_center_size(pos2(rx - if stack.is_some() { slot_center } else { 16.0 }, cy), Vec2::splat(right_button_step.min(32.0)))
     } else {
         let slider = Rect::from_min_size(pos2(rx - 96.0, cy - 10.0), vec2(90.0, 20.0));
         volume_slider(app, ui, slider, "vol");
@@ -2987,7 +2988,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         super::mini::toggle_mute(app, ui);
     }
     if time_room && let Some(g) = time_g.clone() {
-        let at = pos2(row.right() - g.size().x, full.top() + 34.0 - g.size().y / 2.0);
+        let at = pos2(row.right() - g.size().x, full.top() + stack.map_or(34.0, |s| s.song_y) - g.size().y / 2.0);
         widgets::time_toggle(ui, Rect::from_min_size(at, g.size()).expand(4.0), at, g, time_c, &mut app.time_left);
     }
     if let Some(g) = time_g.filter(|_| show_time) {

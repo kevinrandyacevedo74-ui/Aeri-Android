@@ -3138,7 +3138,7 @@ impl eframe::App for App {
             }
             let sheet = app_style.sheet.map_or((Color32::TRANSPARENT, 0), |[a, r]| (theme::glass(a), r as u8));
             let _content = egui::CentralPanel::default()
-                .frame(egui::Frame::new().fill(sheet.0).corner_radius(egui::CornerRadius { nw: sheet.1, ne: 0, sw: 0, se: 0 }).inner_margin(egui::Margin { left: if drawer { 10 } else { 28 }, right: 0, top: titlebar::top_margin(if drawer { 6 } else { 14 }, 42.0), bottom: 0 }))
+                .frame(egui::Frame::new().fill(sheet.0).corner_radius(egui::CornerRadius { nw: sheet.1, ne: 0, sw: 0, se: 0 }).inner_margin(egui::Margin { left: if drawer { 8 } else if cfg!(target_os = "android") { 16 } else { 28 }, right: 0, top: titlebar::top_margin(if drawer { 3 } else if cfg!(target_os = "android") { 8 } else { 14 }, 42.0), bottom: 0 }))
                 .show(ui, |ui| {
                     let glass = crate::shader::glass_ready() && !light;
                     let under_top = glass && app_style.glass.top_bar.is_some();
@@ -3149,13 +3149,13 @@ impl eframe::App for App {
                     if !under_top && !under_bar {
                         self.page_insets = [0.0, 0.0];
                         let back = shell::top_bar(self, ui);
-                        ui.add_space(6.0);
+                        ui.add_space(if drawer { 3.0 } else { 6.0 });
                         ui.scope_builder(egui::UiBuilder::new().scope_id(page_id), |ui| pages::page(self, ui, now));
                         return back;
                     }
                     // The page first, running under the glass, then what's over it.
                     let panel = ui.max_rect();
-                    let row_h = app_style.search_look.height.max(42.0) + 6.0;
+                    let row_h = app_style.search_look.height.max(42.0) + if drawer { 3.0 } else { 6.0 };
                     let top = if under_top { screen.top() } else { panel.top() + row_h };
                     let bottom = if under_bar { screen.bottom() } else { panel.bottom() };
                     let page_rect = egui::Rect::from_min_max(egui::pos2(panel.left(), top), egui::pos2(panel.right(), bottom));
@@ -3259,7 +3259,7 @@ impl eframe::App for App {
         self.zoom = ctx.zoom_factor();
         #[cfg(target_os = "android")]
         {
-            crate::android::input(raw);
+            crate::android::input(raw, ctx.pixels_per_point());
             for event in &mut raw.events {
                 if let egui::Event::Key { key: key @ egui::Key::BrowserBack, .. } = event {
                     *key = egui::Key::Escape;

@@ -19,7 +19,52 @@ use crate::audio::AudioStatus;
 use crate::innertube::VideoStream;
 
 /// Frames kept ready: under half a second, about 30 MB at 720p.
+#[cfg(not(target_os = "android"))]
 const READY: usize = 12;
+
+#[cfg(target_os = "android")]
+#[path = "video_mobile.rs"]
+mod mobile;
+
+#[cfg(target_os = "android")]
+fn hardware(track: &Track, stream: &VideoStream) -> Option<crate::android::Codec> {
+    if track.params.is_empty() { return None; }
+    crate::android::Codec::open(stream.width, stream.height, &track.params)
+        .inspect_err(|e| log::info!("AVC: {e}, using OpenH264")).ok()
+}
+
+/// One compressed fragment ahead. Leave HTTP retries, proxy renewal, host
+/// selection and partial reads on the original path when this is unavailable.
+#[cfg(target_os = "android")]
+struct Ahead {
+    index: usize,
+    task: tokio::task::JoinHandle<Option<Vec<u8>>>,
+}
+
+#[cfg(target_os = "android")]
+impl Drop for Ahead {
+    fn drop(&mut self) { self.task.abort(); }
+}
+
+#[cfg(target_os = "android")]
+impl Ahead {
+    fn start(rt: &tokio::runtime::Runtime, index: usize, url: String, size: Option<usize>, http: reqwest::Client, agent: String) -> Option<Self> {
+        const LIMIT: usize = 6 * 1024 * 1024;
+        if size.is_some_and(|size| size == 0 || size > LIMIT) { return None; }
+        let task = rt.spawn(async move {
+            let mut resp = http.get(url).header("User-Agent", agent).timeout(Duration::from_secs(10))
+                .send().await.ok()?.error_for_status().ok()?;
+            let mut body = Vec::with_capacity(size.unwrap_or(0));
+            while let Some(chunk) = resp.chunk().await.ok()? {
+                if body.len() + chunk.len() > size.unwrap_or(LIMIT) { return None; }
+                body.extend_from_slice(&chunk);
+            }
+            (!body.is_empty() && size.is_none_or(|n| body.len() == n)).then_some(body)
+        });
+        Some(Self { index, task })
+    }
+}
+
 /// Decoded this far behind the clock, a frame isn't worth converting: it would never show.
 const LATE: f64 = 0.05;
 /// The clock this far before what's waiting to show is a seek back.
@@ -736,7 +781,12 @@ fn file_track(start: &[u8], stream: &VideoStream) -> anyhow::Result<(Track, Vec<
 }
 
 fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared: &Shared, refresh: &Refresh, hls_first: &AtomicBool) -> anyhow::Result<()> {
-    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
+    #[cfg(not(target_os = "android"))]
+    let (rt, ready) = (tokio::runtime::Builder::new_current_thread().enable_all().build()?, READY);
+    #[cfg(target_os = "android")]
+    let (rt, ready) = (tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build()?, mobile::ready(stream.width, stream.height));
+    #[cfg(target_os = "android")]
+    let mut ahead: Option<Ahead> = None;
     // One for all of the video's requests: once on the second host, each goes there.
     let url = RefCell::new(stream.url.clone());
     let http = RefCell::new(http);
@@ -789,6 +839,8 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
         }
     }
 
+    #[cfg(target_os = "android")]
+    let mut codec = hardware(&track, stream);
     let mut decoder = new_decoder(&track)?;
     let mut next = fragment_at(&fragments, status.position_smooth().as_secs_f64());
     let mut pending: BinaryHeap<Pts> = BinaryHeap::new();
@@ -806,6 +858,11 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
     'play: while !shared.stop.load(Ordering::Relaxed) {
         let clock = status.position_smooth().as_secs_f64();
         if let Some(at) = restart.take().or_else(|| seek_target(&fragments, next, clock, showing_from(last_out))) {
+            #[cfg(target_os = "android")]
+            {
+                ahead = None;
+                if codec.take().is_some() { codec = hardware(&track, stream); }
+            }
             next = at;
             last_out = fragments[at].start;
             waiting_since = Some((std::time::Instant::now(), clock));
@@ -819,21 +876,45 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
             shared.nap(|_| true, LOOK_EVERY);
             continue;
         }
-        if shared.frames.lock().unwrap().len() >= READY {
-            shared.nap(|f| f.len() >= READY, LOOK_EVERY);
+        if shared.frames.lock().unwrap().len() >= ready {
+            shared.nap(|f| f.len() >= ready, LOOK_EVERY);
             continue;
         }
+        #[cfg(target_os = "android")]
+        let mut buffered = ahead.take().filter(|a| a.index == next).and_then(|mut a| {
+            rt.block_on(async {
+                tokio::time::timeout(Duration::from_millis(350), &mut a.task).await.ok()?.ok()?
+            })
+        });
+        #[cfg(not(target_os = "android"))]
+        let mut buffered: Option<Vec<u8>> = None;
         let f = fragments[next];
         next += 1;
         // Decoded as it arrives: each picture once its bytes are in, not after all of them.
         let mut dl = hls.is_none().then(|| download(f.offset, f.offset + f.size as u64 - 1));
-        let (mut bytes, mut done) = (Vec::with_capacity(f.size as usize), 0);
+        let (mut bytes, mut done) = (Vec::new(), 0);
+        let (mut parsed, mut samples) = (0, Vec::new());
         // An HLS segment's samples come whole, after their length in 4 bytes.
         let nal_len = if hls.is_some() { 4 } else { track.nal_len };
         loop {
-            let (more, samples) = match (&mut dl, &mut hls) {
-                (Some(dl), _) => match dl.more(&mut bytes) {
-                    Ok(more) => (more, parse_fragment(&bytes, &track)),
+            let more = match (&mut dl, &mut hls) {
+                (Some(dl), _) => match if let Some(data) = buffered.take() {
+                    bytes = data;
+                    Ok(false)
+                } else {
+                    dl.more(&mut bytes)
+                } {
+                    Ok(more) => {
+                        // Read each complete moof only once, even on many tiny chunks.
+                        while let Some(n) = be32(&bytes, parsed).map(|n| n as usize) {
+                            if n < 8 || parsed + n > bytes.len() { break; }
+                            if &bytes[parsed+4..parsed+8] == b"moof" {
+                                parse_moof(&bytes[parsed+8..parsed+n], parsed, &track, &mut samples);
+                            }
+                            parsed += n;
+                        }
+                        more
+                    },
                     // Refused even at fresh URLs: on from the same place in its segments.
                     Err(e) if crate::stream::is_forbidden(&e) && !shared.stop.load(Ordering::Relaxed) && let Some(latest) = master.borrow().clone() => {
                         let (segments, urls) = match load_hls(&latest) {
@@ -848,6 +929,11 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
                         next = if segments.len() == fragments.len() { next - 1 } else { fragment_at(&segments, f.start + 0.05) };
                         (fragments, hls) = (segments, Some(urls));
                         // From that segment's first picture, which needs nothing before it.
+                        #[cfg(target_os = "android")]
+                        {
+                            ahead = None;
+                            if codec.take().is_some() { codec = hardware(&track, stream); }
+                        }
                         decoder = new_decoder(&track)?;
                         pending.clear();
                         skip_to = pushed;
@@ -857,7 +943,10 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
                     Err(e) => return Err(e),
                 },
                 (None, Some(urls)) => {
-                    let segment = hls_segment(&rt, &http, &user_agent, &renewal, urls, next - 1)?;
+                    let segment = match buffered.take() {
+                        Some(data) => data,
+                        None => hls_segment(&rt, &http, &user_agent, &renewal, urls, next - 1)?,
+                    };
                     let units = crate::hls::unpack_video(&segment)?;
                     let delay = *delay.get_or_insert(units[0].pts - units[0].dts);
                     let shift = *shift.get_or_insert_with(|| {
@@ -871,13 +960,13 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
                     if !colors_known && let Some(colors) = units.iter().flat_map(|u| split_annex_b(&u.data)).find_map(sps_colors) {
                         (track.colors, colors_known) = (colors, true);
                     }
-                    let (segment, samples) = hls_samples(&units, delay + shift);
-                    bytes = segment;
-                    (false, samples)
+                    (bytes, samples) = hls_samples(&units, delay + shift);
+                    false
                 }
                 (None, None) => unreachable!("a fragment of the file is downloaded"),
             };
             while let Some(sample) = samples.get(done).filter(|s| s.at + s.size <= bytes.len()) {
+                if shared.stop.load(Ordering::Relaxed) { break 'play; }
                 done += 1;
                 let data = &bytes[sample.at..sample.at + sample.size];
                 let clock = status.position_smooth().as_secs_f64();
@@ -891,14 +980,53 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
                 if (sample.pts < clock - LATE || sample.pts <= skip_to) && disposable(data, nal_len) {
                     continue;
                 }
-                pending.push(Pts(sample.pts));
-                let Ok(Some(yuv)) = decoder.decode(&annex_b(data, nal_len)) else { continue };
-                let Some(Pts(pts)) = pending.pop() else { continue };
+                let packet = annex_b(data, nal_len);
+                let mut software = || {
+                    pending.push(Pts(sample.pts));
+                    let yuv = decoder.decode(&packet).ok()??;
+                    let Pts(pts) = pending.pop()?;
+                    let image = (pts >= clock - LATE && pts > skip_to).then(|| to_image(&yuv, track.colors));
+                    Some((pts, image))
+                };
+                #[cfg(not(target_os = "android"))]
+                let decoded = software();
+                #[cfg(target_os = "android")]
+                let decoded = if let Some(hw) = codec.as_mut() {
+                    match hw.decode(&packet, sample.pts, |pts, info, planes| {
+                        if pts < clock - LATE || pts <= skip_to { return Ok((pts, None)); }
+                        let matrix = track.colors.to_rgb();
+                        let (size, pixels) = mobile::convert(info, planes, |y,u,v| matrix.rgb(y as i32,u,v))
+                            .ok_or_else(|| anyhow::anyhow!("unsupported AVC plane layout"))?;
+                        let source_size = egui::vec2(size[0] as f32, size[1] as f32);
+                        Ok((pts, Some(egui::ColorImage { size, source_size, pixels })))
+                    }) {
+                        Ok(out) => out,
+                        Err(e) => {
+                            log::warn!("AVC: {e}, retrying this fragment with OpenH264");
+                            codec = None;
+                            restart = Some(fragment_at(&fragments, clock));
+                            continue 'play;
+                        }
+                    }
+                } else {
+                    software()
+                };
+                let Some((pts, image)) = decoded else { continue };
                 last_out = pts;
-                if pts < clock - LATE || pts <= skip_to {
-                    continue;
+                let Some(image) = image else { continue };
+                let frame = Frame { pts, image };
+                #[cfg(target_os = "android")]
+                if ahead.is_none() && let Some(following) = fragments.get(next)
+                    && following.start - clock <= 2.0 && status.playing.load(Ordering::Relaxed)
+                {
+                    let (target, size) = if let Some(urls) = &hls {
+                        (urls[next].clone(), None)
+                    } else {
+                        let end = (following.offset + following.size as u64).saturating_sub(1);
+                        (format!("{}&range={}-{end}", url.borrow(), following.offset), Some(following.size as usize))
+                    };
+                    ahead = Ahead::start(&rt, next, target, size, http.borrow().clone(), user_agent.borrow().clone());
                 }
-                let frame = Frame { pts, image: to_image(&yuv, track.colors) };
                 // Paused, or decoding ahead: wait with this frame for room.
                 loop {
                     if shared.stop.load(Ordering::Relaxed) {
@@ -909,10 +1037,10 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
                         restart = Some(at);
                         continue 'play;
                     }
-                    if shared.frames.lock().unwrap().len() < READY {
+                    if shared.frames.lock().unwrap().len() < ready {
                         break;
                     }
-                    shared.nap(|f| f.len() >= READY, LOOK_EVERY);
+                    shared.nap(|f| f.len() >= ready, LOOK_EVERY);
                 }
                 shared.frames.lock().unwrap().push_back(frame);
                 pushed = pts;

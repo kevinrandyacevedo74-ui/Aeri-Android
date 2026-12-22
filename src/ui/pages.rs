@@ -1626,7 +1626,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     let stack = ui.available_width() < 560.0;
     let layout = if stack { egui::Layout::top_down(egui::Align::Min) } else { egui::Layout::left_to_right(egui::Align::Min) };
     ui.with_layout(layout, |ui| {
-        let side = ui.available_width().min(232.0);
+        let side = if stack && cfg!(target_os = "android") { (ui.available_width() * 0.52).min(196.0) } else { ui.available_width().min(232.0) };
         let (img, img_resp) = ui.allocate_exact_size(Vec2::splat(side), if editable || preview { Sense::click() } else { Sense::hover() });
         let img = if look.app.header_art_hover != 1.0 { Rect::from_center_size(img.center(), img.size() * (1.0 + (look.app.header_art_hover - 1.0) * theme::anim_bool(ui.ctx(), "header-art-h", img_resp.hovered(), 0.2))) } else { img };
         match look.app.header_art_shadow {

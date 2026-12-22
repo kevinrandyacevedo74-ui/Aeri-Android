@@ -20,9 +20,9 @@ const DISK_MAX_FILE: usize = 256 * 1024;
 /// The disk cache is trimmed to this, oldest first, at launch.
 const DISK_BUDGET: u64 = 64 * 1024 * 1024;
 /// A page full of covers doesn't ask for them all at once.
-const MAX_DOWNLOADS: usize = 8;
+const MAX_DOWNLOADS: usize = if cfg!(target_os = "android") { 4 } else { 8 };
 /// Downloaded pictures not made into textures yet, kept in memory.
-const BYTES_BUDGET: usize = 32 * 1024 * 1024;
+const BYTES_BUDGET: usize = if cfg!(target_os = "android") { 16 } else { 32 } * 1024 * 1024;
 
 enum Entry {
     Pending,
@@ -226,7 +226,7 @@ impl BytesLoader for HttpImages {
 }
 
 /// GPU memory the thumbnails may keep before the least recently drawn are dropped.
-const TEXTURE_BUDGET: usize = 64 * 1024 * 1024;
+const TEXTURE_BUDGET: usize = if cfg!(target_os = "android") { 40 } else { 64 } * 1024 * 1024;
 /// A big picture (now playing's cover, a banner: 3.5 MB at 960 px) not drawn for this
 /// long is dropped even under the budget: one per song played would otherwise pile up
 /// until it. It comes back from the disk cache when it's next shown.
@@ -635,4 +635,37 @@ mod fetch_tests {
         assert!(super::fetch(&http, &format!("{base}/moved"), 1000).await.is_err());
         assert_eq!(*asked.lock().unwrap(), ["/moved"]);
     }
+}
+
+/// Use the same local file, network settings and thumbnail cache as the player.
+#[cfg(target_os = "android")]
+pub fn android_art(backend: &Backend, id: String, url: Option<String>, key: String) {
+    static LATEST: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    use std::sync::atomic::Ordering::Relaxed;
+    let generation = LATEST.fetch_add(1, Relaxed).wrapping_add(1);
+    let dir = backend.data_dir().join("thumbs");
+    let http = backend.http();
+    backend.spawn(async move {
+        let local = tokio::task::spawn_blocking(move || crate::downloads::cover(&id)).await.ok().flatten();
+        let picture = if let Some(bytes) = local {
+            bytes
+        } else if let Some(uri) = url.filter(|uri| is_http(uri)) {
+            let file = disk_path(&dir, &uri);
+            if let Ok(bytes) = std::fs::read(&file) {
+                bytes
+            } else {
+                if LATEST.load(Relaxed) != generation { return; }
+                let Ok((bytes, _)) = fetch(&http, &uri, MAX_IMAGE_BYTES).await else { return };
+                if bytes.len() <= DISK_MAX_FILE {
+                    let _ = std::fs::write(file, &bytes);
+                }
+                bytes
+            }
+        } else {
+            return;
+        };
+        if LATEST.load(Relaxed) == generation && picture.len() <= MAX_IMAGE_BYTES {
+            let _ = tokio::task::spawn_blocking(move || crate::android::artwork(&key, &picture)).await;
+        }
+    });
 }

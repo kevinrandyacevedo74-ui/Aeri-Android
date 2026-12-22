@@ -45,7 +45,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='2'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "launchable-activity: name='app.aerimusic.android.AeriActivity'",
               "uses-permission: name='android.permission.INTERNET'"):
     require(entry in manifest, "Missing manifest entry " + entry)
@@ -58,13 +58,21 @@ with TemporaryDirectory() as tmp:
             check_elf(Path(package.extract("lib/arm64-v8a/" + name, tmp)))
     native = exports(Path(tmp) / "lib/arm64-v8a/libaeri.so")
     methods = {"ANativeActivity_onCreate", "android_main"}
-    methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label"))
+    methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label", "insets"))
     require(not methods - native, f"Missing JNI exports: {methods - native}")
     classes = sp.check_output([tools / "dexdump", dex], text=True)
-    for name in ("AeriActivity", "Playback", "Vault", "Keyboard", "Documents"):
+    for name in ("AeriActivity", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
     signatures = {
         "command": "(Ljava/lang/String;J)V",
+        "layout": "[I",
+        "y": "Ljava/nio/ByteBuffer;",
+        "u": "Ljava/nio/ByteBuffer;",
+        "v": "Ljava/nio/ByteBuffer;",
+        "insets": "(IIII)V",
+        "artwork": "(Ljava/lang/String;[B)V",
+        "decoder": "(II[B)Lapp/aerimusic/android/Avc;",
+        "decode": "([BJ)J",
         "edit": "(ILjava/lang/String;)V",
         "label": "(Ljava/lang/String;)Ljava/lang/String;",
         "request": "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
@@ -73,6 +81,13 @@ with TemporaryDirectory() as tmp:
         pattern = rf"name\s*:\s*'{method}'\s+type\s*:\s*'{re.escape(signature)}'"
         require(re.search(pattern, classes), "Unexpected DEX signature for " + method)
     print("Manifest, DEX classes and native entry points OK", flush=True)
-    binary = Path(tmp) / "layout-test"
-    sp.run(["rustc", "--edition=2024", "--test", repo / "src/ui/responsive.rs", "-o", binary], check=True)
-    sp.run([binary], check=True)
+    for src in ("src/ui/responsive.rs", "src/video_mobile.rs"):
+        binary = Path(tmp) / Path(src).stem
+        sp.run(["rustc", "--edition=2024", "--test", repo / src, "-o", binary], check=True)
+        sp.run([binary], check=True)
+    ecj = os.environ.get("ECJ_JAR")
+    compiler = ["java", "-jar", ecj, "-proc:none", "-1.8"] if ecj else ["javac"]
+    for name in ("SafeArea", "ArtworkSlot"):
+        sp.run(compiler + ["-d", tmp, repo / f"android/java/app/aerimusic/android/{name}.java",
+                           repo / f"android/tests/{name}Test.java"], check=True)
+        sp.run(["java", "-cp", tmp, f"app.aerimusic.android.{name}Test"], check=True)

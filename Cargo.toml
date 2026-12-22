@@ -211,3 +211,7 @@ winresource = "0.1.31"
 epaint = { path = "vendor/epaint" }
 souvlaki = { path = "vendor/souvlaki" }
 winit = { path = "vendor/winit" }
+
+# Optimize the player and pixel conversion without rebuilding unrelated dependencies.
+[profile.apk.package.ytm-rs]
+opt-level = 2

@@ -1,6 +1,16 @@
-# Aeri para Android
+# Aeri para Android · Actualización 2
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+
+## Cambios en 0.5.0-android.2
+
+El APK entregado mantiene el paquete y el certificado de firma de la primera compilación. El código de versión pasa de 1 a 2. Si la versión instalada procede de esa entrega, abre el APK y selecciona **Actualizar**. Una instalación compilada con otra clave no admite esta actualización directa. Desinstalar borra datos locales.
+
+- **Márgenes de pantalla.** La actividad entrega a egui las zonas que Android reserva a las barras, la cámara, los gestos obligatorios y el teclado. Calcula el máximo de los espacios superpuestos por borde y añade 6 dp al recorte de cámara comunicado por Android. El cálculo se repite cuando cambian los márgenes, la orientación o el modo de ventana. En Android 9 se usan las barras y el recorte disponibles en esa versión.
+- **Interfaz compacta.** La barra móvil de tres filas pasa de 162 a 144 puntos y la de dos filas, de 118 a 104. Se ajustan también los márgenes y la carátula de las colecciones. El ancho de la ventana sigue determinando cuándo se muestra la barra lateral.
+- **Carátula e isla flotante.** El cliente busca la imagen en la canción descargada, la caché y la red. La imagen cuadrada de hasta 256 píxeles se procesa en segundo plano y se vincula a la pista actual. Se entrega como imagen grande a la notificación y como bitmap a MediaSession. Los fabricantes controlan si aparece una isla multimedia y pueden usar interfaces propias. Aeri aprovecha los datos y márgenes que publica Android. Si el fabricante no comunica el tamaño de una isla expandida, el sistema no permite garantizar espacio para ella.
+- **Vídeo.** En los flujos H.264 con parámetros de inicio compatibles se intenta abrir MediaCodec por hardware. Si el dispositivo no lo admite o falla la entrega de imágenes YUV, el reproductor conserva OpenH264. Se mantienen la selección de calidad, la sincronización con el audio, la imagen en imagen y los efectos originales. El lector analiza cada bloque de metadatos del fragmento MP4 una sola vez. Durante la reproducción puede anticipar un fragmento comprimido de hasta 6 MiB cerca del cambio de segmento.
+- **Memoria.** A 1280 × 720 se encolan hasta 5 fotogramas RGBA y a 1920 × 1080 hasta 2, frente a los 12 anteriores. La cola a 720p pasa de unos 42,2 a 17,6 MiB. El presupuesto de la caché de imágenes comprimidas pasa de 32 a 16 MiB y el de texturas de 64 a 40 MiB. Las descargas de miniaturas simultáneas bajan de 8 a 4. Son límites de esas estructuras. El consumo total, la batería y la fluidez dependen del dispositivo y siguen pendientes de medición.
 
 ## Arquitectura y alcance
 
@@ -12,8 +22,8 @@ La ventana mínima de escritorio de 760 × 480 puntos deja de aplicarse en Andro
 | --- | --- |
 | Menos de 720 puntos de ancho o 560 de alto | El botón de la barra superior abre la navegación original en un panel superpuesto desplazable. Incluye atrás, adelante y actualizar. |
 | Ventana de al menos 720 × 560 | Se conserva la barra lateral de escritorio y su opción de contraerla. |
-| Barra del reproductor de menos de 560 puntos útiles | Canción, controles de reproducción y herramientas ocupan tres filas. |
-| De 560 a menos de 760 puntos útiles | Los controles y herramientas comparten la segunda fila. |
+| Barra de menos de 472 puntos útiles o 510 con velocidad activada | Canción, controles de reproducción y herramientas ocupan tres filas. |
+| Desde ese umbral hasta menos de 760 puntos útiles | Los controles y herramientas comparten la segunda fila. |
 | Desde 760 puntos útiles | Se utiliza la fila de escritorio con sus reglas de ajuste. |
 
 La cola limita su ancho a la ventana. Las cabeceras de colecciones, las pestañas de búsqueda, las letras y los ajustes se reorganizan cuando no caben. En el control compacto de volumen, un toque abre el deslizador y una pulsación prolongada silencia. Atrás sigue la navegación de Aeri y puede mandar la actividad al fondo al llegar al inicio.
@@ -44,7 +54,7 @@ python3 android/verify.py
 
 Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y el icono original. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
 
-El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 492 anchos enteros, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Estas pruebas no renderizan pantallas ni ejecutan el APK.
+El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 528 anchos enteros, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, nueve escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Estas pruebas no renderizan pantallas ni ejecutan el APK.
 
 ## Validación pendiente en dispositivo
 
@@ -56,10 +66,10 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 ```
 
 1. Comprobar el arranque en frío, el acceso sin cuenta y la carga de la página de inicio. Repetir en teléfono compacto, teléfono grande y tablet. Incluir Android 9 y 15 o posterior.
-2. Comparar con escritorio usando el mismo tema y los mismos contenidos. Girar con la búsqueda, el teclado, un menú, la cola y los ajustes abiertos. Probar pantalla dividida, títulos largos, zoom y navegación gestual. Comprobar que cada control sigue visible o accesible y que la rotación conserva el estado.
+2. Alternar navegación con botones y gestos desde los ajustes del sistema. Verificar la cámara frontal, la isla, los bordes laterales, la barra de tareas y el teclado en horizontal. Comparar con escritorio usando el mismo tema y los mismos contenidos. Girar con la búsqueda, el teclado, un menú, la cola y los ajustes abiertos. Probar pantalla dividida, títulos largos, zoom y navegación gestual. Comprobar que cada control sigue visible o accesible y que la rotación conserva el estado.
 3. Probar inicio, cancelación, persistencia y cierre de sesión con cuentas de prueba. Registrar los rechazos del proveedor sin registrar datos de sesión. Verificar biblioteca, listas y favoritos.
-4. Reproducir varias pistas seguidas, buscar dentro de una canción, cambiar la velocidad, abrir letras y vídeo. Bloquear la pantalla, usar auriculares y la notificación, interrumpir con otra fuente de audio y volver desde imagen en imagen.
+4. Saltar rápidamente entre canciones con carátulas diferentes y comprobar en la notificación, la pantalla de bloqueo y la isla del fabricante que ninguna carátula anterior persiste. Repetir sin conexión con pistas descargadas. Reproducir varias pistas seguidas, buscar dentro de una canción, cambiar la velocidad, abrir letras y vídeo. Bloquear la pantalla, usar auriculares y la notificación, interrumpir con otra fuente de audio y volver desde imagen en imagen.
 5. Verificar descargas, reproducción de archivos guardados, importación de letras, temas y exportaciones. Comprobar cancelación del selector y falta de espacio.
-6. Medir arranque, tiempos de fotograma, batería, memoria y cortes de audio durante desplazamiento, rotación y reproducción prolongada. Comparar cada incidencia con la misma versión de escritorio.
+6. Comparar esta compilación y la anterior en el mismo equipo y con la misma conexión. Medir el tiempo hasta la primera imagen y las pausas a 360p, 480p, 720p y 1080p. Probar búsquedas al inicio y al final del vídeo y cambios de calidad. Medir arranque, tiempos de fotograma, batería, memoria y cortes de audio durante desplazamiento, rotación y reproducción prolongada. Comparar cada incidencia con la misma versión de escritorio.
 
 En el entorno de compilación no había dispositivo Android ni emulador operativo. Tampoco se ejecutó la suite completa de escritorio, que requiere dependencias de desarrollo de ALSA, GTK y WebKitGTK en Linux.

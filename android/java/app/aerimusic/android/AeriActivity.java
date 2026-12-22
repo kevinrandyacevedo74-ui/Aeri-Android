@@ -14,6 +14,7 @@ import org.json.*;
 
 public final class AeriActivity extends NativeActivity {
     static { System.loadLibrary("aeri"); }
+    static native void insets(int left, int top, int right, int bottom);
     static native String label(String action);
     static native void edit(int action, String text);
     private Keyboard keyboard;
@@ -26,6 +27,7 @@ public final class AeriActivity extends NativeActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        new Edges(this);
         keyboard = new Keyboard(this);
         addContentView(keyboard, new ViewGroup.LayoutParams(1, 1));
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -52,9 +54,28 @@ public final class AeriActivity extends NativeActivity {
     @Override public void onPictureInPictureModeChanged(boolean on, Configuration config) {
         super.onPictureInPictureModeChanged(on, config);
         command("pip", on ? 1 : 0);
+        getWindow().getDecorView().requestApplyInsets();
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        getWindow().getDecorView().requestApplyInsets();
+    }
+
+    // Called from native workers, never from the main thread.
+    public Avc decoder(int width, int height, byte[] setup) throws java.io.IOException {
+        return Avc.open(width, height, setup);
+    }
+
+    public void artwork(String key, byte[] data) {
+        android.graphics.Bitmap picture = Playback.decodeCover(data);
+        if (picture != null) main.post(() -> {
+            if (!isDestroyed()) Playback.picture(key, picture);
+        });
     }
 
     @Override protected void onDestroy() {
+        Playback.clearCover();
         if (browser != null) browser.dismiss();
         documents.cancel();
         stopService(new Intent(this, Playback.class));
@@ -104,7 +125,7 @@ public final class AeriActivity extends NativeActivity {
                     break;
                 case "track":
                     track = arg;
-                    if (playing) startService(new Intent(this, Playback.class).putExtra("track", track));
+                    Playback.trackChanged(track);
                     break;
                 case "playing": case "paused":
                     if (!playing && op.equals("paused")) break;
@@ -114,7 +135,7 @@ public final class AeriActivity extends NativeActivity {
                     if (playing) startForegroundService(intent);
                     else startService(intent);
                     break;
-                case "stop": playing = false; stopService(new Intent(this, Playback.class)); break;
+                case "stop": playing = false; Playback.clearCover(); stopService(new Intent(this, Playback.class)); break;
             }
         } catch (RuntimeException e) {
             android.util.Log.w("Aeri", op + " unavailable: " + e.getClass().getSimpleName());
@@ -130,9 +151,9 @@ public final class AeriActivity extends NativeActivity {
             if (on) bars.hide(WindowInsets.Type.systemBars());
             else bars.show(WindowInsets.Type.systemBars());
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(on ?
+            getWindow().getDecorView().setSystemUiVisibility(Edges.LAYOUT | (on ?
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : View.SYSTEM_UI_FLAG_VISIBLE);
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : View.SYSTEM_UI_FLAG_VISIBLE));
         }
     }
 
