@@ -18,6 +18,7 @@ public final class AeriActivity extends NativeActivity {
     static native String label(String action);
     static native void edit(int action, String text);
     private Keyboard keyboard;
+    private Edges edges;
     static native void command(String event, long position);
     private final Documents documents = new Documents(this);
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -27,11 +28,17 @@ public final class AeriActivity extends NativeActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        new Edges(this);
+        edges = new Edges(this);
         keyboard = new Keyboard(this);
         addContentView(keyboard, new ViewGroup.LayoutParams(1, 1));
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         route(getIntent());
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        // Navigation mode may have changed while the system settings were open.
+        if (focused && edges != null) edges.refresh();
     }
 
     @Override protected void onNewIntent(Intent intent) {

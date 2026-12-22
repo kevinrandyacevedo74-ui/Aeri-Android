@@ -45,10 +45,23 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='2'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='3' versionName='0.5.0-android.3'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "launchable-activity: name='app.aerimusic.android.AeriActivity'",
               "uses-permission: name='android.permission.INTERNET'"):
     require(entry in manifest, "Missing manifest entry " + entry)
+
+if len(sys.argv) > 2:
+    previous = Path(sys.argv[2])
+    old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
+    require("package: name='app.aerimusic.android' versionCode='2'" in old_manifest, "Expected Android build 2")
+
+    def certificate(path):
+        info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
+        return re.findall(r"Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})", info)
+
+    current = certificate(apk)
+    require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
+    print("app.aerimusic.android · versionCode 2 → 3 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -81,10 +94,11 @@ with TemporaryDirectory() as tmp:
         pattern = rf"name\s*:\s*'{method}'\s+type\s*:\s*'{re.escape(signature)}'"
         require(re.search(pattern, classes), "Unexpected DEX signature for " + method)
     print("Manifest, DEX classes and native entry points OK", flush=True)
-    for src in ("src/ui/responsive.rs", "src/video_mobile.rs"):
-        binary = Path(tmp) / Path(src).stem
-        sp.run(["rustc", "--edition=2024", "--test", repo / src, "-o", binary], check=True)
-        sp.run([binary], check=True)
+    sp.run(["cargo", "test", "--locked", "--manifest-path", repo / "android/tests/layout/Cargo.toml",
+            "--target-dir", repo / "target/layout"], check=True)
+    binary = Path(tmp) / "video_mobile"
+    sp.run(["rustc", "--edition=2024", "--test", repo / "src/video_mobile.rs", "-o", binary], check=True)
+    sp.run([binary], check=True)
     ecj = os.environ.get("ECJ_JAR")
     compiler = ["java", "-jar", ecj, "-proc:none", "-1.8"] if ecj else ["javac"]
     for name in ("SafeArea", "ArtworkSlot"):

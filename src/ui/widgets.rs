@@ -1330,9 +1330,10 @@ pub fn card_sized(ui: &mut Ui, c: &Card, size: Vec2, wide: bool, liked: bool, pi
     let tcolor = theme::text();
     let title = galley_wrapped(ui, &c.title, theme::weighted(cl.title_weight, cl.title_px), tcolor, width, 2);
     let title_h = title.size().y;
-    let title_pos = pos2(rect.left(), img.bottom() + 10.0);
+    let compact = cfg!(target_os = "android") && width <= 210.0;
+    let title_pos = pos2(rect.left(), img.bottom() + if compact { 7.0 } else { 10.0 });
     galley_tipped(ui, title_pos, title, tcolor, &c.title);
-    let sub_y = img.bottom() + 14.0 + title_h;
+    let sub_y = title_pos.y + title_h + if compact { 2.0 } else { 4.0 };
     // A playlist kept downloaded is marked at the start of its subtitle.
     let mark_w = if kept_downloaded(ui, &c.target) { DOWNLOAD_MARK_W } else { 0.0 };
     if mark_w > 0.0 {
@@ -2798,8 +2799,10 @@ pub fn shelf_header_buttons(ui: &mut Ui, title: &str, strap: Option<&str>, strap
     let mut res = (false, false);
     let mut clicked = None;
     let look = &crate::preset::active().app;
-    ui.add_space(26.0);
+    let compact = cfg!(target_os = "android") && ui.available_width() < 600.0;
+    ui.add_space(if compact { 14.0 } else { 26.0 });
     ui.horizontal(|ui| {
+        if compact { ui.spacing_mut().item_spacing.x = 4.0; }
         if let Some(url) = strap_thumb {
             let (r, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
             ui.painter().circle_filled(r.center(), 20.0, theme::glass(0.1));
@@ -2866,7 +2869,7 @@ pub fn shelf_header_buttons(ui: &mut Ui, title: &str, strap: Option<&str>, strap
             });
         }
     });
-    ui.add_space(12.0);
+    ui.add_space(if compact { 7.0 } else { 12.0 });
     (res, clicked)
 }
 
@@ -3344,6 +3347,10 @@ pub fn skeleton(ui: &mut Ui, time: f64, rows: usize, card: f32) {
         ui.painter().rect_filled(r, radius, theme::glass_panel(0.06));
         shimmer_band(ui, r, radius, time);
     };
+    let (card, gap) = if cfg!(target_os = "android") && card >= 180.0 {
+        super::responsive::cards(ui.available_width())
+    } else { (card, ui.spacing().item_spacing.x) };
+    let count = if cfg!(target_os = "android") { shelf_visible(ui.available_width(), card, gap) } else { 8 };
     let top = ui.cursor().top();
     for _ in 0..rows {
         ui.add_space(26.0);
@@ -3351,7 +3358,8 @@ pub fn skeleton(ui: &mut Ui, time: f64, rows: usize, card: f32) {
         shimmer(ui, t, 6.0);
         ui.add_space(14.0);
         ui.horizontal(|ui| {
-            for _ in 0..8 {
+            ui.spacing_mut().item_spacing.x = gap;
+            for _ in 0..count {
                 let (r, _) = ui.allocate_exact_size(vec2(card, card + 50.0), Sense::hover());
                 shimmer(ui, Rect::from_min_size(r.min, Vec2::splat(card)), 8.0);
                 shimmer(ui, Rect::from_min_size(r.min + vec2(0.0, card + 12.0), vec2(card * 0.8, 12.0)), 4.0);

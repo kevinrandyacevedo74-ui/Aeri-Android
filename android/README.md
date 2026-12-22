@@ -1,10 +1,23 @@
-# Aeri para Android · Actualización 2
+# Aeri para Android · Actualización 3
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Cambios en 0.5.0-android.2
+## Cambios en 0.5.0-android.3
 
-El APK entregado mantiene el paquete y el certificado de firma de la primera compilación. El código de versión pasa de 1 a 2. Si la versión instalada procede de esa entrega, abre el APK y selecciona **Actualizar**. Una instalación compilada con otra clave no admite esta actualización directa. Desinstalar borra datos locales.
+El APK de prueba conserva el identificador de aplicación y el certificado de la entrega 2. El código de versión sube de 2 a 3. Si tienes instalada esa entrega, abre el APK y pulsa **Actualizar**. Desinstalar puede borrar tus datos y descargas. Si Android indica que la firma es incompatible, comprueba la procedencia de la instalación.
+
+| Problema de la captura | Ajuste en Android |
+| --- | --- |
+| La hora y los iconos cubren la búsqueda. | El fondo conserva el tamaño de la pantalla. Los paneles se dibujan dentro de los márgenes de Android y se oscurece el fondo bajo el reloj. Si la sugerencia se corta, el buscador muestra «Buscar» en español. |
+| Las herramientas quedan pegadas al indicador de gestos. | El reproductor se coloca dentro del área útil. Los márgenes se vuelven a consultar cuando Aeri recupera el foco, por ejemplo después de cambiar el modo de navegación del sistema. |
+| Los diez filtros ocupan cuatro filas. | Desliza la fila de filtros a izquierda o derecha para recorrer todas las opciones. Toca un filtro para seleccionarlo. |
+| En las recomendaciones queda un hueco a la derecha. | Las filas de portadas cuadradas se ajustan al ancho disponible. A partir de 248 puntos útiles caben al menos dos portadas si hay suficientes elementos. Las pantallas más amplias admiten más columnas. Las miniaturas de vídeo mantienen su formato panorámico. |
+| El reproductor reserva una fila vacía. | Sin pista cargada se liberan 48 puntos de altura. Al cargar una canción reaparece la fila de información. Pausar la reproducción la conserva. |
+| El teclado puede tapar los resultados en horizontal. | Si el margen inferior supera 100 puntos y quedan menos de 235 puntos de altura, la barra de reproducción se oculta temporalmente. Vuelve al cerrar el teclado. |
+
+La entrega 2 ya leía los márgenes del sistema, pero egui asignaba toda la ventana al contenedor raíz. Ahora [android_layout.rs](../src/ui/android_layout.rs) delimita el espacio y el recorte de los paneles en las mismas coordenadas que los eventos táctiles. Los cambios de esta entrega se concentran en la interfaz y sus pruebas. Se conservan las integraciones y limitaciones indicadas más abajo.
+
+## Cambios anteriores en 0.5.0-android.2
 
 - **Márgenes de pantalla.** La actividad entrega a egui las zonas que Android reserva a las barras, la cámara, los gestos obligatorios y el teclado. Calcula el máximo de los espacios superpuestos por borde y añade 6 dp al recorte de cámara comunicado por Android. El cálculo se repite cuando cambian los márgenes, la orientación o el modo de ventana. En Android 9 se usan las barras y el recorte disponibles en esa versión.
 - **Interfaz compacta.** La barra móvil de tres filas pasa de 162 a 144 puntos y la de dos filas, de 118 a 104. Se ajustan también los márgenes y la carátula de las colecciones. El ancho de la ventana sigue determinando cuándo se muestra la barra lateral.
@@ -22,8 +35,8 @@ La ventana mínima de escritorio de 760 × 480 puntos deja de aplicarse en Andro
 | --- | --- |
 | Menos de 720 puntos de ancho o 560 de alto | El botón de la barra superior abre la navegación original en un panel superpuesto desplazable. Incluye atrás, adelante y actualizar. |
 | Ventana de al menos 720 × 560 | Se conserva la barra lateral de escritorio y su opción de contraerla. |
-| Barra de menos de 472 puntos útiles o 510 con velocidad activada | Canción, controles de reproducción y herramientas ocupan tres filas. |
-| Desde ese umbral hasta menos de 760 puntos útiles | Los controles y herramientas comparten la segunda fila. |
+| Barra de menos de 472 puntos útiles o 510 con velocidad activada | Con una pista cargada, canción, controles de reproducción y herramientas ocupan tres filas. |
+| Desde ese umbral hasta menos de 760 puntos útiles | Los controles y herramientas comparten una fila bajo la información de la pista, si la hay. |
 | Desde 760 puntos útiles | Se utiliza la fila de escritorio con sus reglas de ajuste. |
 
 La cola limita su ancho a la ventana. Las cabeceras de colecciones, las pestañas de búsqueda, las letras y los ajustes se reorganizan cuando no caben. En el control compacto de volumen, un toque abre el deslizador y una pulsación prolongada silencia. Atrás sigue la navegación de Aeri y puede mandar la actividad al fondo al llegar al inicio.
@@ -54,7 +67,9 @@ python3 android/verify.py
 
 Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y el icono original. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
 
-El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 528 anchos enteros, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, nueve escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Estas pruebas no renderizan pantallas ni ejecutan el APK.
+El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 528 anchos enteros, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, nueve escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
+
+Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
 ## Validación pendiente en dispositivo
 

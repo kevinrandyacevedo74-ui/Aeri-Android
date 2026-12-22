@@ -26,6 +26,13 @@ final class Edges {
             update(insets);
             return view.onApplyWindowInsets(insets);
         });
+        refresh();
+    }
+
+    void refresh() {
+        View decor = activity.getWindow().getDecorView();
+        WindowInsets current = decor.getRootWindowInsets();
+        if (current != null) update(current);
         decor.requestApplyInsets();
     }
 

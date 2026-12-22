@@ -1,0 +1,146 @@
+#[path = "../../../src/ui/android_layout.rs"]
+mod android_layout;
+#[path = "../../../src/ui/responsive.rs"]
+mod responsive;
+
+use egui::{Context, RawInput, Rect, Pos2, Sense, vec2, SafeAreaInsets};
+
+fn input(w: f32, h: f32, scale: f32, margins: [f32;4]) -> RawInput {
+    let [left, top, right, bottom] = margins.map(|v| v / scale);
+    let mut insets = SafeAreaInsets::default();
+    insets.0.left = left;
+    insets.0.top = top;
+    insets.0.right = right;
+    insets.0.bottom = bottom;
+    let mut raw = RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(w, h) / scale)),
+        safe_area_insets: Some(insets), ..Default::default()
+    };
+    raw.viewports.get_mut(&egui::ViewportId::ROOT).unwrap().native_pixels_per_point = Some(scale);
+    raw
+}
+
+#[test]
+fn root_panels_stay_clear_on_rotation_and_when_switching_navigation() {
+    let ctx = Context::default();
+    for (w,h,scale,edges) in [
+        (720.,1600.,1.83,[14.,78.,14.,48.]),
+        (720.,1600.,1.83,[0.,78.,0.,100.]),
+        (1600.,720.,1.83,[90.,48.,0.,44.]),
+        (1600.,720.,1.83,[110.,48.,70.,0.]),
+        (1080.,2340.,3.,[24.,126.,24.,80.]),
+        (2560.,1600.,2.,[0.,72.,0.,110.]),
+        (1600.,2560.,2.,[0.,72.,0.,110.]),
+    ] {
+        for loaded in [false, true] {
+            let mut output = ctx.run_ui(input(w,h,scale,edges), |root| {
+                // The root exposes the entire viewport. A direct bottom panel used
+                // to overlap the gesture strip even with correct RawInput insets.
+                assert!(root.max_rect().top() < root.ctx().content_rect().top());
+                let mut ui = android_layout::content(root);
+                let safe = ctx.content_rect();
+                assert_eq!(ui.max_rect(), safe);
+                let height = responsive::Player::fit(safe.width(), false, loaded).map_or(80., |bar| bar.height);
+                let player = egui::Panel::bottom("player").resizable(false).exact_size(height).show_separator_line(false)
+                    .frame(egui::Frame::NONE).show(&mut ui, |ui| ui.max_rect()).inner;
+                let search = egui::CentralPanel::default().frame(egui::Frame::NONE)
+                    .show(&mut ui, |ui| ui.allocate_exact_size(vec2(ui.available_width(),42.),Sense::click()).0).inner;
+                assert!(search.top()*scale >= edges[1] - 1.0);
+                assert!(player.bottom()*scale <= h - edges[3] + 1.0);
+                assert!(search.bottom() < player.top());
+                assert!((player.height()-height).abs() < 1.0,"actual {player:?}, expected {height}, safe {safe:?}");
+                assert!(player.left()*scale >= edges[0] - 1.0 && player.right()*scale <= w - edges[2] + 1.0);
+            });
+            output.textures_delta.clear();
+        }
+    }
+}
+
+#[test]
+fn spanish_filters_use_one_line_and_keep_a_second_card() {
+    let ctx = Context::default();
+    let mut output = ctx.run_ui(input(720.,1600.,1.83,[14.,78.,14.,48.]), |root| {
+        let mut ui = android_layout::content(root);
+        ui.set_max_width(ui.available_width()-24.);
+        let before = ui.available_width();
+        let top = ui.cursor().top();
+        let mut row = vec![];
+        android_layout::filters(&mut ui, |ui| {
+            for name in ["Relajación", "Dormir", "Tristeza", "Romance", "Energía", "Buen rollo", "Fiesta", "Entrenamiento", "En el camino", "Concentración"] {
+                row.push(ui.add_sized([96.0,34.0], egui::Button::new(name)).rect);
+            }
+        });
+        assert!(row.iter().all(|r| (r.top() - row[0].top()).abs()<1.));
+        assert!(row.last().unwrap().right() > ui.clip_rect().right());
+        assert!(ui.cursor().top()-top < 50.);
+        assert!((before-ui.available_width()).abs()<1.);
+        let (side, gap) = responsive::cards(ui.available_width());
+        let right = ui.max_rect().right();
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = gap;
+            let a = ui.allocate_exact_size(vec2(side,side+58.),Sense::click()).0;
+            let b = ui.allocate_exact_size(vec2(side,side+58.),Sense::click()).0;
+            assert_eq!(a.top(),b.top());
+            assert!((right-b.right()).abs()<2.);
+            assert!(a.right()<b.left());
+        });
+    });
+    output.textures_delta.clear();
+}
+
+#[test]
+fn keyboard_releases_player_space_only_when_necessary() {
+    let ctx = Context::default();
+    for (w,h,ime,short) in [(720.,1600.,650.,false),(1600.,720.,386.,true),(1600.,720.,36.,false),(720.,1600.,36.,false)] {
+        let mut output = ctx.run_ui(input(w,h,2.,[84.,48.,0.,ime]), |ui| {
+            assert_eq!(android_layout::typing_in_short_window(ui.ctx()), short);
+        });
+        output.textures_delta.clear();
+    }
+}
+
+#[test]
+fn swiping_the_filters_does_not_select_a_mood_or_move_the_page() {
+    use egui::{Event, TouchPhase, TouchDeviceId, TouchId, PointerButton, Modifiers, pos2};
+    let ctx = Context::default();
+    let mut t = 0.;
+    let mut frame = |events| {
+        let mut raw = input(720.,1600.,1.83,[14.,78.,14.,48.]);
+        raw.events = events;
+        raw.time = Some(t);
+        t += 1./60.;
+        let mut first = Rect::NOTHING;
+        let mut output = ctx.run_ui(raw, |root| {
+            let mut ui = android_layout::content(root);
+            egui::ScrollArea::vertical().show(&mut ui, |ui| {
+                ui.add_space(58.);
+                android_layout::filters(ui, |ui| {
+                    for i in 0..10 {
+                        let (r, tap) = ui.allocate_exact_size(vec2(94.,34.), Sense::click());
+                        if i == 0 { first = r; }
+                        assert!(!tap.clicked());
+                    }
+                });
+                ui.add_space(1600.);
+            });
+        });
+        output.textures_delta.clear();
+        first
+    };
+    let touch = |phase, pos| Event::Touch { device_id: TouchDeviceId(1), id: TouchId(1), phase, pos, force: None };
+    let press = |pos, pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+    let outside = pos2(330.,550.);
+    frame(vec![touch(TouchPhase::Start,outside),touch(TouchPhase::End,outside)]);
+    frame(vec![]);
+    let first = frame(vec![]);
+    let from = pos2(300.,first.center().y);
+    frame(vec![touch(TouchPhase::Start,from), Event::PointerMoved(from), press(from,true)]);
+    let mut end = from;
+    for _ in 0..12 {
+        end -= vec2(16.,0.);
+        frame(vec![touch(TouchPhase::Move,end),Event::PointerMoved(end)]);
+    }
+    let moved = frame(vec![press(end,false),touch(TouchPhase::End,end)]);
+    assert!(first.left()-moved.left()>100., "before {first:?}, after {moved:?}");
+    assert!((first.top()-moved.top()).abs()<1.);
+}

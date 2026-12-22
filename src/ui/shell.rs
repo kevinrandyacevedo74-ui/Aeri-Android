@@ -1473,10 +1473,17 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
             app.search_text.clear();
         }
         let hint = if app.show_podcasts { crate::tr!("nav-search-podcasts") } else { crate::tr!("nav-search-music") };
+        let display_hint = if cfg!(target_os = "android")
+            && ui.painter().layout_no_wrap(hint.to_owned(), theme::regular(15.0), theme::text_faint()).size().x > inner.width() - 4.0
+        {
+            crate::tr!("settings-search")
+        } else {
+            hint
+        };
         let edit = ui.put(
             inner,
             egui::TextEdit::singleline(&mut app.search_text)
-                .hint_text(egui::RichText::new(hint).color(theme::text_faint()))
+                .hint_text(egui::RichText::new(display_hint).color(theme::text_faint()))
                 .font(theme::regular(15.0))
                 .frame(egui::Frame::NONE)
                 .align(egui::Align2::LEFT_CENTER)
@@ -2463,6 +2470,8 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
             // The song centred in the bar, never under the transport to its left.
             let block = art_side + 14.0 + song_text.min(title_w(f32::INFINITY)) + song_tail;
             (row.center().x - block / 2.0 + art_side / 2.0).max(cover_least_x(left_transport_x(fold), fold, spread, art_side))
+        } else if stack.is_some() {
+            row.left() + art_side / 2.0 + 4.0
         } else {
             row.left() + 30.0
         };
@@ -2508,7 +2517,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     let mid = transport_at(fold).2;
     let compact_vol = stack.is_some() || compact_vol;
     let tight = stack.is_some() || tight;
-    let time_room = stack.is_some() && row.right() - song_x - song_tail > time_w + 108.0;
+    let time_room = track.is_some() && stack.is_some() && row.right() - song_x - song_tail > time_w + 108.0;
     let reserve_time = if time_room { time_w + 12.0 } else { 0.0 };
     let show_time = stack.is_none() && time_fits && !time_under && chrome.time_at != crate::preset::TimeAt::AboveProgress;
     // In a narrow window the thumbs-down folds into the song's menu (Dislike is there too)

@@ -1,0 +1,19 @@
+[package]
+name = "aeri-layout-tests"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+egui = "=0.37.0"
+
+[patch.crates-io]
+epaint = { path = "../../../vendor/epaint" }
+
+[[test]]
+name = "layout"
+path = "layout.rs"
+
+[profile.test]
+debug = 0
+incremental = false

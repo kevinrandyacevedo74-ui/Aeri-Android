@@ -8,6 +8,14 @@ pub fn queue_width(window: f32, preferred: f32) -> f32 {
     preferred.min((window - 12.0).max(0.0))
 }
 
+/// Share one measurement between rendering and paging. Reserve a point for
+/// pixel rounding at fractional zoom so the last column never wraps on its own.
+pub fn cards(width: f32) -> (f32, f32) {
+    let gap = if width < 600.0 { 12.0 } else { 16.0 };
+    let columns = if width < 248.0 { 1.0 } else { ((width + gap) / (156.0 + gap)).round().max(2.0) };
+    (((width - 1.0 + gap) / columns - gap).clamp(1.0, 208.0), gap)
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Player {
     pub height: f32,
@@ -20,7 +28,7 @@ pub struct Player {
 }
 
 impl Player {
-    pub fn fit(width: f32, tempo: bool) -> Option<Self> {
+    pub fn fit(width: f32, tempo: bool, loaded: bool) -> Option<Self> {
         if width >= 760.0 {
             return None;
         }
@@ -29,13 +37,14 @@ impl Player {
         let together = width >= 244.0 + buttons * 38.0;
         let available = width - if together { 244.0 } else { 12.0 };
         let step = (available / buttons).clamp(24.0, 42.0);
+        let offset = if loaded { 0.0 } else { 48.0 };
         let height = if together { 104.0 } else { 144.0 };
         Some(Self {
-            height,
+            height: height - offset,
             song_y: 29.0,
             transport_x: if together { 118.0 } else { width / 2.0 },
-            transport_y: 77.0,
-            tools_y: if together { 77.0 } else { 122.0 },
+            transport_y: 77.0 - offset,
+            tools_y: if together { 77.0 } else { 122.0 } - offset,
             tools_right: if together { width - 6.0 } else { (width + buttons * step) / 2.0 },
             button_step: step,
         })
@@ -45,6 +54,18 @@ impl Player {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn whole_columns_fit() {
+        for w in 248..1600 {
+            let w = w as f32;
+            let (side, gap) = cards(w);
+            let count = ((w + gap) / (side + gap)).floor();
+            assert!(count >= 2.0 && side >= 117.0);
+            let spare = w - (count * (side + gap) - gap);
+            assert!((0.0..=1.01).contains(&spare), "width {w}: {spare} unused");
+        }
+    }
 
     #[test]
     fn rotate_without_leaving_a_sidebar_in_the_way() {
@@ -60,7 +81,10 @@ mod tests {
         for w in 232..760 {
             for tempo in [true, false] {
                 let w = w as f32;
-                let bar = Player::fit(w, tempo).unwrap();
+                let bar = Player::fit(w, tempo, true).unwrap();
+                let empty = Player::fit(w, tempo, false).unwrap();
+                assert_eq!(empty.height, bar.height - 48.0);
+                assert!(empty.transport_y >= 23.0 && empty.tools_y + 21.0 <= empty.height);
                 let left = bar.tools_right - bar.button_step * if tempo { 7.0 } else { 6.0 };
                 assert!(left >= 0.0 && bar.tools_right <= w);
                 assert!(bar.transport_y - bar.song_y >= 48.0);
@@ -70,9 +94,9 @@ mod tests {
                 assert!(queue_width(w, 340.0) < w);
             }
         }
-        assert_eq!(Player::fit(360.0, true).unwrap().height, 144.0);
-        assert_eq!(Player::fit(480.0, false).unwrap().height, 104.0);
-        assert_eq!(Player::fit(510.0, true).unwrap().height, 104.0);
-        assert!(Player::fit(760.0, true).is_none());
+        assert_eq!(Player::fit(360.0, true, true).unwrap().height, 144.0);
+        assert_eq!(Player::fit(480.0, false, true).unwrap().height, 104.0);
+        assert_eq!(Player::fit(510.0, true, true).unwrap().height, 104.0);
+        assert!(Player::fit(760.0, true, true).is_none());
     }
 }

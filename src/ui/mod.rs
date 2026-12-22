@@ -4,6 +4,8 @@
 //! content → player bar → now-playing overlay (slides up) → toasts.
 
 mod ab_loop;
+#[cfg(target_os = "android")]
+mod android_layout;
 mod account;
 mod actions;
 mod arrive;
@@ -2338,10 +2340,16 @@ impl App {
         let c = &self.look().chrome;
         let floating = c.player_bar == crate::preset::PlayerBar::Floating;
         let w = ctx.content_rect().width() - if floating { c.bar_margin[0] * 2.0 } else { 0.0 };
-        if cfg!(target_os = "android") { responsive::Player::fit(w, self.tempo_on) } else { None }
+        if cfg!(target_os = "android") { responsive::Player::fit(w, self.tempo_on, self.current().is_some()) } else { None }
     }
 
     fn bar_height(&self, ctx: &egui::Context) -> f32 {
+        // A landscape keyboard may leave less room than the bar plus the search
+        // field. Reclaim the bar's space until the keyboard is dismissed.
+        #[cfg(target_os = "android")]
+        if android_layout::typing_in_short_window(ctx) {
+            return 0.0;
+        }
         if let Some(layout) = self.stacked_player(ctx) {
             let c = &self.look().chrome;
             return layout.height + if c.player_bar == crate::preset::PlayerBar::Floating { c.bar_margin[1] } else { 0.0 };
@@ -2946,8 +2954,25 @@ impl eframe::App for App {
             // Not drawn, but now playing's own backdrop runs on the same clock.
             shell::background_clock(self, now);
         } else {
-            shell::background(self, ui, screen, now);
+            // Only the backdrop extends behind Android's system bars.
+            let canvas = if cfg!(target_os = "android") { ctx.viewport_rect() } else { screen };
+            shell::background(self, ui, canvas, now);
         }
+        #[cfg(target_os = "android")]
+        let ui = {
+            let viewport = ctx.viewport_rect();
+            if screen.top() > viewport.top() {
+                // Keep the system clock readable even over light cover art.
+                ui.painter().rect_filled(viewport.with_max_y(screen.top()), 0.0, theme::shade(0.42));
+            }
+            if screen.bottom() < viewport.bottom() && !self.fullscreen
+                && look.chrome.player_bar != crate::preset::PlayerBar::Floating
+            {
+                let fill = shell::bar_fill(shell::flat_bar_color(self), look, app_style.bar_alpha.clamp(0.0, 1.0));
+                ui.painter().rect_filled(viewport.with_min_y(screen.bottom()), 0.0, fill);
+            }
+            &mut android_layout::content(ui)
+        };
         // Song menus everywhere (now playing's too) offer Hide or Unhide by it.
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique("hidden-tracks"), Arc::clone(&self.hidden_tracks)));
         // The snapshots are consumed by page widgets. Keep their allocations while the
@@ -2996,7 +3021,7 @@ impl eframe::App for App {
         let beside_bar = !drawer && (!cfg!(target_os = "android") || screen.width() >= 1100.0) && app_style.sidebar_full_height && look.chrome.player_bar == crate::preset::PlayerBar::Floating && !self.fullscreen && !covered;
         // What of the sidebar is below the Settings sheet's region.
         let mut side_foot = None;
-        if !self.fullscreen && !beside_bar {
+        if !self.fullscreen && !beside_bar && self.bar_height(&ctx) > 0.0 {
             let pages = theme::set_mode(&ctx, bar_light);
             let floating = look.chrome.player_bar == crate::preset::PlayerBar::Floating;
             let bar_alpha = app_style.bar_alpha.clamp(0.0, 1.0);
@@ -3138,7 +3163,7 @@ impl eframe::App for App {
             }
             let sheet = app_style.sheet.map_or((Color32::TRANSPARENT, 0), |[a, r]| (theme::glass(a), r as u8));
             let _content = egui::CentralPanel::default()
-                .frame(egui::Frame::new().fill(sheet.0).corner_radius(egui::CornerRadius { nw: sheet.1, ne: 0, sw: 0, se: 0 }).inner_margin(egui::Margin { left: if drawer { 8 } else if cfg!(target_os = "android") { 16 } else { 28 }, right: 0, top: titlebar::top_margin(if drawer { 3 } else if cfg!(target_os = "android") { 8 } else { 14 }, 42.0), bottom: 0 }))
+                .frame(egui::Frame::new().fill(sheet.0).corner_radius(egui::CornerRadius { nw: sheet.1, ne: 0, sw: 0, se: 0 }).inner_margin(egui::Margin { left: if drawer { 12 } else if cfg!(target_os = "android") { 16 } else { 28 }, right: 0, top: titlebar::top_margin(if drawer { 6 } else if cfg!(target_os = "android") { 8 } else { 14 }, 42.0), bottom: 0 }))
                 .show(ui, |ui| {
                     let glass = crate::shader::glass_ready() && !light;
                     let under_top = glass && app_style.glass.top_bar.is_some();
