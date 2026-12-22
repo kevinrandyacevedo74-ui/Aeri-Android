@@ -61,3 +61,9 @@ recognize-play = Reproducir
 recognize-playlist = Añadir a playlist
 recognize-cancel = Cancelar
 recognize-dismiss = Cerrar
+
+recognize-android-permission = Permite el uso del micrófono para reconocer música.
+recognize-android-wait = Acerca el teléfono a la música
+recognize-android-device = No se pudo abrir el micrófono
+recognize-android-quiet = No se oye música. Inténtalo de nuevo.
+android-pip-unavailable = El dispositivo no permite usar la ventana flotante.

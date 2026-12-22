@@ -63,3 +63,9 @@ recognize-cancel = Cancel
 recognize-dismiss = Dismiss
 toast-lyrics-saved = Lyrics saved
 toast-lyrics-reset-failed = Couldn't reset the lyrics
+
+recognize-android-permission = Allow microphone access to recognize music.
+recognize-android-wait = Move closer to the music
+recognize-android-device = Could not open the microphone
+recognize-android-quiet = No music heard. Try again.
+android-pip-unavailable = Picture-in-picture is unavailable on this device.

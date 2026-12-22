@@ -615,7 +615,7 @@ pub enum PlaylistChange {
 
 pub enum Resp {
     Home(ytm::HomePage),
-    HomeMore(ytm::HomePage),
+    HomeMore(String, ytm::HomePage),
     QuickPicksMore { seed: String, tracks: Vec<Track> },
     Explore(Explore),
     Mood(ytm::MoodPage),
@@ -770,7 +770,7 @@ impl Resp {
         matches!(
             self,
             Resp::Home(_)
-                | Resp::HomeMore(_)
+                | Resp::HomeMore(..)
                 | Resp::QuickPicksMore { .. }
                 | Resp::Suggest { .. }
                 | Resp::SearchIn(_)
@@ -1799,7 +1799,10 @@ impl Backend {
         let res: anyhow::Result<Option<Resp>> = async {
             Ok(Some(match req {
                 Req::Home(params, videos) => Resp::Home(ytm::home(api, params.as_deref(), me, videos).await?),
-                Req::HomeMore(token, videos) => Resp::HomeMore(ytm::home_more(api, &token, me, videos).await?),
+                Req::HomeMore(token, videos) => {
+                    let page = ytm::home_more(api, &token, me, videos).await?;
+                    Resp::HomeMore(token, page)
+                }
                 Req::MoreQuickPicks(seed) => {
                     let tracks = ytm::radio(api, &seed, None, me, 0).await?;
                     Resp::QuickPicksMore { seed, tracks }
@@ -2477,11 +2480,30 @@ impl Backend {
             ytm::search_cards(api, &query, ytm::Filter::Community, me),
             podcasts,
         );
-        let (t, v) = (t?, v.unwrap_or_default());
+        let mut lead = lead.inspect_err(|e| log::warn!("the search's own answer didn't load: {e:#}")).unwrap_or_default();
+        let v = v.unwrap_or_default();
+        let t = if cfg!(target_os = "android") {
+            let mut page = match t {
+                Ok(page) => page,
+                Err(_) if !lead.songs.is_empty() || lead.top.is_some() || !v.tracks.is_empty() => ytm::SearchPage::default(),
+                Err(e) => return Err(e),
+            };
+            if let Some(Card { target: Target::Song(track), .. }) = &lead.top
+                && !track.has_video()
+            {
+                lead.songs.insert(0, track.clone());
+            }
+            if page.tracks.is_empty() && lead.songs.is_empty()
+                && let Ok(found) = ytm::search_songs_in_english(api, &query, me).await
+            {
+                page.tracks = found;
+            }
+            crate::ytm_pages::merge(&mut page.tracks, lead.songs, |t| &t.id);
+            page
+        } else { t? };
         let (albums, artists, playlists) = (al.unwrap_or_default(), ar.unwrap_or_default(), pl.unwrap_or_default());
         // Only playlists, should the reply carry another kind of shelf too.
         let community: Vec<Card> = cm.unwrap_or_default().into_iter().filter(|c| matches!(c.target, Target::Playlist(_))).collect();
-        let lead = lead.inspect_err(|e| log::warn!("the search's own answer didn't load: {e:#}")).unwrap_or_default();
         // A shelf is what the search's own answer ranked of its kind, and the search of
         // that kind alone fills its Show all. Where the answer ranked none, the shelf is
         // that search, as the whole page is without the answer.

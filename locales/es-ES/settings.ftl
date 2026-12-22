@@ -595,3 +595,6 @@ settings-downloads-and-counting = { $count ->
    *[other] { $shown } descargas y contando
 }
 settings-counting-downloads = Contando descargas…
+
+settings-android-icon = Cambia el icono en la pantalla de inicio y el cajón de aplicaciones. El lanzador puede tardar en actualizarlo
+settings-android-icon-error = Android no pudo cambiar el icono. Vuelve a intentarlo.

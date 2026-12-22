@@ -60,6 +60,13 @@ pub(super) fn start(app: &mut App) {
     if app.recognize.busy() {
         return;
     }
+    // Ask before pausing playback or starting the 12-second listening window.
+    #[cfg(target_os = "android")]
+    match crate::android::call("mic-access", "").as_deref() {
+        Ok("ok") => {}
+        Ok("pending") => return,
+        _ => { app.toast(tr!("recognize-android-permission")); return; }
+    }
     // Canceled and started again before a frame went by: still ours, paused.
     let kept = app.recognizing.paused.take().filter(|p| app.current_id() == Some(p.id.as_str()));
     let pause = kept.is_none() && app.playing() && !app.jam.active();
@@ -88,6 +95,12 @@ pub(super) fn toggle(app: &mut App) {
 /// Once a frame, drawn or not (the window can be in the tray): takes the answer, and puts
 /// it away once it has been up long enough.
 pub(super) fn tick(app: &mut App, ctx: &egui::Context) {
+    #[cfg(target_os = "android")]
+    match crate::android::MIC_REPLY.swap(0, std::sync::atomic::Ordering::Acquire) {
+        1 => start(app),
+        -1 => app.toast(tr!("recognize-android-permission")),
+        _ => {}
+    }
     let Some(phase) = app.recognize.phase() else {
         // Canceled while listening: our song again, if still paused as we left it (or the
         // pause isn't through yet: this comes after it).
@@ -173,7 +186,7 @@ fn in_app(app: &App, ctx: &egui::Context) -> bool {
 
 /// The card's own window. From `App::ui`, before the hidden window's early return.
 pub(super) fn popout(app: &mut App, ctx: &egui::Context) {
-    if in_app(app, ctx) {
+    if cfg!(target_os = "android") || in_app(app, ctx) {
         return;
     }
     let Some(v) = view(app) else { return };
@@ -214,13 +227,16 @@ pub(super) fn inline(app: &mut App, ctx: &egui::Context) {
     let Some(v) = view(app) else { return };
     let screen = ctx.content_rect();
     let fade = opacity(app, ctx);
+    let mobile = cfg!(target_os = "android");
+    let size = if mobile { Vec2::new(SIZE.x.min((screen.width() - 24.0).max(1.0)), SIZE.y) } else { SIZE };
+    let over_bar = if mobile { (app.bar_height(ctx) + 10.0).min((screen.height() - size.y).max(0.0)) } else { OVER_BAR };
     let out = egui::Area::new(egui::Id::unique("recognize-card"))
         .order(egui::Order::Foreground)
         .pivot(egui::Align2::RIGHT_BOTTOM)
-        .fixed_pos(pos2(screen.right() - MARGIN, screen.bottom() - OVER_BAR))
+        .fixed_pos(pos2(screen.right() - if mobile { 12.0 } else { MARGIN }, screen.bottom() - over_bar))
         .show(ctx, |ui| {
             ui.multiply_opacity(fade);
-            let (r, _) = ui.allocate_exact_size(SIZE, Sense::hover());
+            let (r, _) = ui.allocate_exact_size(size, Sense::hover());
             let shadow = egui::epaint::Shadow { offset: [0, 8], blur: 24, spread: 0, color: theme::shade(0.45) };
             ui.painter().add(shadow.as_shape(r, RADIUS));
             let mut out = card(app, ui, r, &v, RADIUS);
@@ -258,7 +274,7 @@ fn view(app: &App) -> Option<View> {
         // What Play and Add to playlist would take, not what Shazam named.
         (_, Some(t)) => (t.title.clone(), t.artist_line()),
         (Phase::Unsure(h), _) => (h.title.clone(), h.artist.clone()),
-        (Phase::Listening { hearing: false }, _) => (tr!("recognize-waiting").into(), tr!("recognize-waiting-line").into()),
+        (Phase::Listening { hearing: false }, _) => (tr!("recognize-waiting").into(), (if cfg!(target_os = "android") { tr!("recognize-android-wait") } else { tr!("recognize-waiting-line") }).into()),
         (Phase::Listening { hearing: true }, _) => (tr!("recognize-listening").into(), tr!("recognize-listening-line").into()),
         (Phase::Identifying, _) => (tr!("recognize-identifying").into(), tr!("recognize-identifying-line").into()),
         (Phase::Failed(p), _) => (tr!("recognize-failed").into(), problem(p)),
@@ -329,7 +345,7 @@ fn card(app: &App, ui: &mut Ui, r: Rect, v: &View, radius: f32) -> Out {
     let (x0, x1) = (art.right() + 12.0, r.right() - 10.0);
     let w = x1 - x0;
     let explicit = v.track.as_ref().is_some_and(|t| t.explicit);
-    widgets::title_at(ui, pos2(x0, art.top() + 1.0), &v.title, explicit, theme::semibold(14.5), theme::text(), w);
+    widgets::title_at(ui, pos2(x0, art.top() + 1.0), &v.title, explicit, theme::semibold(14.5), theme::text(), (w - if cfg!(target_os = "android") { 30.0 } else { 0.0 }).max(1.0));
     let buttons = v.track.is_some() && !v.played;
     let line = widgets::galley_wrapped(ui, &v.line, theme::regular(12.5), theme::text_dim(), w, if buttons { 1 } else { 2 });
     ui.painter().galley(pos2(x0, art.top() + 22.0), line, theme::text_dim());
@@ -340,8 +356,13 @@ fn card(app: &App, ui: &mut Ui, r: Rect, v: &View, radius: f32) -> Out {
         let row = Rect::from_min_max(pos2(x0, cy - 18.0), pos2(x1, cy + 18.0));
         let mut row = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::left_to_right(egui::Align::Center)));
         row.spacing_mut().item_spacing.x = 8.0;
-        out.play = v.playable && widgets::pill(&mut row, tr!("recognize-play"), Some(icon::PLAY), true).clicked();
-        out.playlist = widgets::pill(&mut row, tr!("recognize-playlist"), Some(icon::LIST_PLUS), false).clicked();
+        if cfg!(target_os = "android") && row.available_width() < 275.0 {
+            out.play = v.playable && widgets::icon_button(&mut row, icon::PLAY, 18.0, tr!("recognize-play"), false).clicked();
+            out.playlist = widgets::icon_button(&mut row, icon::LIST_PLUS, 18.0, tr!("recognize-playlist"), false).clicked();
+        } else {
+            out.play = v.playable && widgets::pill(&mut row, tr!("recognize-play"), Some(icon::PLAY), true).clicked();
+            out.playlist = widgets::pill(&mut row, tr!("recognize-playlist"), Some(icon::LIST_PLUS), false).clicked();
+        }
     } else if v.played {
         widgets::text_at(ui, pos2(x0, cy - 7.0), tr!("recognize-playing"), theme::semibold(11.5), accent, w);
     } else {
@@ -356,7 +377,7 @@ fn card(app: &App, ui: &mut Ui, r: Rect, v: &View, radius: f32) -> Out {
     let name = if v.busy { tr!("recognize-cancel") } else { tr!("recognize-dismiss") };
     let resp = named(ui.interact(b, egui::Id::unique("recognize-close"), Sense::click()), name).on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand);
     let over = ctx.pointer_hover_pos().is_some_and(|p| r.contains(p));
-    let reveal = theme::anim_bool(&ctx, "recognize-close-reveal", over || resp.has_focus(), 0.15);
+    let reveal = if cfg!(target_os = "android") { 1.0 } else { theme::anim_bool(&ctx, "recognize-close-reveal", over || resp.has_focus(), 0.15) };
     if reveal > 0.0 {
         let backdrop = theme::lerp_color(base, if theme::light() { Color32::WHITE } else { Color32::BLACK }, 0.55);
         ui.painter().rect_filled(b.expand(2.0), 9.0, backdrop.gamma_multiply(reveal));
@@ -449,6 +470,8 @@ fn place(app: &App, ctx: &egui::Context) -> Option<Pos2> {
 
 fn problem(p: &Problem) -> String {
     match p {
+        Problem::NoDevice | Problem::DeviceChanged if cfg!(target_os = "android") => tr!("recognize-android-device").into(),
+        Problem::NothingPlaying if cfg!(target_os = "android") => tr!("recognize-android-quiet").into(),
         Problem::Unsupported => tr!("recognize-unsupported").into(),
         Problem::HeadsetOutput => tr!("recognize-headset-output").into(),
         Problem::NoDevice => tr!("recognize-no-device").into(),

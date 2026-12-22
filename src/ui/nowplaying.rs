@@ -88,7 +88,7 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
             }
             let [pad_x, pad_y] = look.now_playing.fullscreen_padding.filter(|_| app.fullscreen).unwrap_or([32.0, 20.0]);
             let pad_x = if rect.width() < 540.0 { pad_x.min(10.0) } else { pad_x };
-            let pad_y = if rect.height() < 480.0 { pad_y.min(6.0) } else { pad_y };
+            let pad_y = if cfg!(target_os = "android") && rect.width() < 600.0 { pad_y.min(8.0) } else if rect.height() < 480.0 { pad_y.min(6.0) } else { pad_y };
             let area = rect.shrink2(vec2(pad_x, pad_y));
             let behind = behind_panel(app, ui.ctx(), area, now);
             backdrop(app, ui, sheet, shown, now, behind);
@@ -344,7 +344,7 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
     let video = app.shown_video().cloned();
     let video_mode = video.is_some();
     let (header, mut content) = np_rects(area, app.fullscreen);
-    let separate_tabs = area.width() < 760.0;
+    let separate_tabs = area.width() < 760.0 || phone(ui.ctx());
     if separate_tabs {
         content.min.y += 42.0;
     }
@@ -417,6 +417,48 @@ fn extras_hovered(pointer: Option<egui::Pos2>, near: Rect, switch_at: Option<Rec
     pointer.is_some_and(|p| near.contains(p) && (open || switch_at.is_none_or(|s| !s.intersects(near) || p.x > s.right() + 8.0)))
 }
 
+fn phone(ctx: &egui::Context) -> bool {
+    let size = ctx.content_rect().size();
+    cfg!(target_os = "android") && size.x.min(size.y) < 600.0
+}
+
+#[cfg(target_os = "android")]
+fn phone_tabs(app: &mut App, ui: &mut Ui, header: Rect, no_lyrics: bool, video: bool) {
+    if !app.show_comments && app.np_tab == NpTab::Comments { app.np_tab = NpTab::Art; }
+    let items = [
+        (NpTab::Lyrics, crate::tr!("settings-lyrics")),
+        (NpTab::UpNext, crate::tr!("ui-up-next")),
+        (NpTab::Related, crate::tr!("player-related")),
+        (NpTab::Comments, crate::tr!("player-comments")),
+    ];
+    let count = if app.show_comments { 4 } else { 3 };
+    let px = if header.width() < 320.0 || count == 4 { 11.5 } else { 12.5 };
+    let font = theme::semibold(px);
+    let widths = items.map(|(_, label)| ui.painter().layout_no_wrap(label.to_owned(), font.clone(), Color32::WHITE).size().x);
+    let tabs = super::android_layout::panel_tabs(header, &widths[..count]);
+    for (i, (r, (tab, label))) in tabs.into_iter().zip(items).enumerate() {
+        let disabled = no_lyrics && tab == NpTab::Lyrics;
+        let active = !disabled && app.np_tab == tab;
+        let response = named(ui.interact(r, ui.scope_id().with(("phone-tab", i)), Sense::click()), label);
+        let on = theme::anim_bool(ui.ctx(), response.id.with("on"), active, 0.14);
+        let bg = theme::lerp_color(theme::with_alpha(Color32::WHITE, 0.10), Color32::WHITE, on);
+        let fg = if disabled { theme::with_alpha(Color32::WHITE, 0.45) } else { theme::lerp_color(Color32::WHITE, Color32::BLACK, on) };
+        let g = widgets::galley_wrapped_based(ui, label, font.clone(), fg, r.width() - 6.0, 2, widgets::ui_base());
+        let fill = r.shrink2(vec2(0.0, if g.size().y > 22.0 { 2.0 } else { 5.0 }));
+        ui.painter().rect_filled(fill, theme::corner(8.0), bg);
+        ui.painter().galley(r.center() - g.size() / 2.0, g, fg);
+        if response.clicked() {
+            if disabled {
+                app.toast(if video { crate::tr!("player-video-lyrics") } else { crate::tr!("player-no-lyrics") });
+            } else if tab == NpTab::UpNext {
+                app.toggle_queue();
+            } else {
+                app.np_tab = if active { NpTab::Art } else { tab };
+            }
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn classic_header(app: &mut App, ui: &mut Ui, header: Rect, heard: &crate::model::Track, lyrics_menu: bool, no_lyrics: bool, video_mode: bool, switch_at: Option<Rect>) -> Rect {
     // Its own id: the covers and cards drawn before it come and go, which would shift its buttons' ids (and lose focus).
@@ -431,6 +473,14 @@ fn classic_header(app: &mut App, ui: &mut Ui, header: Rect, heard: &crate::model
         if app.fullscreen {
             app.set_fullscreen(ui.ctx(), false);
         }
+    }
+    #[cfg(target_os = "android")]
+    if phone(ui.ctx()) {
+        hui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            options_menu(app, ui, heard, lyrics_menu, false);
+        });
+        phone_tabs(app, ui, header, no_lyrics, video_mode);
+        return Rect::NOTHING;
     }
     if header.width() < 760.0 {
         hui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1033,7 +1083,9 @@ fn portrait_panel(look: &crate::preset::Preset, content: Rect, fullscreen: bool)
     // Up to about half the height, but the panel under it keeps 600 points at least: a few
     // lines even in a theme with large lyrics, in a window only just tall enough to stack.
     let panel_min = (content.height() * 0.52).min(600.0);
-    let column = (content.height() * 0.48).min(content.height() - panel_min);
+    let column = if cfg!(target_os = "android") && content.width() < 540.0 {
+        (content.height() * 0.55).min(content.height() - 156.0)
+    } else { (content.height() * 0.48).min(content.height() - panel_min) };
     let max_h = (column - top_pad - above - below - 16.0).max(100.0);
     let cs = &look.cover;
     // The theme's limit, but not its steps by window width: here the cover has the whole width.
@@ -1547,9 +1599,12 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
     let [title_px, artist_px] = np.fullscreen_text_px.filter(|_| app.fullscreen).unwrap_or([np.title_px, np.artist_px]);
     let title_card = np.fullscreen_title_card.filter(|_| app.fullscreen).or(np.title_card);
     let pad = title_card.map_or(0.0, |c| c.pad);
-    let w = side.min(col.width()).min(np.title_max_px.unwrap_or(f32::INFINITY)) - pad * 2.0;
+    let phone_title = phone(ui.ctx()) && stacked.is_some() && title_card.is_none();
+    let (title_px, artist_px) = if phone_title { (title_px.min(19.0), artist_px.min(15.0)) } else { (title_px, artist_px) };
+    let w = if phone_title { (col.width() - 16.0).max(1.0) }
+        else { side.min(col.width()).min(np.title_max_px.unwrap_or(f32::INFINITY)) - pad * 2.0 };
     let joined = title_card.is_some_and(|c| c.attached);
-    let title_y = art.bottom().min(col.bottom() - title_px - artist_px - 24.0) + if joined { pad.max(12.0) } else { 22.0 };
+    let title_y = art.bottom().min(col.bottom() - title_px - artist_px - 24.0) + if phone_title { 12.0 } else if joined { pad.max(12.0) } else { 22.0 };
     let line = track.artist_line();
     // With the theme's card (`np_content` puts it in the corner), no title here.
     if !np.shows_info_card(app.fullscreen) && np.shows_title(app.fullscreen) {
@@ -1584,6 +1639,7 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
         // Laid out in the block's alignment.
         let at = |text: &str, font: egui::FontId, ui: &Ui| {
             let g = widgets::galley(ui, text, font, Color32::WHITE, w);
+            if phone_title { return col.center().x - g.size().x / 2.0; }
             match np.title_align {
                 crate::preset::Align::Left => art.left() + pad,
                 crate::preset::Align::Center => col.center().x - g.size().x / 2.0,
@@ -1633,6 +1689,9 @@ fn cover_column(app: &mut App, ui: &mut Ui, col: Rect, track: &crate::model::Tra
 
 /// Where the Song/Video switch goes: its own row, the header it's centered in.
 fn song_video_switch_at(app: &App, ui: &Ui, header: Rect) -> (Rect, Rect) {
+    if phone(ui.ctx()) {
+        return (Rect::from_center_size(header.center(), vec2(170.0, header.height())), header);
+    }
     let look = app.look().now_playing.switch;
     // In the bottom corner, in some themes, rather than in the middle of the header.
     let corner_x = if look.at_right { ui.max_rect().right() - 170.0 } else { ui.max_rect().left() };
@@ -1696,7 +1755,8 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
     let comments = app.np_tab == NpTab::Comments && app.show_comments;
     let related = app.np_tab == NpTab::Related;
     let side = app.np_tab == NpTab::UpNext || related || comments;
-    let queue_w = if side && content.width() > 900.0 && !portrait_layout(ui.ctx(), content) { 360.0 } else { 0.0 };
+    let short = phone(ui.ctx()) && content.width() >= 460.0 && content.height() < 340.0;
+    let queue_w = if side && short { content.width() * 0.48 } else if side && content.width() > 900.0 && !portrait_layout(ui.ctx(), content) { 360.0 } else { 0.0 };
     let queue_h = if side && queue_w == 0.0 { content.height() * 0.45 } else { 0.0 };
     let stage = Rect::from_min_max(content.min, pos2(content.right() - queue_w, content.bottom() - queue_h));
     let (w, h) = frame.as_ref().map_or((16.0, 9.0), |t| (t.size()[0] as f32, t.size()[1] as f32));
@@ -1704,11 +1764,15 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
         Some(f) => stage.width() * f,
         None => stage.width(),
     };
-    let scale = (room_w / w.max(1.0)).min((stage.height() - 64.0).max(120.0) / h.max(1.0));
+    let phone_video = phone(ui.ctx());
+    let show_title = !phone_video || stage.height() >= 150.0;
+    let caption = if show_title { 64.0 } else { 0.0 };
+    let video_height = (stage.height() - caption).max(if phone_video { 1.0 } else { 120.0 });
+    let scale = (room_w / w.max(1.0)).min(video_height / h.max(1.0));
     let fit = vec2(w * scale, h * scale);
     // In the middle of what's left over, with the title under it (the 64 kept for it): a
     // window taller than the video is wide leaves room above and below, not all below.
-    let top = stage.top() + ((stage.height() - 64.0 - fit.y) / 2.0).max(0.0);
+    let top = stage.top() + ((stage.height() - caption - fit.y) / 2.0).max(0.0);
     let picture = Rect::from_center_size(pos2(stage.center().x, top + fit.y / 2.0), fit);
     let look = app.look();
     let radius = egui::CornerRadius::same(look.now_playing.video_radius.unwrap_or(look.cover.radius_pct.map_or(look.cover.radius, |p| p * fit.y)).clamp(0.0, 255.0) as u8);
@@ -1748,7 +1812,7 @@ fn video_stage(app: &mut App, ui: &mut Ui, content: Rect, track: &crate::model::
     let np = &look.now_playing;
     let (title_px, artist_px) = (np.title_px.min(22.0), np.artist_px.min(15.0));
     let line = track.artist_line();
-    if np.shows_title(app.fullscreen) {
+    if show_title && np.shows_title(app.fullscreen) {
         let x_of = |text: &str, font: egui::FontId, ui: &Ui| match np.title_align {
             crate::preset::Align::Left => picture.left(),
             crate::preset::Align::Center => picture.center().x - widgets::galley(ui, text, font, Color32::WHITE, fit.x).size().x / 2.0,
@@ -2618,6 +2682,20 @@ fn options_menu(app: &mut App, ui: &mut Ui, track: &crate::model::Track, lyrics:
         widgets::menu_list(ui, 256.0, |ui| {
             heard_action_icons(app, ui, track);
             menu_divider(ui);
+            if phone(ui.ctx()) {
+                let (glyph, label) = if app.fullscreen { (icon::SHRINK, crate::tr!("player-exit-full-screen")) }
+                    else { (icon::EXPAND, crate::tr!("player-full-screen")) };
+                if widgets::menu_action(ui, Some(glyph), label) {
+                    app.set_fullscreen(ui.ctx(), !app.fullscreen);
+                }
+                if let Some(info) = app.stream_info_for(&track.id)
+                    && let Some(label) = info.short()
+                    && widgets::menu_action(ui, Some(icon::MUSIC), &label)
+                {
+                    app.actions.push(Action::SongInfo(track.clone()));
+                }
+                super::sing::chip(app, ui, false);
+            }
             if lyrics {
                 lyric_options(app, ui);
                 menu_divider(ui);

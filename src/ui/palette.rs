@@ -280,6 +280,7 @@ fn entries(app: &App) -> Vec<Entry> {
         add(Group::Pages, Command::NowPlaying, crate::tr!("ui-now-playing"), "N", icon::MUSIC);
     }
     for (name, tab) in sections() {
+        if cfg!(target_os = "android") && tab == SettingsTab::Shortcuts { continue; }
         add(Group::Settings, Command::Setting(tab, name), name, if name == tab.label() { "" } else { tab.label() }, icon::SETTINGS);
     }
     let cards = app.library.as_ref().map(|l| l.playlists.as_slice()).or(app.sidebar_cache.as_deref()).unwrap_or_default();

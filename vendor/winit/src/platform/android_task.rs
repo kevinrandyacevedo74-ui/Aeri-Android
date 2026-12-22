@@ -18,3 +18,11 @@ pub fn set_poll_task(task: Option<Task>) {
 pub(crate) fn before_poll(paused: bool) -> Option<Option<Duration>> {
     TASK.with(|slot| slot.borrow_mut().as_mut().map(|task| task(paused)))
 }
+
+/// Android pauses a visible picture-in-picture activity. It can still render
+/// until the window is destroyed or the activity stops.
+pub static PICTURE_IN_PICTURE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn can_draw(resumed: bool, started: bool, window: bool, pip: bool) -> bool {
+    window && (resumed || (started && pip))
+}

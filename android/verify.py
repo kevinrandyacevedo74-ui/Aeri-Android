@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import re
+import runpy
 import subprocess as sp
 import sys
 from tempfile import TemporaryDirectory
@@ -45,15 +46,33 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='5' versionName='0.5.0-android.5'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
-              "launchable-activity: name='app.aerimusic.android.AeriActivity'",
+for entry in ("package: name='app.aerimusic.android' versionCode='6' versionName='0.5.0-android.6'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+              "uses-permission: name='android.permission.RECORD_AUDIO'",
+              "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-permission: name='android.permission.INTERNET'"):
     require(entry in manifest, "Missing manifest entry " + entry)
+
+# aapt badging omits launcher aliases. Check the compiled manifest itself.
+tree = sp.check_output([tools / "aapt", "dump", "xmltree", apk, "AndroidManifest.xml"], text=True)
+aliases = [block.split("\n      E: ")[0] for block in tree.split("      E: activity-alias ")[1:]]
+ids = "classic official smilering gear wave vinyl lyrics duet kawarp fluent".split()
+require(len(aliases) == len(ids), "Unexpected launcher alias count")
+icons = set()
+for variant in ids:
+    block = next((b for b in aliases if f'".Launcher_{variant}"' in b), "")
+    for entry in ('".AeriActivity"', '"android.intent.action.MAIN"', '"android.intent.category.LAUNCHER"',
+                  '"android.app.lib_name"', '"aeri"', "android:exported(0x01010010)=(type 0x12)0xffffffff"):
+        require(entry in block, f"Missing launcher entry {entry} for {variant}")
+    enabled = "0xffffffff" if variant == "classic" else "0x0"
+    require("android:enabled(0x0101000e)=(type 0x12)" + enabled in block, "Invalid default launcher " + variant)
+    icons.update(re.findall(r"android:icon\(.*?\)=@(0x[0-9a-f]+)", block))
+require(len(icons) == len(ids), "Missing distinct launcher icons")
+print("Launcher aliases, native library metadata and microphone permissions OK", flush=True)
 
 if len(sys.argv) > 2:
     previous = Path(sys.argv[2])
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
-    require("package: name='app.aerimusic.android' versionCode='4'" in old_manifest, "Expected Android build 4")
+    require("package: name='app.aerimusic.android' versionCode='5'" in old_manifest, "Expected Android build 5")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -61,11 +80,13 @@ if len(sys.argv) > 2:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print("app.aerimusic.android · versionCode 4 → 5 · same certificate SHA-256", current[0], flush=True)
+    print("app.aerimusic.android · versionCode 5 → 6 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
         require(package.testzip() is None, "Corrupt APK")
+        for variant in ids[1:]:
+            require(f"res/drawable/launcher_{variant}.png" in package.namelist(), "Missing icon " + variant)
         dex = Path(package.extract("classes.dex", tmp))
         for name in ("libc++_shared.so", "libaeri.so"):
             check_elf(Path(package.extract("lib/arm64-v8a/" + name, tmp)))
@@ -74,9 +95,15 @@ with TemporaryDirectory() as tmp:
     methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label", "insets"))
     require(not methods - native, f"Missing JNI exports: {methods - native}")
     classes = sp.check_output([tools / "dexdump", dex], text=True)
-    for name in ("AeriActivity", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
+    for name in ("AeriActivity", "AeriActivity$Microphone", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
     signatures = {
+        "openMicrophone": "()Lapp/aerimusic/android/AeriActivity$Microphone;",
+        "read": "([S)I",
+        "close": "()V",
+        "onRequestPermissionsResult": "(I[Ljava/lang/String;[I)V",
+        "onPictureInPictureModeChanged": "(ZLandroid/content/res/Configuration;)V",
+        "select": "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
         "command": "(Ljava/lang/String;J)V",
         "onSkipToPrevious": "()V",
         "onSkipToNext": "()V",
@@ -108,6 +135,8 @@ with TemporaryDirectory() as tmp:
     sp.run([binary], check=True)
     ecj = os.environ.get("ECJ_JAR")
     compiler = ["java", "-jar", ecj, "-proc:none", "-1.8"] if ecj else ["javac"]
+    launcher = runpy.run_path(str(repo / "android/tests/launcher.py"))
+    launcher["verify"](compiler, ids)
     for name in ("SafeArea", "ArtworkSlot", "SessionState"):
         sp.run(compiler + ["-d", tmp, repo / f"android/java/app/aerimusic/android/{name}.java",
                            repo / f"android/tests/{name}Test.java"], check=True)

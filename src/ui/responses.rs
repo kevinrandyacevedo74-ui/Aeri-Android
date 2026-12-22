@@ -263,17 +263,16 @@ impl App {
             // Parsed before Show music videos on Home changed: it would bring back what the
             // switch took away (or the other way round), and be cached under the new setting.
             Resp::Home(page) if home_is_stale(&page, self.home_videos) => {}
-            Resp::HomeMore(page) if home_is_stale(&page, self.home_videos) => {
-                if let Some(h) = &mut self.home {
-                    h.loading_more = None;
-                }
-            }
             Resp::Home(page) => self.on_home(page),
-            Resp::HomeMore(page) => {
-                if let Some(h) = &mut self.home {
-                    h.shelves.extend(page.shelves);
-                    h.continuation = page.continuation;
+            Resp::HomeMore(token, page) => {
+                if let Some(h) = &mut self.home
+                    && h.continuation.as_ref() == Some(&token)
+                {
                     h.loading_more = None;
+                    if !home_is_stale(&page, self.home_videos) {
+                        h.shelves.extend(page.shelves);
+                        h.continuation = page.continuation.filter(|next| next != &token);
+                    }
                 }
             }
             Resp::Explore(e) => {
@@ -317,6 +316,8 @@ impl App {
                     self.cover_clip.take_if(|c| c.id == video_id && c.url.is_none());
                 }
             }
+            // A slow request for the previous query must not replace a newer answer.
+            Resp::Search(r) if cfg!(target_os = "android") && matches!(&self.page, Page::Search(q) if *q != r.query) => {}
             Resp::Search(r) => {
                 if self.smoke.as_ref() == Some(&r.query) {
                     self.smoke = None;

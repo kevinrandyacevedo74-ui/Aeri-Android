@@ -2,6 +2,15 @@
 
 Las cuatro primeras entregas se reconstruyeron a partir de sus paquetes de código fuente. Para consultar el código de una versión, abre su enlace. Los cambios de organización y documentación se aplicaron después de importar la entrega 4.
 
+## 0.5.0-android.6 · Prueba local
+
+- En teléfonos, las pestañas de reproducción se reparten el ancho. El título y el artista aprovechan el espacio a ambos lados de la portada. El selector de vídeo deja libre la cola.
+- El desplazamiento vertical conserva la inercia sobre los carruseles. Inicio y los resultados de canciones solicitan más contenido al acercarse al final si el servicio ofrece otra página.
+- La búsqueda combina respuestas de YouTube Music por identificador y admite más formatos de resultados.
+- Reconocer canción puede escuchar música ambiental con el micrófono mientras la actividad está en primer plano.
+- Ajustes oculta Atajos de teclado en Android. Cambiar el icono selecciona una de diez entradas de inicio del sistema.
+- La ventana de imagen en imagen mantiene la relación de aspecto del vídeo y muestra la portada y el progreso en modo audio.
+
 ## [0.5.0-android.5](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v0.5.0-android.5)
 
 - Inicio, Explorar y Biblioteca se abren desde la barra inferior en ventanas estrechas. Las tablets mantienen el panel lateral cuando cabe.

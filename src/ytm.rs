@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 use crate::backend::{ArtistPage, ArtistReleaseLoad, ArtistReleasePage, ArtistReleaseShelf, ArtistReleaseSource, Collection};
 use crate::model::{Card, Chip, Link, Shelf, ShelfKind, Target, Thumb, Track};
 use crate::ytmapi::Api;
+use crate::ytm_pages::{self, continuation, item_token, search_page_rows};
 use crate::webmusic::Session;
 
 pub struct HomePage {
@@ -70,7 +71,7 @@ fn parse_home_with(v: &Value, include_videos: bool) -> HomePage {
             Some(Chip { title: text(&c["text"])?, params: ep["browseEndpoint"]["params"].as_str().map(str::to_owned), selected })
         })
         .collect();
-    HomePage { chips, shelves: shelves(&sec["contents"], include_videos), continuation: continuation(sec), videos: include_videos }
+    HomePage { chips, shelves: shelves(&sec["contents"], include_videos), continuation: continuation(sec).or_else(|| item_token(arr(&sec["contents"]))), videos: include_videos }
 }
 
 /// Home's Podcasts chip: by its title in English, and in any language by what it selects.
@@ -88,7 +89,8 @@ pub async fn home_more(api: &Api, token: &str, auth: bool, videos: bool) -> anyh
 
 fn parse_home_more(v: &Value, videos: bool) -> HomePage {
     let sec = &v["continuationContents"]["sectionListContinuation"];
-    HomePage { chips: vec![], shelves: shelves(&sec["contents"], videos), continuation: continuation(sec), videos }
+    let items = ytm_pages::appended(v).unwrap_or(&sec["contents"]);
+    HomePage { chips: vec![], shelves: shelves(items, videos), continuation: continuation(sec).or_else(|| item_token(arr(items))), videos }
 }
 
 // --------------------------------------------------------------- moods & genres
@@ -192,47 +194,6 @@ pub struct SearchPage {
     pub continuation: Option<String>,
 }
 
-/// A search answer's rows and next-page token. Filtered searches put their rows in one
-/// shelf; a continuation comes back either as that shelf (`continuationContents`) or as
-/// items to append to it, with the next token on its last item.
-fn search_page_rows(v: &Value) -> (Vec<Value>, Option<String>) {
-    let mut rows = Vec::new();
-    let mut token = None;
-    let sections = arr(&v["contents"]["tabbedSearchResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["contents"]);
-    if !sections.is_empty() {
-        for s in sections {
-            let shelf = &s["musicShelfRenderer"];
-            if shelf.is_null() {
-                continue;
-            }
-            let items = arr(&shelf["contents"]);
-            rows.extend(items.iter().cloned());
-            token = token.or_else(|| continuation(shelf)).or_else(|| item_token(items));
-        }
-        return (rows, token);
-    }
-    let appended = arr(&v["onResponseReceivedActions"][0]["appendContinuationItemsAction"]["continuationItems"]);
-    if !appended.is_empty() {
-        rows.extend(appended.iter().cloned());
-        return (rows, item_token(appended));
-    }
-    let shelf = &v["continuationContents"]["musicShelfContinuation"];
-    if !shelf.is_null() {
-        let items = arr(&shelf["contents"]);
-        rows.extend(items.iter().cloned());
-        return (rows, continuation(shelf).or_else(|| item_token(items)));
-    }
-    // A continuation of a whole section, as the library's searches come back.
-    let sec = &v["continuationContents"]["sectionListContinuation"];
-    for s in arr(&sec["contents"]) {
-        let shelf = &s["musicShelfRenderer"];
-        let items = arr(&shelf["contents"]);
-        rows.extend(items.iter().cloned());
-        token = token.or_else(|| continuation(shelf)).or_else(|| item_token(items));
-    }
-    (rows, token.or_else(|| continuation(sec)))
-}
-
 fn search_rows(v: &Value) -> Vec<Value> {
     search_page_rows(v).0
 }
@@ -271,6 +232,7 @@ pub enum Spelling {
 /// ranked for them, which a search of one kind alone only matches by name.
 #[derive(Default)]
 pub struct SearchLead {
+    pub songs: Vec<Track>,
     pub top: Option<Card>,
     pub spelling: Option<Spelling>,
     pub artists: Vec<Card>,
@@ -285,10 +247,15 @@ pub async fn search_lead(api: &Api, query: &str, auth: bool) -> anyhow::Result<S
 
 fn parse_lead(v: &Value) -> SearchLead {
     let mut out = SearchLead::default();
-    let tabs = arr(&v["contents"]["tabbedSearchResultsRenderer"]["tabs"]);
-    let picked = tabs.iter().map(|t| &t["tabRenderer"]).find(|t| t["selected"] == true);
-    let Some(tab) = picked.or_else(|| tabs.first().map(|t| &t["tabRenderer"])) else { return out };
-    for s in arr(&tab["content"]["sectionListRenderer"]["contents"]) {
+    if cfg!(target_os = "android") {
+        // The unfiltered response can rank recordings absent from the Songs filter.
+        out.songs = search_rows(v).iter().filter_map(|i| {
+            let row = &i["musicResponsiveListItemRenderer"];
+            if page_type(row).is_some() || video_type(&[row]) == Some("MUSIC_VIDEO_TYPE_PODCAST_EPISODE") { return None; }
+            list_item(row).filter(|track| !track.has_video())
+        }).collect();
+    }
+    for s in arr(&ytm_pages::search_sections(v)["contents"]) {
         if out.top.is_none() {
             out.top = top_card(&s["musicCardShelfRenderer"]);
         }
@@ -1887,16 +1854,6 @@ fn two_rows(items: &[Value]) -> Vec<Card> {
     items.iter().filter_map(|i| two_row(&i["musicTwoRowItemRenderer"])).collect()
 }
 
-/// The token of a trailing "load more" item: its command, or one of several. A playlist
-/// sorted by votes also refreshes a popup there for someone who can vote (#1074).
-fn item_token(items: &[Value]) -> Option<String> {
-    items.iter().find_map(|i| {
-        let more = &i["continuationItemRenderer"]["continuationEndpoint"];
-        let commands = arr(&more["commandExecutorCommand"]["commands"]);
-        std::iter::once(more).chain(commands).find_map(|c| c["continuationCommand"]["token"].as_str()).map(str::to_owned)
-    })
-}
-
 pub async fn saved_playlists(api: &Api) -> anyhow::Result<Vec<Card>> {
     saved(api, "4qmFsgIrEhdGRW11c2ljX2xpa2VkX3BsYXlsaXN0cxoQZ2dNR0tnUUlBQkFCb0FZQg%3D%3D").await
 }
@@ -2925,10 +2882,6 @@ pub async fn set_collaboration(api: &Api, c: &Collaboration, change: CollabChang
 
 // ------------------------------------------------------------------------ parsing
 
-fn continuation(sec: &Value) -> Option<String> {
-    sec["continuations"][0]["nextContinuationData"]["continuation"].as_str().map(str::to_owned)
-}
-
 fn shelves(contents: &Value, include_videos: bool) -> Vec<Shelf> {
     // YouTube Music can send the Speed dial in both its old carousel and the newer
     // grid while it rolls the grid out; one shelf is kept, the grid's. The carousel stays
@@ -3365,7 +3318,8 @@ fn list_item(r: &Value) -> Option<Track> {
     let title = text(col(0)?)?;
     let id = r["playlistItemData"]["videoId"]
         .as_str()
-        .or_else(|| runs(col(0)?).find_map(|run| run["navigationEndpoint"]["watchEndpoint"]["videoId"].as_str()))?
+        .or_else(|| runs(col(0)?).find_map(|run| run["navigationEndpoint"]["watchEndpoint"]["videoId"].as_str()))
+        .or_else(|| ytm_pages::playback_id(r))?
         .to_owned();
     // The second column starts with the artists ("A & B", linked or not), then on
     // search rows " • Album • 3:22"; the rest hold plays, album and so on.

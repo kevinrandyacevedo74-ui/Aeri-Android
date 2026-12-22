@@ -86,8 +86,14 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_command(
     let Ok(event) = env.get_string(&event) else { return };
     let event = String::from(event);
     let ev = match event.as_str() {
+        "microphone" => {
+            MIC_REPLY.store(if at == 1 { 1 } else { -1 }, std::sync::atomic::Ordering::Release);
+            wake();
+            return;
+        }
         "pip" => {
-            PIP.store(at != 0, std::sync::atomic::Ordering::Relaxed);
+            PIP.store(at > 0, std::sync::atomic::Ordering::Release);
+            if at < 0 { PIP_FAILED.store(true, std::sync::atomic::Ordering::Release); }
             wake();
             return;
         }
@@ -150,7 +156,9 @@ impl Drop for MediaControls {
 }
 
 static INPUT: Mutex<Vec<egui::Event>> = Mutex::new(Vec::new());
-pub static PIP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static MIC_REPLY: std::sync::atomic::AtomicI8 = std::sync::atomic::AtomicI8::new(0);
+pub use winit::platform::android::task::PICTURE_IN_PICTURE as PIP;
+pub static PIP_FAILED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 // Insets arrive in window pixels, including the camera cutout and IME.
 // Convert on each pass because zoom and display density can change independently.
@@ -171,7 +179,9 @@ pub fn input(raw: &mut egui::RawInput, scale: f32) {
     safe.0.right = right;
     safe.0.top = top;
     safe.0.bottom = bottom;
-    raw.safe_area_insets = Some(safe);
+    raw.safe_area_insets = Some(if PIP.load(std::sync::atomic::Ordering::Acquire) {
+        egui::SafeAreaInsets::default()
+    } else { safe });
     raw.events.append(&mut INPUT.lock().unwrap());
 }
 
@@ -305,4 +315,35 @@ impl Drop for Codec {
             Ok(())
         });
     }
+}
+
+// Keep one JNI buffer and one local frame for this entire, time-limited run.
+// The receiver belongs to this specific recognition attempt.
+pub fn microphone(stop: &std::sync::atomic::AtomicBool, mut samples: impl FnMut(&[i16]) -> bool) -> anyhow::Result<()> {
+    let host = HOST.lock().unwrap().clone().ok_or_else(|| anyhow::anyhow!("Activity closed"))?;
+    let mut env = host.vm.attach_current_thread()?;
+    let result = env.with_local_frame(8, |env| -> anyhow::Result<()> {
+        let mut pcm = [0_i16; 800];
+        let buffer = env.new_short_array(pcm.len() as i32)?;
+        let mic = env.call_method(&host.activity, "openMicrophone", "()Lapp/aerimusic/android/AeriActivity$Microphone;", &[])?.l()?;
+        let reading = (|| -> anyhow::Result<()> {
+            while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                let n = env.call_method(&mic, "read", "([S)I", &[JValue::Object(&buffer)])?.i()?;
+                anyhow::ensure!((0..=800).contains(&n), "Microphone stopped");
+                if n == 0 {
+                    std::thread::sleep(Duration::from_millis(20));
+                    continue;
+                }
+                let chunk = &mut pcm[..n as usize];
+                env.get_short_array_region(&buffer, 0, chunk)?;
+                if !samples(chunk) { break; }
+            }
+            Ok(())
+        })();
+        if env.exception_check()? { env.exception_clear()?; }
+        env.call_method(&mic, "close", "()V", &[])?;
+        reading
+    });
+    if env.exception_check()? { env.exception_clear()?; }
+    result
 }

@@ -149,7 +149,16 @@ fn run(stop: &AtomicBool, tx: &Tx) -> Result<(), Problem> {
     let _ = reader.join();
     done
 }
-#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+#[cfg(target_os = "android")]
+fn run(stop: &AtomicBool, tx: &Tx) -> Result<(), Problem> {
+    if tx.send(Event::Rate(16_000, 1)).is_err() { return Ok(()); }
+    crate::android::microphone(stop, |pcm| {
+        let mono = pcm.iter().map(|&s| f32::from(s) / 32768.0).collect();
+        tx.send(Event::Audio(mono)).is_ok()
+    }).map_err(|_| Problem::NoDevice)
+}
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux", target_os = "android")))]
 fn run(_stop: &AtomicBool, _tx: &Tx) -> Result<(), Problem> {
     Err(Problem::Unsupported)
 }

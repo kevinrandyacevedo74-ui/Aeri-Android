@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión experimental 0.5.0-android.5" src="https://img.shields.io/badge/experimental-0.5.0--android.5-9B5DE5?style=flat-square">
+    <img alt="Versión de prueba local 0.5.0-android.6" src="https://img.shields.io/badge/prueba_local-0.5.0--android.6-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -24,7 +24,15 @@
 Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://github.com/grapedjuice/ytm-rs). Reutiliza el reproductor, el cliente de YouTube Music y la interfaz de escritorio escrita en Rust. La capa de Android conecta esos componentes con la pantalla táctil, la sesión multimedia y el almacenamiento del dispositivo.
 
 > [!IMPORTANT]
-> **Versión de prueba.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
+> **Prueba local de la versión 6.** El botón de GitHub sigue apuntando a la última versión pública. Para probar la 6 utiliza el APK adjunto a esta entrega o compila desde el ZIP de esta versión.
+>
+> **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
+
+## Novedades de la prueba
+
+En teléfonos, el selector **Canción/Vídeo** se sitúa arriba del reproductor. Las pestañas comparten una fila y el menú de tres puntos incluye la información de calidad y la pantalla completa. La búsqueda combina resultados generales y de canciones. Puedes seguir desplazándote para cargar más resultados cuando YouTube Music los ofrece.
+
+La opción **Reconocer canción** solicita acceso al micrófono para identificar música del entorno. Aeri calcula una huella acústica en el dispositivo y la envía al servicio no oficial de Shazam. Consulta YouTube Music para encontrar la pista. La grabación se detiene al salir de primer plano. Puedes denegar el permiso y seguir usando el resto de Aeri.
 
 ## Cómo moverte por Aeri
 
@@ -50,7 +58,11 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. La versión actual usa el identificador `app.aerimusic.android`, el código de versión 5 y la API objetivo 35.
+Para actualizar desde la versión 5 abre `Aeri-Android-6-arm64.apk` y elige **Actualizar**. Conserva la instalación existente para mantener tus datos.
+
+### Última versión pública
+
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. El código de versión de la prueba local es 6.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir una entrega anterior en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
@@ -60,7 +72,7 @@ Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Lo
 
 ### Compilar desde el código
 
-En Linux x86-64, prepara Rust estable, JDK 17 o 21, el SDK de Android con la plataforma 35, Build Tools 35.0.0, NDK r27d y las [dependencias de compilación](android/README.md#compilar-y-verificar). Ajusta las rutas de tu instalación.
+Para compilar la prueba, extrae el ZIP, entra en la carpeta `Aeri-Android` y omite los dos primeros comandos, que descargan el código público. En Linux x86-64, prepara Rust estable, JDK 17 o 21, el SDK de Android con la plataforma 35, Build Tools 35.0.0, NDK r27d y las [dependencias de compilación](android/README.md#compilar-y-verificar). Ajusta las rutas de tu instalación.
 
 ```bash
 git clone https://github.com/kevinrandyacevedo74-ui/Aeri-Android.git
@@ -84,7 +96,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 
 ## Pruebas y rendimiento
 
-La entrega 4 superó **85 pruebas de Rust** y comprobaciones Java de márgenes, carátulas y sesión. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
+Para esta prueba se ejecutan **97 pruebas de Rust** y comprobaciones Java de márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
 
 - [Resultados y alcance de las pruebas](docs/VALIDACION.md)
 - [Pruebas para teléfonos y tablets](android/README.md#validación-pendiente-en-dispositivo)

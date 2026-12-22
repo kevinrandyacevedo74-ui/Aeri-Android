@@ -1,11 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="app.aerimusic.android" android:versionCode="5" android:versionName="0.5.0-android.5">
+    package="app.aerimusic.android" android:versionCode="6" android:versionName="0.5.0-android.6">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <application android:allowBackup="false" android:label="Aeri" android:icon="@drawable/icon"
         android:theme="@style/Aeri" android:extractNativeLibs="true" android:usesCleartextTraffic="false">
@@ -15,10 +17,6 @@
             android:windowSoftInputMode="adjustResize">
             <meta-data android:name="android.app.lib_name" android:value="aeri" />
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
@@ -26,6 +24,86 @@
                 <data android:scheme="ytm-rs" />
             </intent-filter>
         </activity>
+        <activity-alias android:name=".Launcher_classic" android:targetActivity=".AeriActivity"
+            android:enabled="true" android:exported="true" android:icon="@drawable/icon">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_official" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_official">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_smilering" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_smilering">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_gear" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_gear">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_wave" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_wave">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_vinyl" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_vinyl">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_lyrics" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_lyrics">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_duet" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_duet">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_kawarp" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_kawarp">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
+        <activity-alias android:name=".Launcher_fluent" android:targetActivity=".AeriActivity"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_fluent">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.lib_name" android:value="aeri" />
+        </activity-alias>
         <service android:name=".Playback" android:exported="false" android:foregroundServiceType="mediaPlayback"
             android:stopWithTask="true" />
     </application>

@@ -1328,7 +1328,9 @@ pub fn card_sized(ui: &mut Ui, c: &Card, size: Vec2, wide: bool, liked: bool, pi
         play_hit = p.clicked();
     }
     let tcolor = theme::text();
-    let title = galley_wrapped(ui, &c.title, theme::weighted(cl.title_weight, cl.title_px), tcolor, width, 2);
+    let phone = cfg!(target_os = "android") && ui.ctx().content_rect().size().min_elem() < 600.0 && width <= 210.0;
+    let title_px = if phone { cl.title_px.min(14.0) } else { cl.title_px };
+    let title = galley_wrapped(ui, &c.title, theme::weighted(cl.title_weight, title_px), tcolor, width, 2);
     let title_h = title.size().y;
     let compact = cfg!(target_os = "android") && width <= 210.0;
     let title_pos = pos2(rect.left(), img.bottom() + if compact { 7.0 } else { 10.0 });
@@ -1339,7 +1341,7 @@ pub fn card_sized(ui: &mut Ui, c: &Card, size: Vec2, wide: bool, liked: bool, pi
     if mark_w > 0.0 {
         download_mark(ui, rect.left(), sub_y + 8.0, 1.0);
     }
-    linked_text(ui, pos2(rect.left() + mark_w, sub_y), &c.subtitle, &c.links, theme::regular(13.0), theme::with_alpha(theme::text_dim(), cl.subtitle_alpha), width - 36.0 - mark_w, acts);
+    linked_text(ui, pos2(rect.left() + mark_w, sub_y), &c.subtitle, &c.links, theme::regular(if phone { 12.0 } else { 13.0 }), theme::with_alpha(theme::text_dim(), cl.subtitle_alpha), width - 36.0 - mark_w, acts);
     // On the subtitle line, whose width leaves room for it, so a two-line title never sits under it.
     let more_rect = Rect::from_center_size(pos2(rect.right() - 16.0, sub_y + 8.0), Vec2::splat(30.0));
     let more = more_button(ui, more_rect, resp.id.with("more"), crate::tr!("ui-options"));
@@ -3136,7 +3138,7 @@ fn scroll_strip<R>(
         (target, coast) = (None, None);
         stop_glide(ui.ctx());
     }
-    let viewport = page_width_for(stops, page_widths, target.unwrap_or(current), full);
+    let viewport = if cfg!(target_os = "android") { full } else { page_width_for(stops, page_widths, target.unwrap_or(current), full) };
     let drag_max = (content_width - viewport).max(0.0);
     match drag {
         ShelfDrag::Move(dx) => {
@@ -3186,6 +3188,12 @@ fn scroll_strip<R>(
     let at = target.unwrap_or(out.state.clamped_offset().x);
     let goes = |nudge| shelf_offset_target(stops, at, nudge);
     let arrows = (goes(-1) < at - 0.5, goes(1) > at + 0.5);
+    // A swipe can request another page just like the right-arrow button.
+    if cfg!(target_os = "android") && has_more && current < drag_max - 1.0
+        && out.state.clamped_offset().x >= drag_max - 1.0
+    {
+        reached_end = true;
+    }
     (out.inner, arrows, reached_end)
 }
 
@@ -3230,7 +3238,11 @@ pub(super) fn shelf_drag(ui: &Ui, resp: &Response, state_id: egui::Id) -> ShelfD
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
                 out = ShelfDrag::Move(step.x);
             }
-            Some(_) => ui.scroll_with_delta_animation(vec2(0.0, step.y), ScrollAnimation::none()),
+            Some(_) => {
+                ui.scroll_with_delta_animation(vec2(0.0, step.y), ScrollAnimation::none());
+                #[cfg(target_os = "android")]
+                super::android_layout::handoff(ui);
+            }
             None => {}
         }
     }

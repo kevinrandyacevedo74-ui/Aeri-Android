@@ -29,6 +29,13 @@ flowchart TD
 
 [android_bar.rs](../src/ui/android_bar.rs) utiliza los mismos destinos, acciones de reproducción y carátulas que [shell.rs](../src/ui/shell.rs). La estructura `Dock` de [android_layout.rs](../src/ui/android_layout.rs) determina el espacio reservado por el panel inferior y las zonas táctiles. La barra compacta comparte el control de reproducción, la posición y el gesto vertical con la vista completa. Al expandirla, se recuperan las herramientas del reproductor original. La distribución se recalcula con las dimensiones útiles de la ventana en cada orientación.
 
+## Integraciones de la versión 6
+
+- [Launcher](../android/java/app/aerimusic/android/Launcher.java) cambia los alias que apuntan a la misma actividad. Desde Android 13 aplica los cambios juntos. En versiones anteriores habilita primero el nuevo.
+- [AeriActivity](../android/java/app/aerimusic/android/AeriActivity.java) gestiona el permiso de micrófono y entrega a Rust bloques de hasta 800 muestras mono PCM de 16 bits a 16 kHz. La captura se invalida al pausar la actividad. El [reconocedor](../src/recognize/mod.rs) genera la huella y consulta los servicios de identificación y búsqueda.
+- [ytm_pages](../src/ytm_pages.rs) interpreta las respuestas de secciones y los comandos de continuación. El cliente descarta las respuestas de paginación que ya no corresponden al token solicitado.
+- En imagen en imagen, la pausa de Android permite dibujar si la actividad aún está iniciada y la superficie sigue disponible. [mini](../src/ui/mini.rs) encaja la imagen completa en la ventana y vuelve a calcular su proporción al cambiar el vídeo.
+
 ## Cuando la actividad está en segundo plano
 
 La entrega 4 incorpora una llamada en el [bucle de Android de winit](../vendor/winit/src/platform_impl/android/mod.rs). [NativePlayer](../src/ui/android_player.rs) atiende los canales de audio, red y sesión en el hilo propietario de la aplicación aunque la ventana esté suspendida. Los eventos despiertan el bucle nativo. Los temporizadores de reproducción determinan cuánto puede esperar si no hay eventos.

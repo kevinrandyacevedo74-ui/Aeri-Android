@@ -21,6 +21,7 @@ cd "$work"
 mkdir -p res/drawable classes lib/arm64-v8a
 cp "$root/assets/icon/icon.png" res/drawable/
 cp -r "$root/android/res/." res/
+python3 "$root/android/launcher_icons.py" res/drawable
 aapt2 compile --dir res -o resources.zip
 aapt2 link -I "$platform" --manifest "$root/android/AndroidManifest.xml" --java generated -o base.apk resources.zip
 sources=("$root"/android/java/app/aerimusic/android/*.java generated/app/aerimusic/android/R.java)

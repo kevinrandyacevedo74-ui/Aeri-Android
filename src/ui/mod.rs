@@ -1360,6 +1360,8 @@ impl App {
         let sing_on = get("sing_on").is_some_and(|v| v == "1");
         let sing_model = get("sing_model");
         let app_icon = crate::appicon::load(backend.data_dir());
+        #[cfg(target_os = "android")]
+        crate::android::send("launcher", app_icon);
         let offline_playlist_scope = backend.playlist_cache_scope();
         let offline_playlists = offline_playlists::Snapshots::load(backend.data_dir(), offline_playlist_scope.as_ref());
         let wgpu_renderer = crate::renderer::load(backend.data_dir()) == crate::renderer::Renderer::Wgpu;
@@ -2742,7 +2744,14 @@ impl eframe::App for App {
         if let Some(on) = self.mini.take_request() {
             self.set_mini(ctx, on, now);
         }
+        #[cfg(not(target_os = "android"))]
         self.mini.tick(ctx, now, self.fullscreen);
+        #[cfg(target_os = "android")]
+        self.mini.tick_android(self.shown_video().is_some());
+        #[cfg(target_os = "android")]
+        if crate::android::PIP_FAILED.swap(false, Ordering::Acquire) {
+            self.toast(crate::tr!("android-pip-unavailable"));
+        }
         self.mini.snap_after_swipe(ctx, frame, now);
         #[cfg(target_os = "macos")]
         self.mini.sync_spaces(frame);
@@ -2766,6 +2775,8 @@ impl eframe::App for App {
         self.occlusion.poll(ctx, frame, shown);
         self.occluded = shown && ctx.input(|i| i.viewport().occluded == Some(true));
         self.window_hidden = self.in_tray || minimized || self.occluded;
+        #[cfg(target_os = "android")]
+        if crate::android::PIP.load(Ordering::Acquire) { self.window_hidden = false; }
         self.save_hidden(ctx, frame);
         self.trim_hidden(ctx);
         comments::sweep_gifs();
@@ -2892,6 +2903,11 @@ impl eframe::App for App {
                 self.trim = Trim::Page;
                 ctx.request_repaint_after(Duration::from_millis(100));
             }
+            return;
+        }
+        #[cfg(target_os = "android")]
+        if crate::android::PIP.load(Ordering::Acquire) {
+            mini::android_pip(self, ui);
             return;
         }
         self.sync_spectrum();

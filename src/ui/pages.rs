@@ -52,7 +52,10 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     }
     // Each page (each album, each search) keeps its own scroll position.
     // A search's Show all too, so closing it goes back to where the results were.
-    let mut area = egui::ScrollArea::vertical().id_salt(("page", &page, app.search_all_shown())).auto_shrink(false);
+    let salt = ("page", &page, app.search_all_shown());
+    #[cfg(target_os = "android")]
+    super::android_layout::page_scroll(ui, ui.make_persistent_id(egui::IdSalt::new(salt)));
+    let mut area = egui::ScrollArea::vertical().id_salt(salt).auto_shrink(false);
     // At the window's right edge: clear of where it resizes the window.
     ui.spacing_mut().scroll.bar_outer_margin += super::titlebar::edge_inset();
     // Dev hook: YTM_SCROLL=<px> pins the page scroll, for screenshots of lower sections.
@@ -85,14 +88,15 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     app.page_scrolled = out.state.clamped_offset().y;
     selection_bar(app, ui.ctx(), &page, out.inner_rect);
     // Infinite scroll on home: fetch the next shelves when nearing the bottom.
-    if page == Page::Home {
+    if page == Page::Home && !app.home_loading {
         let remaining = out.content_size.y - (out.state.clamped_offset().y + out.inner_rect.height());
         if let Some(h) = &mut app.home {
             // A failed fetch reports nothing (it's a quiet request): allow a retry later.
             if h.loading_more.is_some_and(|t| now - t > 20.0) {
                 h.loading_more = None;
             }
-            if remaining < 700.0 && h.loading_more.is_none()
+            let ahead = if cfg!(target_os = "android") { (out.inner_rect.height() * 1.5).clamp(700.0, 1600.0) } else { 700.0 };
+            if remaining < ahead && h.loading_more.is_none()
                 && let Some(token) = h.continuation.clone()
             {
                 h.loading_more = Some(now);
@@ -1212,7 +1216,7 @@ fn search(app: &mut App, ui: &mut Ui, q: &str, now: f64) {
     };
     let mut songs = |ui: &mut Ui, acts: &mut Vec<Action>| {
         ui.vertical(|ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 // The pill's height from the start, so the heading is centred beside it.
                 if !pick && !tracks.is_empty() {
                     ui.set_min_height(38.0);
@@ -1286,11 +1290,12 @@ fn search(app: &mut App, ui: &mut Ui, q: &str, now: f64) {
         }
         row_drag::carry(ui, drag, ids("videos"));
     }
-    if tracks.len() > 4 {
+    // Appending tracks above playlists or episodes would move them down
+    // every time the finger reached the bottom of the Android results.
+    let more_songs = |ui: &mut Ui, acts: &mut Vec<Action>, drag: &mut Option<row_drag::RowDrag>| {
+        if tracks.len() <= 4 { return false; }
         ui.add_space(26.0);
-        if search_heading(ui, crate::tr!("nav-more-songs"), r.tracks_more.is_some()) {
-            show_all = Some(SearchSection::Songs);
-        }
+        let all = search_heading(ui, crate::tr!("nav-more-songs"), r.tracks_more.is_some());
         ui.add_space(10.0);
         let plays_col = tracks.iter().skip(4).any(|t| t.plays.is_some());
         let dur_w = widgets::list_dur_w(tracks.iter().copied().skip(4));
@@ -1306,6 +1311,10 @@ fn search(app: &mut App, ui: &mut Ui, q: &str, now: f64) {
             });
         }
         row_drag::carry(ui, drag, ids("more"));
+        all
+    };
+    if !cfg!(target_os = "android") && more_songs(ui, acts, drag) {
+        show_all = Some(SearchSection::Songs);
     }
     if found_cards(ui, &shelf("pl"), crate::tr!("nav-playlists"), &r.playlists, &r.all_playlists, acts) {
         show_all = Some(SearchSection::Playlists);
@@ -1333,8 +1342,15 @@ fn search(app: &mut App, ui: &mut Ui, q: &str, now: f64) {
         }
         row_drag::carry(ui, drag, ids("episodes"));
     }
+    if cfg!(target_os = "android") && more_songs(ui, acts, drag) {
+        show_all = Some(SearchSection::Songs);
+    }
     if show_all.is_some() {
         app.show_search_all(show_all);
+    } else if cfg!(target_os = "android") && r.tracks_more.is_some()
+        && ui.cursor().top() <= ui.clip_rect().bottom() + ui.clip_rect().height()
+    {
+        search_more(app, q, scope, SearchSection::Songs);
     }
 }
 
@@ -2531,7 +2547,10 @@ impl SettingsTab {
             (tr!("settings-group-listening"), &[Playback, Sound, Equalizer, Lyrics, Videos, Content]),
             (tr!("settings-group-look"), &[Themes, Appearance, Mini, AppIcon]),
             (tr!("settings-group-accounts"), &[Account, Connections, Discord]),
+            #[cfg(not(target_os = "android"))]
             (tr!("settings-group-app"), &[General, Downloads, Shortcuts, Advanced, About]),
+            #[cfg(target_os = "android")]
+            (tr!("settings-group-app"), &[General, Downloads, Advanced, About]),
         ]
     }
 
@@ -2844,7 +2863,10 @@ fn restart_reasons(app: &App) -> Vec<&'static str> {
 /// The settings on show, in a column down the middle of `rect`; in a search, every one
 /// that matches.
 fn settings_body(app: &mut App, ui: &mut Ui, rect: Rect) {
-    let mut area = egui::ScrollArea::vertical().id_salt(("settings", if filtering() { None } else { Some(app.settings_tab.label()) })).auto_shrink(false);
+    let salt = ("settings", if filtering() { None } else { Some(app.settings_tab.label()) });
+    #[cfg(target_os = "android")]
+    super::android_layout::page_scroll(ui, ui.make_persistent_id(egui::IdSalt::new(salt)));
+    let mut area = egui::ScrollArea::vertical().id_salt(salt).auto_shrink(false);
     // Dev hook: YTM_SCROLL=<px> pins the page scroll, for screenshots of lower sections.
     if let Some(y) = super::dev_var("YTM_SCROLL").and_then(|v| v.parse::<f32>().ok()) {
         area = area.vertical_scroll_offset(y);
@@ -2859,6 +2881,7 @@ fn settings_body(app: &mut App, ui: &mut Ui, rect: Rect) {
             ui.set_width(col);
             if filtering() {
                 for tab in SettingsTab::ALL {
+                    if cfg!(target_os = "android") && tab == SettingsTab::Shortcuts { continue; }
                     FILTER.with_borrow_mut(|f| f.tab = tab.label());
                     settings_tab(app, ui, tab);
                 }
@@ -4841,7 +4864,9 @@ fn settings_backdrop(app: &mut App, ui: &mut Ui) {
 /// Settings › App icon.
 fn settings_app_icon(app: &mut App, ui: &mut Ui) {
     // Linux desktops take the icon from the app's menu entry.
-    let (what, more) = if cfg!(target_os = "linux") {
+    let (what, more) = if cfg!(target_os = "android") {
+        (tr!("settings-android-icon"), "")
+    } else if cfg!(target_os = "linux") {
         (tr!("settings-app-icon-note-linux"), "")
     } else {
         (tr!("settings-app-icon-note"), " A pinned taskbar icon can take a moment to catch up.")

@@ -1005,7 +1005,7 @@ impl App {
             self.settle();
         }
         // With a video on show, the mini player is that video (picture in picture).
-        let video = on && self.np_open && self.shown_video().is_some();
+        let video = on && (self.np_open || cfg!(target_os = "android")) && self.shown_video().is_some();
         self.mini.toggle(ctx, now, video);
     }
 

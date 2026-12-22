@@ -1053,7 +1053,8 @@ impl Mini {
     pub fn toggle(&mut self, _: &egui::Context, _: f64, video: bool) {
         if !self.on {
             VIDEO.store(video, std::sync::atomic::Ordering::Relaxed);
-            crate::android::send("pip", "");
+            self.video_shape = None;
+            crate::android::send("pip", if video { "1778" } else { "1000" });
         }
     }
 
@@ -1205,10 +1206,12 @@ impl Mini {
     /// Once a frame: drive a switch, note the strip's place, keep the size limits right.
     /// `fullscreen`: the app's own full screen, which winit doesn't know of.
     #[cfg(target_os = "android")]
-    pub fn tick(&mut self, _: &egui::Context, _: f64, _: bool) {
-        let was = self.on;
-        self.on = crate::android::PIP.load(std::sync::atomic::Ordering::Relaxed);
-        if was && !self.on { VIDEO.store(false, std::sync::atomic::Ordering::Relaxed); }
+    pub fn tick_android(&mut self, video: bool) {
+        self.on = crate::android::PIP.load(std::sync::atomic::Ordering::Acquire);
+        if !self.on { self.video_shape = None; }
+        // Before the hidden-window sweep, including the first frame after
+        // Android accepts the request and every change of track inside PiP.
+        VIDEO.store(self.on && video, std::sync::atomic::Ordering::Relaxed);
     }
 
     #[cfg(not(target_os = "android"))]
@@ -3563,5 +3566,39 @@ mod tests {
         save_pill(&dir, false).unwrap();
         assert!(!pill_saved(&dir));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+// PiP is a system-owned surface. Android overlays the active media session
+// controls and handles moving, closing and returning to the activity.
+#[cfg(target_os = "android")]
+pub(super) fn android_pip(app: &mut App, ui: &mut Ui) {
+    let screen = ui.ctx().viewport_rect();
+    let video = app.shown_video().cloned();
+    let frame = video.as_ref().and_then(|t| super::nowplaying::video_frame(app, ui.ctx(), t));
+    let aspect = frame.as_ref().map(|t| t.size_vec2().x / t.size_vec2().y)
+        .unwrap_or(if video.is_some() { app.mini.video_shape.unwrap_or(16.0 / 9.0) } else { 1.0 });
+    if app.mini.video_shape != Some(aspect) {
+        app.mini.video_shape = Some(aspect);
+        crate::android::send("pip-ratio", &format!("{:.0}", aspect * 1000.0));
+    }
+    let picture = super::android_layout::fit_picture(screen, aspect);
+    ui.painter().rect_filled(screen, 0.0, Color32::BLACK);
+    if let Some(tex) = frame {
+        egui::Image::from_texture((tex.id(), picture.size())).paint_at(ui, picture);
+    } else if let Some(v) = video {
+        super::nowplaying::video_placeholder(ui, picture, &v, 0.0);
+    } else if let Some(t) = app.current() {
+        cover(ui, "android-pip", picture, t, 0.0);
+        let total = song_length(app, Some(t));
+        if total > 0.0 {
+            let progress = (app.audio.status.position_smooth().as_secs_f32() / total).clamp(0.0, 1.0);
+            let line = picture.with_min_y(picture.bottom() - 2.5);
+            ui.painter().rect_filled(line, 0.0, theme::shade(0.55));
+            ui.painter().rect_filled(line.with_max_x(line.left() + line.width() * progress), 0.0, Color32::WHITE);
+        }
+        if app.playing() { ui.ctx().request_repaint_after(Duration::from_millis(500)); }
+    } else {
+        icon_at(ui, picture.center(), icon::MUSIC, 32.0, Color32::WHITE);
     }
 }

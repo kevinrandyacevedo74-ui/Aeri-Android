@@ -23,6 +23,81 @@ public final class AeriActivity extends NativeActivity {
     private final Documents documents = new Documents(this);
     private final Handler main = new Handler(Looper.getMainLooper());
     private Dialog browser;
+    private static final int MICROPHONE = 167;
+    private boolean askingMic, startWhenResumed;
+    private volatile boolean foreground;
+    private volatile int generation;
+
+    @Override protected void onResume() {
+        super.onResume();
+        foreground = true;
+        if (startWhenResumed) {
+            startWhenResumed = false;
+            command("microphone", 1);
+        }
+    }
+
+    @Override protected void onPause() {
+        foreground = false;
+        generation++;
+        super.onPause();
+    }
+
+    private boolean allowed() {
+        return checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void askMicrophone() {
+        if (askingMic || isDestroyed()) return;
+        if (!foreground) { command("microphone", 0); return; }
+        askingMic = true;
+        requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, MICROPHONE);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != MICROPHONE || !askingMic) return;
+        askingMic = false;
+        boolean ok = results.length > 0 && allowed();
+        if (ok && !foreground) startWhenResumed = true;
+        else command("microphone", ok ? 1 : 0);
+    }
+
+    // Constructed and read exclusively on the recognizer's worker thread.
+    public final class Microphone {
+        private final int epoch = generation;
+        private final android.media.AudioRecord input;
+
+        Microphone() {
+            if (!foreground || !allowed()) throw new SecurityException();
+            int channel = android.media.AudioFormat.CHANNEL_IN_MONO;
+            int format = android.media.AudioFormat.ENCODING_PCM_16BIT;
+            int min = android.media.AudioRecord.getMinBufferSize(16000, channel, format);
+            if (min <= 0) throw new IllegalStateException();
+            input = new android.media.AudioRecord(android.media.MediaRecorder.AudioSource.MIC,
+                16000, channel, format, Math.max(6400, min * 2));
+            try {
+                input.startRecording();
+                if (input.getRecordingState() != android.media.AudioRecord.RECORDSTATE_RECORDING)
+                    throw new IllegalStateException();
+            } catch (RuntimeException e) {
+                input.release();
+                throw e;
+            }
+        }
+
+        public int read(short[] pcm) {
+            if (!foreground || generation != epoch) return -1;
+            try { return input.read(pcm, 0, pcm.length, android.media.AudioRecord.READ_NON_BLOCKING); }
+            catch (RuntimeException e) { return -1; }
+        }
+
+        public void close() { input.release(); }
+    }
+
+    public Microphone openMicrophone() { return new Microphone(); }
+
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -80,6 +155,7 @@ public final class AeriActivity extends NativeActivity {
     }
 
     @Override protected void onDestroy() {
+        command("pip", 0);
         Playback.stop(this);
         if (browser != null) browser.dismiss();
         documents.cancel();
@@ -89,6 +165,11 @@ public final class AeriActivity extends NativeActivity {
     // JNI calls arrive on Rust threads. Browser and document requests wait on workers only.
     public String request(String op, String arg) throws Exception {
         switch (op) {
+            case "launcher": return Launcher.select(this, arg);
+            case "mic-access":
+                if (allowed()) return foreground ? "ok" : "inactive";
+                main.post(this::askMicrophone);
+                return "pending";
             case "seal": case "unseal": return Vault.protect(arg, op.equals("seal"));
             case "login": case "lyrics":
                 CompletableFuture<String> reply = new CompletableFuture<>();
@@ -99,6 +180,11 @@ public final class AeriActivity extends NativeActivity {
             case "publish": documents.publish(arg); return "";
             default: main.post(() -> dispatch(op, arg)); return "";
         }
+    }
+
+    private PictureInPictureParams pipParams(String ratio) {
+        int width = Math.min(2300, Math.max(435, Integer.parseInt(ratio)));
+        return new PictureInPictureParams.Builder().setAspectRatio(new Rational(width, 1000)).build();
     }
 
     private void dispatch(String op, String arg) {
@@ -117,9 +203,17 @@ public final class AeriActivity extends NativeActivity {
                         .setPrimaryClip(ClipData.newPlainText("Aeri", arg)); break;
                 case "background": moveTaskToBack(true); break;
                 case "pip":
-                    if (getPackageManager().hasSystemFeature("android.software.picture_in_picture"))
-                        enterPictureInPictureMode(new PictureInPictureParams.Builder()
-                            .setAspectRatio(new Rational(16, 9)).build());
+                    boolean entered = false;
+                    try {
+                        if (foreground && getPackageManager().hasSystemFeature("android.software.picture_in_picture")) {
+                            keyboard.show(false);
+                            entered = enterPictureInPictureMode(pipParams(arg));
+                        }
+                    } catch (RuntimeException unavailable) { /* Disabled by the device or user. */ }
+                    if (!entered) command("pip", -1);
+                    break;
+                case "pip-ratio":
+                    if (isInPictureInPictureMode()) setPictureInPictureParams(pipParams(arg));
                     break;
                 case "keyboard": keyboard.show(arg.equals("1")); break;
                 case "fullscreen": fullscreen(arg.equals("1")); break;

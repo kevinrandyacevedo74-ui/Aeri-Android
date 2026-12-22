@@ -1,4 +1,20 @@
-# Verificación de la entrega 4
+# Verificación de la entrega 6 · Prueba local
+
+La prueba se prepara para Android 9 o posterior en ARM64. La compilación utiliza la API objetivo 35. El verificador compara el paquete, el código de versión y el certificado con la entrega 5. El informe se entrega junto al APK y al ZIP.
+
+| Área | Qué se comprueba |
+| --- | --- |
+| Interfaz, eventos y servicios de música | 22 pruebas de geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda y generación de la huella acústica a partir de señales sintéticas. |
+| Cola y modelo | 72 pruebas del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
+| Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
+| Integración Java | Márgenes, carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
+| Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y segmentos de 16 KiB. |
+
+La prueba de teléfono usa un área de 720 × 1600 con márgenes y varias densidades. Mide las etiquetas españolas de reproducción con Inter y comprueba que el gesto vertical sobre los filtros conserva la inercia. La prueba de reconocimiento genera una huella local con bloques de audio a 16 kHz. La prueba de búsqueda usa muestras de respuestas JSON.
+
+Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#comprobaciones-específicas-de-la-actualización-6), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
+
+## Registro histórico de la entrega 4
 
 El APK de prueba se compiló para ARM64, Android 9 o posterior, con API objetivo 35. La verificación local comparó el identificador y el certificado con el APK de la entrega 3. Ambos coincidieron y el código de versión aumentó de 3 a 4.
 

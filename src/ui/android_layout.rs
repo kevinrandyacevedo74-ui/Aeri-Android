@@ -11,7 +11,7 @@ pub fn content(root: &mut Ui) -> Ui {
 }
 
 pub fn filters(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
-    egui::ScrollArea::horizontal()
+    let out = egui::ScrollArea::horizontal()
         .id_salt("mood-filters")
         .auto_shrink([false, true])
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
@@ -21,6 +21,7 @@ pub fn filters(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
                 add(ui);
             });
         });
+    nested_drag(ui, out.id);
 }
 
 pub fn typing_in_short_window(ctx: &egui::Context) -> bool {
@@ -103,4 +104,55 @@ pub fn mini_buttons(row: egui::Rect) -> (Option<egui::Rect>, egui::Rect, egui::R
         egui::Rect::from_x_y_ranges(right - 48.0..=right, row.y_range())
     };
     ((row.width() >= 320.0).then(|| button(2.0)), button(1.0), button(0.0))
+}
+
+pub fn fit_picture(screen: egui::Rect, aspect: f32) -> egui::Rect {
+    let h = screen.height().min(screen.width() / aspect);
+    egui::Rect::from_center_size(screen.center(), egui::vec2(h * aspect, h))
+}
+
+/// Short labels lend space to longer translations. Keep the full row inside
+/// the phone, including when the optional Comments panel is visible.
+pub fn panel_tabs(header: egui::Rect, widths: &[f32]) -> Vec<egui::Rect> {
+    let n = widths.len() as f32;
+    let gap = 4.0;
+    let room = (header.width() - (n - 1.0) * gap).max(0.0);
+    let base = 50.0_f32.min(room / n);
+    let weight = |w: f32| (w + 14.0 - base).max(5.0);
+    let total: f32 = widths.iter().map(|w| weight(*w)).sum();
+    let mut x = header.left();
+    widths.iter().map(|w| {
+        let width = base + (room - base * n) * weight(*w) / total;
+        let r = egui::Rect::from_min_size(egui::pos2(x, header.bottom()), egui::vec2(width, 44.0));
+        x = r.right() + gap;
+        r
+    }).collect()
+}
+
+/// Give a vertical swipe that started on a shelf to the surrounding page.
+/// egui then handles momentum, interruption and the edges just as on playlists.
+pub fn page_scroll(ui: &Ui, id: egui::Id) {
+    let key = ui.layer_id().id.with("page-drag-target");
+    let pass = ui.ctx().cumulative_pass_nr();
+    ui.data_mut(|d| d.insert_temp(key, (pass, id.with("area"))));
+}
+
+pub fn handoff(ui: &Ui) {
+    let key = ui.layer_id().id.with("page-drag-target");
+    if let Some((pass, target)) = ui.data(|d| d.get_temp::<(u64, egui::Id)>(key))
+        && pass == ui.ctx().cumulative_pass_nr()
+        && ui.ctx().read_response(target).is_some_and(|r| r.enabled())
+    {
+        ui.ctx().set_dragged_id(target);
+    }
+}
+
+pub fn nested_drag(ui: &Ui, id: egui::Id) {
+    let drag = id.with("area");
+    if ui.ctx().is_being_dragged(drag) && ui.input(|i| i.any_touches())
+        && let Some(delta) = ui.ctx().read_response(drag).and_then(|r| r.total_drag_delta())
+        && delta.y.abs() > 6.0 && delta.y.abs() > delta.x.abs()
+    {
+        handoff(ui);
+    }
 }

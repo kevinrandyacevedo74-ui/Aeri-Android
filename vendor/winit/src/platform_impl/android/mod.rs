@@ -139,6 +139,8 @@ pub struct EventLoop<T: 'static> {
     user_events_receiver: PeekableReceiver<T>, // must wake looper whenever something gets sent
     loop_running: bool,                        // Dispatched `NewEvents<Init>`
     running: bool,
+    started: bool,
+    has_surface: bool,
     pending_redraw: bool,
     cause: StartCause,
     ignore_volume_keys: bool,
@@ -158,6 +160,11 @@ impl Default for PlatformSpecificEventLoopAttributes {
 }
 
 impl<T: 'static> EventLoop<T> {
+    fn can_draw(&self) -> bool {
+        use crate::platform::android::task;
+        task::can_draw(self.running, self.started, self.has_surface, task::PICTURE_IN_PICTURE.load(Ordering::Acquire))
+    }
+
     pub(crate) fn new(
         attributes: &PlatformSpecificEventLoopAttributes,
     ) -> Result<Self, EventLoopError> {
@@ -188,6 +195,8 @@ impl<T: 'static> EventLoop<T> {
             user_events_receiver: PeekableReceiver::from_recv(user_events_receiver),
             loop_running: false,
             running: false,
+            started: false,
+            has_surface: false,
             pending_redraw: false,
             cause: StartCause::Init,
             ignore_volume_keys: attributes.ignore_volume_keys,
@@ -212,9 +221,12 @@ impl<T: 'static> EventLoop<T> {
 
             match event {
                 MainEvent::InitWindow { .. } => {
+                    self.has_surface = true;
+                    pending_redraw = true;
                     callback(event::Event::Resumed, self.window_target());
                 },
                 MainEvent::TerminateWindow { .. } => {
+                    self.has_surface = false;
                     callback(event::Event::Suspended, self.window_target());
                 },
                 MainEvent::WindowResized { .. } => resized = true,
@@ -266,12 +278,14 @@ impl<T: 'static> EventLoop<T> {
                     callback(event::Event::MemoryWarning, self.window_target());
                 },
                 MainEvent::Start => {
+                    self.started = true;
                     // XXX: how to forward this state to applications?
                     warn!("TODO: forward onStart notification to application");
                 },
                 MainEvent::Resume { .. } => {
                     debug!("App Resumed - is running");
                     self.running = true;
+                    pending_redraw = true;
                 },
                 MainEvent::SaveState { .. } => {
                     // XXX: how to forward this state to applications?
@@ -283,6 +297,7 @@ impl<T: 'static> EventLoop<T> {
                     self.running = false;
                 },
                 MainEvent::Stop => {
+                    self.started = false;
                     // XXX: how to forward this state to applications?
                     warn!("TODO: forward onStop notification to application");
                 },
@@ -329,7 +344,7 @@ impl<T: 'static> EventLoop<T> {
             }
         }
 
-        if self.running {
+        if self.can_draw() {
             if resized {
                 let size = if let Some(native_window) = self.android_app.native_window().as_ref() {
                     let width = native_window.width() as _;
@@ -546,15 +561,16 @@ impl<T: 'static> EventLoop<T> {
     {
         // ytm-rs: outside event callbacks, including after ALooper_wake when
         // paused. A suspended surface must not drive redraws or a busy poll.
-        let task = crate::platform::android::task::before_poll(!self.running);
+        let draw = self.can_draw();
+        let task = crate::platform::android::task::before_poll(!draw);
         let start = Instant::now();
 
         self.pending_redraw |= self.redraw_flag.get_and_reset();
 
         timeout =
-            if let (false, Some(wait)) = (self.running, task) {
+            if let (false, Some(wait)) = (draw, task) {
                 min_timeout(wait, timeout)
-            } else if self.running && (self.pending_redraw || self.user_events_receiver.has_incoming()) {
+            } else if draw && (self.pending_redraw || self.user_events_receiver.has_incoming()) {
                 // If we already have work to do then we don't want to block on the next poll
                 Some(Duration::ZERO)
             } else {
@@ -584,7 +600,7 @@ impl<T: 'static> EventLoop<T> {
                     // a wake up here so we can ignore the wake up if there are no events/requests.
                     // We also ignore wake ups while suspended.
                     self.pending_redraw |= self.redraw_flag.get_and_reset();
-                    if !self.running
+                    if !self.can_draw()
                         || (!self.pending_redraw && !self.user_events_receiver.has_incoming())
                     {
                         return;

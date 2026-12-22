@@ -1,8 +1,18 @@
-# Aeri para Android · Actualización 5
+# Aeri para Android · Actualización 6 · Prueba local
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Cambios en 0.5.0-android.5
+## Cambios en 0.5.0-android.6
+
+Se instala con **Actualizar** sobre la versión 5. El botón público sigue enlazado a la última entrega publicada.
+
+- La interfaz de reproducción usa una fila para las pestañas en teléfonos con lado útil menor de 600 puntos. Las etiquetas admiten dos líneas. La información de calidad se consulta en **⋯**.
+- El desplazamiento vertical puede empezar en filtros o carruseles. Las secciones finitas terminan cuando se agotan los datos. La búsqueda agrupa pistas por identificador y carga más canciones al final para mantener estables las secciones de listas y pódcasts.
+- El reconocimiento requiere permiso para escuchar el entorno durante un máximo de 12 segundos. Al cancelar o abandonar la actividad se interrumpe la captura. La huella se envía al servicio no oficial de Shazam. No se graba el audio interno de otras aplicaciones.
+- Atajos de teclado se oculta en Ajustes. El selector de iconos activa un alias del lanzador. Según el fabricante, la pantalla de inicio puede tardar en refrescarse o conservar un acceso antiguo.
+- Imagen en imagen requiere compatibilidad y permiso del sistema. Al tocar la ventana se utilizan los controles que Android muestra para la sesión activa.
+
+## Cambios anteriores en 0.5.0-android.5
 
 Abre el APK y pulsa **Actualizar** sobre la versión 4. Ambas usan el mismo paquete y certificado de prueba. Conserva la instalación anterior para mantener los datos y descargas.
 
@@ -91,13 +101,22 @@ export LIBCLANG_PATH=/usr/lib/llvm-19/lib
 python3 android/verify.py
 ```
 
-Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y el icono original. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
+Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y las variantes originales del icono extraídas por `launcher_icons.py` con Python 3.9 o superior. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
 
 El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 528 anchos enteros, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, nueve escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
 La verificación de la entrega 4 también ejecuta las pruebas originales del modelo, la cola y el orden aleatorio con tipos auxiliares mínimos para la interfaz y Jam. Simula eventos sucesivos de reproducción en el bucle nativo sin fotogramas y comprueba el estado del servicio al cambiar de pista durante el arranque, adelantar en pausa y reanudar. En una página de prueba de 80 secciones, tras la medición inicial, se recalcularon 4 a mitad del recorrido manteniendo una altura de 21 236 puntos. Este resultado mide llamadas de distribución en una prueba de egui. Los tiempos de fotograma y el consumo de batería requieren un dispositivo real.
+
+## Comprobaciones específicas de la actualización 6
+
+1. En un teléfono de 720 × 1600, alterna Letras, A continuación, Relacionados y Comentarios. Cambia de canción a vídeo y gira el teléfono. Comprueba que se pueden tocar la última pestaña y las filas de la cola. Repite en tablet.
+2. Desliza hacia arriba sobre filtros y portadas en Inicio, Explorar, Biblioteca y Relacionados. Comprueba el impulso al soltar, el desplazamiento lateral y el fin de las páginas.
+3. Busca una canción por nombre y artista, cambia de consulta rápidamente y revisa la carga de resultados al final. Comprueba también la biblioteca y las subidas.
+4. Deniega y concede el permiso de micrófono. Reproduce música en un altavoz externo. Cancela un intento y cambia de aplicación en otro. Comprueba que el indicador de micrófono se apaga y que la reproducción anterior se recupera cuando corresponde.
+5. Cambia el icono, abre Aeri desde el nuevo acceso y restaura el original. Comprueba que Atajos de teclado ya no aparece en Ajustes ni al filtrar.
+6. Abre imagen en imagen con audio, vídeo horizontal y vídeo vertical. Pausa, avanza, vuelve a pantalla completa y bloquea el equipo. Comprueba los controles de notificación y el paso automático de pista.
 
 ## Comprobaciones específicas de la actualización 5
 

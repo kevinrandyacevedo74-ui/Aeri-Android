@@ -104,6 +104,15 @@ fn keyboard_releases_player_space_only_when_necessary() {
 
 #[test]
 fn swiping_the_filters_does_not_select_a_mood_or_move_the_page() {
+    swipe_filters(false);
+}
+
+#[test]
+fn vertical_swipe_over_a_shelf_keeps_scrolling_after_release() {
+    swipe_filters(true);
+}
+
+fn swipe_filters(vertical: bool) {
     use egui::{Event, TouchPhase, TouchDeviceId, TouchId, PointerButton, Modifiers, pos2};
     let ctx = Context::default();
     let mut t = 0.;
@@ -115,8 +124,10 @@ fn swiping_the_filters_does_not_select_a_mood_or_move_the_page() {
         let mut first = Rect::NOTHING;
         let mut output = ctx.run_ui(raw, |root| {
             let mut ui = android_layout::content(root);
-            egui::ScrollArea::vertical().show(&mut ui, |ui| {
-                ui.add_space(58.);
+            let salt = "vertical-page";
+            android_layout::page_scroll(&ui, ui.make_persistent_id(egui::IdSalt::new(salt)));
+            egui::ScrollArea::vertical().id_salt(salt).show(&mut ui, |ui| {
+                ui.add_space(180.);
                 android_layout::filters(ui, |ui| {
                     for i in 0..10 {
                         let (r, tap) = ui.allocate_exact_size(vec2(94.,38.), Sense::click());
@@ -140,10 +151,17 @@ fn swiping_the_filters_does_not_select_a_mood_or_move_the_page() {
     frame(vec![touch(TouchPhase::Start,from), Event::PointerMoved(from), press(from,true)]);
     let mut end = from;
     for _ in 0..12 {
-        end -= vec2(16.,0.);
+        end -= if vertical { vec2(0.,7.) } else { vec2(16.,0.) };
         frame(vec![touch(TouchPhase::Move,end),Event::PointerMoved(end)]);
     }
     let moved = frame(vec![press(end,false),touch(TouchPhase::End,end)]);
+    if vertical {
+        assert!((first.left()-moved.left()).abs()<1.);
+        assert!(first.top()-moved.top()>32., "before {first:?}, after {moved:?}");
+        frame(vec![]);
+        assert!(frame(vec![]).top() < moved.top()-2.);
+        return;
+    }
     assert!(first.left()-moved.left()>100., "before {first:?}, after {moved:?}");
     assert!((first.top()-moved.top()).abs()<1.);
 }
@@ -329,5 +347,142 @@ fn headings_follow_content_width_and_themes_can_choose_smaller_type() {
         assert!((18.0..=23.0).contains(&section));
         assert!(page > section);
         assert_eq!(responsive::section_title(w, 17.), 17.);
+    }
+}
+
+#[test]
+fn player_tabs_stay_below_selector_on_narrow_phones() {
+    for width in [232., 280., 300., 340., (720.-28.)/1.83-20., 420., 575., 790.] {
+        let header = Rect::from_min_size(egui::pos2(11., 50.), vec2(width, 48.));
+        for count in [3,4] {
+            let tabs = android_layout::panel_tabs(header, &[37.,98.,92.,88.][..count]);
+            assert_eq!(count, tabs.len());
+            assert!(tabs.iter().all(|r| r.top() >= header.bottom() && r.width() >= 44. && r.height() >= 44.));
+            assert!(tabs.windows(2).all(|w| w[0].right() < w[1].left()));
+            assert_eq!(tabs[0].left(),header.left());
+            assert!((tabs[count-1].right() - header.right()).abs() < 0.01);
+        }
+    }
+}
+
+#[test]
+fn pip_draws_while_visible_and_preserves_the_video_aspect() {
+    use android_task::{can_draw,PICTURE_IN_PICTURE};
+    assert!(!PICTURE_IN_PICTURE.load(std::sync::atomic::Ordering::Relaxed));
+    assert!(can_draw(true,true,true,false));
+    assert!(can_draw(false,true,true,true));
+    assert!(!can_draw(false,true,true,false));
+    assert!(!can_draw(false,false,true,true));
+    assert!(!can_draw(true,true,false,true));
+    for size in [vec2(180.,110.), vec2(180.,180.),vec2(90.,156.)] {
+        let rect = Rect::from_min_size(egui::pos2(20.,50.), size);
+        for ratio in [1.,9./16.,16./9.,2.6] {
+            let image = android_layout::fit_picture(rect,ratio);
+            assert!(rect.expand(0.01).contains_rect(image));
+            assert!(rect.center().distance(image.center()) < 0.01);
+            assert!((image.aspect_ratio()-ratio).abs()<0.001);
+        }
+    }
+}
+
+#[path = "../../../src/ytm_pages.rs"]
+mod ytm_pages;
+
+#[test]
+fn search_respects_selected_tab_and_does_not_play_the_menu_seed() {
+    use serde_json::json;
+    let row = json!({"overlay":{"musicItemThumbnailOverlayRenderer":{"content":{
+        "musicPlayButtonRenderer":{"playNavigationEndpoint":{"watchEndpoint":{"videoId":"song"}}}
+    }}},"menu":{"watchEndpoint":{"videoId":"seed"}}});
+    let shelf = json!({"contents":[{"musicResponsiveListItemRenderer":row}],
+        "continuations":[{"nextContinuationData":{"continuation":"more"}}]});
+    let section = json!({"contents":[{"itemSectionRenderer":{"contents":[{"musicShelfRenderer":shelf}]}}]});
+    let response = json!({"contents":{"tabbedSearchResultsRenderer":{"tabs":[{},{
+        "tabRenderer":{"selected":true,"content":{"sectionListRenderer":section}}
+    }]}}});
+    for data in [response,json!({"continuationContents":{"musicShelfContinuation":shelf}})] {
+        let (rows, token) = ytm_pages::search_page_rows(&data);
+        assert_eq!(token.as_deref(),Some("more"));
+        assert_eq!(rows.len(),1);
+        assert_eq!(ytm_pages::playback_id(&rows[0]["musicResponsiveListItemRenderer"]),Some("song"));
+    }
+    assert_eq!(ytm_pages::playback_id(&json!({"menu":row})),None);
+}
+
+#[test]
+fn continuation_formats_and_repeated_song_ids() {
+    use serde_json::json;
+    for key in ["onResponseReceivedActions","onResponseReceivedCommands","onResponseReceivedEndpoints"] {
+        let response = json!({(key):[{"appendContinuationItemsAction":{"continuationItems":[
+            {"musicResponsiveListItemRenderer":{}},
+            {"continuationItemRenderer":{"continuationEndpoint":{"commandExecutorCommand":{"commands":[
+                {"continuationCommand":{"token":""}},{"continuationCommand":{"token":"next"}}
+            ]}}}}
+        ]}}]});
+        let (rows, token) = ytm_pages::search_page_rows(&response);
+        assert_eq!(rows.len(),1);
+        assert_eq!(token.as_deref(),Some("next"));
+    }
+    let mut list = vec!["first","second"];
+    ytm_pages::merge(&mut list, ["second","third","first"], |id| *id);
+    assert_eq!(list,["first","second","third"]);
+}
+
+#[path = "../../../src/recognize/signature.rs"]
+mod signature;
+
+#[test]
+fn microphone_format_produces_a_signature_at_sixteen_khz() {
+    use base64::Engine;
+    let mut audio = vec![];
+    for frame in 0..80 {
+        let pcm = (0..800).map(|i| {
+            let t = (frame * 800 + i) as f32 / 16_000.;
+            let hz = if frame % 10 < 5 { 880. } else { 1320. };
+            (16000. * (hz * std::f32::consts::TAU * t).sin()) as i16
+        });
+        audio.extend(pcm.map(|s| f32::from(s) / 32768.0));
+    }
+    let fingerprint = signature::Signature::from_samples(&audio);
+    assert_eq!(fingerprint.duration_ms(), 4000);
+    assert!(fingerprint.peaks() > 0);
+    let uri = fingerprint.to_uri();
+    let payload = uri.strip_prefix("data:audio/vnd.shazam.sig;base64,").unwrap();
+    assert_eq!(base64::prelude::BASE64_STANDARD.decode(payload).unwrap(), fingerprint.to_binary());
+}
+
+#[test]
+fn spanish_player_labels_fit_the_phone_in_the_report() {
+    use egui::{Color32, FontData, FontDefinitions, FontFamily, FontId};
+    let ctx = Context::default();
+    let mut fonts = FontDefinitions::default();
+    let face = FontData::from_static(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"));
+    fonts.font_data.insert("Inter".into(), std::sync::Arc::new(face));
+    fonts.families.get_mut(&FontFamily::Proportional).unwrap().insert(0, "Inter".into());
+    ctx.set_fonts(fonts);
+    for scale in [1.83, 2.0, 2.25] {
+        let mut output = ctx.run_ui(input(720.,1600.,scale,[14.,78.,14.,48.]), |ui| {
+            let safe = ui.ctx().content_rect();
+            let width = safe.width() - 24.;
+            let header = Rect::from_min_size(safe.min + vec2(12.,8.),vec2(width,44.));
+            let labels = ["Letras","A continuación","Relacionado","Comentarios"];
+            let measure = |text: &str, px| ui.painter().layout_no_wrap(text.to_owned(), FontId::proportional(px), Color32::WHITE).size().x;
+            for n in [3,4] {
+                let px = if width < 320. || n == 4 { 11.5 } else { 12.5 };
+                let widths = labels.map(|label| measure(label,px));
+                let tabs = android_layout::panel_tabs(header,&widths[..n]);
+                for (tab,label) in tabs.iter().zip(labels) {
+                    let mut job = egui::text::LayoutJob::simple(label.to_owned(), FontId::proportional(px), Color32::WHITE, tab.width()-6.);
+                    job.wrap.max_rows = 2;
+                    job.wrap.break_anywhere = false;
+                    let galley = ui.fonts_mut(|f| f.layout_job(job));
+                    assert!(!galley.elided, "{label} at {scale}");
+                    assert!(galley.size().x <= tab.width() && galley.size().y <= tab.height());
+                }
+            }
+            assert!(measure("Te Entiendo (Remix)",19.) < width-16.);
+            assert!(measure("Maisak, Feid, Maluma",15.) < width-16.);
+        });
+        output.textures_delta.clear();
     }
 }

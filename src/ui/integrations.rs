@@ -363,6 +363,11 @@ impl App {
         if id == self.app_icon {
             return;
         }
+        #[cfg(target_os = "android")]
+        if crate::android::call("launcher", id).as_deref().ok() != Some(id) {
+            self.toast(crate::tr!("settings-android-icon-error"));
+            return;
+        }
         self.app_icon = id;
         let v = crate::appicon::get(id);
         crate::appicon::save(self.backend.data_dir(), id);

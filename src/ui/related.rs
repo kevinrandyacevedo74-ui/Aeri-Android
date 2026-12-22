@@ -88,6 +88,8 @@ pub fn panel(app: &mut App, ui: &mut Ui, now: f64) {
         Load::Ready => {
             let rows = Rows::new(app, now).without_replay();
             let mut picked = None;
+            #[cfg(target_os = "android")]
+            super::android_layout::page_scroll(ui, ui.make_persistent_id(egui::IdSalt::new(("np-related", &video))));
             egui::ScrollArea::vertical().id_salt(("np-related", &video)).auto_shrink(false).show(ui, |ui| {
                 for (i, s) in app.related.shelves.iter().enumerate() {
                     let title = browse_label(&s.title);
@@ -114,7 +116,7 @@ pub fn panel(app: &mut App, ui: &mut Ui, now: f64) {
                                 continue;
                             }
                             widgets::shelf_header(ui, title, s.strapline.as_deref(), None, None);
-                            egui::ScrollArea::horizontal().id_salt(("np-related-cards", &video, i, &s.title)).auto_shrink([false, true]).show(ui, |ui| {
+                            let _strip = egui::ScrollArea::horizontal().id_salt(("np-related-cards", &video, i, &s.title)).auto_shrink([false, true]).show(ui, |ui| {
                                 ui.horizontal(|ui| {
                                     ui.spacing_mut().item_spacing.x = 14.0;
                                     for c in cards {
@@ -124,6 +126,8 @@ pub fn panel(app: &mut App, ui: &mut Ui, now: f64) {
                                 });
                                 ui.add_space(4.0);
                             });
+                            #[cfg(target_os = "android")]
+                            super::android_layout::nested_drag(ui, _strip.id);
                             ui.add_space(16.0);
                         }
                     }

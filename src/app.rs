@@ -83,6 +83,7 @@ mod video;
 mod webmusic;
 mod ytdlp;
 mod ytm;
+mod ytm_pages;
 mod vault;
 mod ytmapi;
 
