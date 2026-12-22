@@ -1,0 +1,81 @@
+package app.aerimusic.android;
+
+import java.io.*;
+import java.net.URI;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+
+public class MobileTest {
+    private static int count;
+    private static void check(boolean ok) {
+        count++;
+        if (!ok) throw new AssertionError("case " + count);
+    }
+
+    private static void routes() {
+        for (int i = 0; i < 64; i++) {
+            boolean wifi = (i & 1) != 0, cell = (i & 2) != 0, metered = (i & 4) != 0;
+            boolean vpn = (i & 8) != 0, valid = (i & 16) != 0, saver = (i & 32) != 0;
+            int f = Route.flags(wifi, cell, metered, vpn, valid, saver);
+            check(Route.requiresConsent(f) == (cell || (!wifi && vpn && metered)));
+            check(Route.updateAllowed(f) == (wifi && !cell && valid));
+            check(((f & Route.SAVER) != 0) == saver);
+        }
+    }
+
+    private static void folders(File root) throws Exception {
+        check(Folder.resolve(root, "Música/2026").equals(new File(root, "Música/2026").getCanonicalFile()));
+        File escape = new File(root, "link");
+        Files.createSymbolicLink(escape.toPath(), root.getCanonicalFile().getParentFile().toPath());
+        for (String s : new String[]{"", "/other", ".", "..", "a/../song", "a//song", "a\\b", "link/other"}) {
+            try { Folder.resolve(root, s); check(false); }
+            catch (IOException expected) { check(true); }
+        }
+        Files.delete(escape.toPath());
+    }
+
+    private static void release() throws Exception {
+        String digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        Release r = new Release("v0.5.0-android.10", digest, 3);
+        byte[] sha = MessageDigest.getInstance("SHA-256").digest("abc".getBytes("UTF-8"));
+        check(r.matches(sha, 3));
+        check(!r.matches(sha, 2));
+        sha[1] ^= 1;
+        check(!r.matches(sha, 3));
+        for (String tag : new String[]{"android.10", "../", "v0.5.0-android.10/beta", "v0.5.0-android.0"}) {
+            try { new Release(tag, digest, 3); check(false); }
+            catch (IllegalArgumentException expected) { check(true); }
+        }
+        for (String bad : new String[]{"", "sha256:0123", digest.substring(1)}) {
+            try { new Release(r.tag, bad, 3); check(false); }
+            catch (IllegalArgumentException expected) { check(true); }
+        }
+        for (long size : new long[]{0, -1, Release.LIMIT + 1}) {
+            try { new Release(r.tag, digest, size); check(false); }
+            catch (IllegalArgumentException expected) { check(true); }
+        }
+        String n = "0.5.0-android.10";
+        check(r.compatible("a","a",9,10,n,28,28,true,true));
+        check(!r.compatible("a","a",10,10,n,28,28,true,true));
+        check(!r.compatible("a","a",11,10,n,28,28,true,true));
+        check(!r.compatible("a","a",9,11,n,28,28,true,true));
+        check(!r.compatible("a","b",9,10,n,28,28,true,true));
+        check(!r.compatible("a","a",9,10,n,28,29,true,true));
+        check(!r.compatible("a","a",9,10,n,28,28,false,true));
+        check(!r.compatible("a","a",9,10,n,28,28,true,false));
+        check(!r.compatible("a","a",9,10,"other",28,28,true,true));
+        check(Release.trusted(URI.create(r.url()).toURL()));
+        check(Release.trusted(URI.create("https://release-assets.githubusercontent.com/file").toURL()));
+        check(!Release.trusted(URI.create("http://github.com/file").toURL()));
+        check(!Release.trusted(URI.create("https://github.com.example.net/file").toURL()));
+        check(!Release.trusted(URI.create("https://name@github.com/file").toURL()));
+        check(!Release.trusted(URI.create("https://github.com:8000/file").toURL()));
+    }
+
+    public static void main(String[] args) throws Exception {
+        routes();
+        folders(new File(args[0]));
+        release();
+        System.out.println("Mobile network, folder and update checks passed: " + count);
+    }
+}

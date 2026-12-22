@@ -2646,6 +2646,39 @@ impl eframe::App for App {
             self.request_liked(false);
         }
         self.sync_look();
+        #[cfg(target_os = "android")]
+        {
+            use crate::android::network;
+            if crate::android::HIDE_SEARCH.swap(false, Ordering::AcqRel)
+                && self.search_focused && !ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
+                ctx.memory_mut(|m| m.surrender_focus(android_layout::search_id()));
+                self.search_focused = false;
+                self.search_refocus = false;
+                self.suggest_due = None;
+            }
+            if network::saving() {
+                if self.video_full { self.set_video_fullscreen(ctx, false); }
+                self.video = None;
+                self.video_frame = None;
+                if self.cover_clip.is_some() { self.drop_cover_clip(now); }
+            }
+            if network::RECONNECTED.swap(false, Ordering::AcqRel) && self.load_failed && !self.loading {
+                self.refresh();
+            }
+            if let Some(text) = network::VOICE.lock().unwrap().take() {
+                let query = text.trim();
+                if !query.is_empty() {
+                    ctx.memory_mut(|m| m.surrender_focus(android_layout::search_id()));
+                    self.search_focused = false;
+                    self.search_refocus = false;
+                    self.suggest_due = None;
+                    self.suggest_sel = None;
+                    self.suggestions = Default::default();
+                    self.search_text = query.to_owned();
+                    self.actions.push(Action::Go(Page::Search(query.to_owned())));
+                }
+            }
+        }
         self.pump(ctx, now);
         self.sync_sleep();
         self.sync_staged();
@@ -2777,6 +2810,12 @@ impl eframe::App for App {
         self.window_hidden = self.in_tray || minimized || self.occluded;
         #[cfg(target_os = "android")]
         if crate::android::PIP.load(Ordering::Acquire) { self.window_hidden = false; }
+        #[cfg(target_os = "android")]
+        if crate::android::SAVE_NOW.swap(false, Ordering::AcqRel)
+            && let Some(storage) = frame.storage_mut() {
+            eframe::App::save(self, storage);
+            storage.flush();
+        }
         self.save_hidden(ctx, frame);
         self.trim_hidden(ctx);
         comments::sweep_gifs();

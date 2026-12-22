@@ -547,26 +547,32 @@ impl Client {
         }
     }
 
-    /// Every source's lyrics for a song: the Better Lyrics stream, Unison and `youtube`
-    /// (YouTube Music's own, from `ytm::lyrics`) together, then LRCLib directly if the
-    /// stream brought nothing from it.
-    pub async fn fetch(&self, q: &Query<'_>, youtube: impl Future<Output = anyhow::Result<Option<String>>>) -> anyhow::Result<LyricsSet> {
+    pub async fn cached(&self, video_id: &str) -> Option<LyricsSet> {
         let netease_on = NETEASE_ENABLED.load(Ordering::Relaxed);
-        if let Some((_, _, l)) = self.recent.lock().unwrap().iter().find(|(id, on, _)| id == q.video_id && *on == netease_on) {
-            return Ok(l.clone());
+        if let Some((_, _, l)) = self.recent.lock().unwrap().iter().find(|(id, on, _)| id == video_id && *on == netease_on) {
+            return Some(l.clone());
         }
         let kept = tokio::task::spawn_blocking({
-            let (disk, id) = (self.disk.clone(), q.video_id.to_owned());
+            let (disk, id) = (self.disk.clone(), video_id.to_owned());
             move || disk.load(&id, netease_on, crate::unix_secs())
         })
         .await
         .ok()
         .flatten();
         if let Some(set) = kept {
-            log::info!("lyrics cache: hit for {} ({} sources)", q.video_id, set.sources.len());
-            self.remember(q.video_id, netease_on, &set);
-            return Ok(set);
+            log::info!("lyrics cache: hit for {} ({} sources)", video_id, set.sources.len());
+            self.remember(video_id, netease_on, &set);
+            return Some(set);
         }
+        None
+    }
+
+    /// Every source's lyrics for a song: the Better Lyrics stream, Unison and `youtube`
+    /// (YouTube Music's own, from `ytm::lyrics`) together, then LRCLib directly if the
+    /// stream brought nothing from it.
+    pub async fn fetch(&self, q: &Query<'_>, youtube: impl Future<Output = anyhow::Result<Option<String>>>) -> anyhow::Result<LyricsSet> {
+        let netease_on = NETEASE_ENABLED.load(Ordering::Relaxed);
+        if let Some(set) = self.cached(q.video_id).await { return Ok(set); }
         log::info!("lyrics cache: miss for {}", q.video_id);
         let netease = async {
             if netease_on { self.fetch_netease(q).await } else { Ok(vec![]) }

@@ -2,6 +2,16 @@
 
 Las cuatro primeras entregas se reconstruyeron a partir de sus paquetes de código fuente. Para consultar el código de una versión, abre su enlace. Los cambios de organización y documentación se aplicaron después de importar la entrega 4.
 
+## 0.5.0-android.9 · Prueba local
+
+- En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
+- En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
+- Con datos móviles se pide permiso para cada descarga o lote. Si cambia la conexión a datos durante una descarga sin autorización, vuelve a iniciarla para confirmarla. Por Wi-Fi se mantiene únicamente el aviso habitual de listas muy grandes.
+- En **Ajustes → Reproducción**, el ahorro de datos móviles mantiene audio, letras y portadas estáticas. Al volver al Wi-Fi, reaparecen los controles de vídeo según la configuración anterior.
+- Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
+- Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
+- **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Android programa una consulta cada siete días con Wi-Fi e Internet. Aeri avisa de las versiones posteriores y solicita confirmación antes de descargar e instalar.
+
 ## [0.5.0-android.8](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v0.5.0-android.8)
 
 - **Buscador.** El campo conserva el foco y la posición al abrir el teclado. Puedes enviar la consulta con **Buscar** en el teclado o tocando la lupa después de escribir.

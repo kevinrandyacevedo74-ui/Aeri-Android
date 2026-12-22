@@ -18,6 +18,9 @@ public final class AeriActivity extends NativeActivity {
     static native String label(String action);
     static native void edit(int action, String text);
     private Keyboard keyboard;
+    private Connections connections;
+    private static final int VOICE = 169, VOICE_PERMISSION = 170;
+    private boolean voicePending, voiceAfterResume;
     private Edges edges;
     static native void command(String event, long position);
     private final Documents documents = new Documents(this);
@@ -31,6 +34,11 @@ public final class AeriActivity extends NativeActivity {
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
+        connections.resume(true);
+        if (voiceAfterResume) {
+            voiceAfterResume = false;
+            voice();
+        }
         if (startWhenResumed) {
             startWhenResumed = false;
             command("microphone", 1);
@@ -39,6 +47,8 @@ public final class AeriActivity extends NativeActivity {
 
     @Override protected void onPause() {
         foreground = false;
+        connections.resume(false);
+        command("save-state", 0);
         generation++;
         super.onPause();
     }
@@ -46,6 +56,30 @@ public final class AeriActivity extends NativeActivity {
     private boolean allowed() {
         return checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void voice() {
+        if (!foreground || askingMic || voicePending || isDestroyed()) return;
+        keyboard.show("0");
+        if (!allowed()) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, VOICE_PERMISSION);
+            return;
+        }
+        Intent speech = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_prompt));
+        try {
+            voicePending = true;
+            startActivityForResult(speech, VOICE);
+        } catch (RuntimeException unavailable) {
+            voicePending = false;
+            notice(R.string.voice_unavailable);
+        }
+    }
+
+    private void notice(int text) {
+        android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void askMicrophone() {
@@ -57,6 +91,12 @@ public final class AeriActivity extends NativeActivity {
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
+        if (code == VOICE_PERMISSION) {
+            if (!allowed()) notice(R.string.mic_denied);
+            else if (foreground) voice();
+            else voiceAfterResume = true;
+            return;
+        }
         if (code != MICROPHONE || !askingMic) return;
         askingMic = false;
         boolean ok = results.length > 0 && allowed();
@@ -101,6 +141,9 @@ public final class AeriActivity extends NativeActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        connections = new Connections(this);
+        try { UpdateJob.schedule(this); }
+        catch (RuntimeException e) { android.util.Log.w("Aeri", "JobScheduler unavailable"); }
         edges = new Edges(this);
         // Android owns PiP bounds. Redraw the actual resized surface, even
         // when paused, without feeding its size back as a new aspect ratio.
@@ -117,7 +160,11 @@ public final class AeriActivity extends NativeActivity {
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
         // Navigation mode may have changed while the system settings were open.
-        if (focused && edges != null) edges.refresh();
+        if (focused && edges != null) {
+            edges.refresh();
+            if (foreground && !isInPictureInPictureMode() && !askingMic && !voicePending)
+                UpdateJob.reminder(this);
+        }
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -134,6 +181,17 @@ public final class AeriActivity extends NativeActivity {
 
     @Override protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
+        if (request == VOICE) {
+            voicePending = false;
+            if (result == RESULT_OK) {
+                java.util.List<String> words = intent == null ? null :
+                    intent.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if (words != null && !words.isEmpty() && words.get(0) != null && !words.get(0).trim().isEmpty())
+                    edit(6, words.get(0).trim());
+                else notice(R.string.voice_empty);
+            }
+            return;
+        }
         documents.finish(request, result, intent);
     }
 
@@ -165,12 +223,14 @@ public final class AeriActivity extends NativeActivity {
         Playback.stop(this);
         if (browser != null) browser.dismiss();
         documents.cancel();
+        connections.close();
         super.onDestroy();
     }
 
     // JNI calls arrive on Rust threads. Browser and document requests wait on workers only.
     public String request(String op, String arg) throws Exception {
         switch (op) {
+            case "download-permit": return connections == null ? "" : connections.permit(arg);
             case "launcher": return Launcher.select(this, arg);
             case "mic-access":
                 if (allowed()) return foreground ? "ok" : "inactive";
@@ -204,6 +264,7 @@ public final class AeriActivity extends NativeActivity {
                         .setPositiveButton(android.R.string.ok, null).show(); break;
                 case "forget": CookieManager.getInstance().removeAllCookies(null); break;
                 case "url":
+                    if (arg.startsWith("/")) { documents.browse(arg); break; }
                     Uri link = Uri.parse(arg);
                     if ("https".equals(link.getScheme()) || "http".equals(link.getScheme()))
                         startActivity(new Intent(Intent.ACTION_VIEW, link));
@@ -224,6 +285,9 @@ public final class AeriActivity extends NativeActivity {
                 case "pip-ratio":
                     if (isInPictureInPictureMode()) setPictureInPictureParams(pipParams(arg));
                     break;
+                case "data-saver": connections.saver("1".equals(arg)); break;
+                case "voice": voice(); break;
+                case "updates": startActivity(new Intent(this, UpdateActivity.class)); break;
                 case "keyboard": keyboard.show(arg); break;
                 case "fullscreen": fullscreen(arg.equals("1")); break;
                 case "awake":

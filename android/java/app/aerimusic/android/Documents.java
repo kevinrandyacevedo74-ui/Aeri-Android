@@ -24,17 +24,9 @@ final class Documents {
         String name = args.getString(1);
         boolean save = op.equals("save");
         if (op.equals("folder")) {
-            // The download index, tag editor and player all require seekable filesystem paths.
-            List<String> folders = new ArrayList<>();
-            folders.add(new File(host.getFilesDir(), "Music/Aeri").getAbsolutePath());
-            for (File volume : host.getExternalFilesDirs(Environment.DIRECTORY_MUSIC))
-                if (volume != null) folders.add(new File(volume, "Aeri").getAbsolutePath());
-            CompletableFuture<String> selected = new CompletableFuture<>();
-            host.runOnUiThread(() -> new AlertDialog.Builder(host).setTitle(title)
-                .setSingleChoiceItems(folders.toArray(new String[0]), folders.indexOf(name),
-                    (d, n) -> { selected.complete(new JSONArray().put(folders.get(n)).toString()); d.dismiss(); })
-                .setOnCancelListener(d -> selected.complete("")).show());
-            return selected.get();
+            CompletableFuture<String> choice = new CompletableFuture<>();
+            host.runOnUiThread(() -> chooseDirectory(title, name, choice));
+            return choice.get();
         }
         Intent picker = new Intent(save ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
         picker.addCategory(Intent.CATEGORY_OPENABLE);
@@ -75,6 +67,92 @@ final class Documents {
         return paths.toString();
     }
 
+    private CompletableFuture<String> choosing;
+
+    private List<File> roots() {
+        List<File> paths = new ArrayList<>();
+        paths.add(new File(host.getFilesDir(), "Music"));
+        for (File volume : host.getExternalFilesDirs(Environment.DIRECTORY_MUSIC)) {
+            if (volume != null && Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState(volume)))
+                paths.add(volume);
+        }
+        return paths;
+    }
+
+    private void chooseDirectory(String title, String current, CompletableFuture<String> choice) {
+        if (choosing != null || host.isDestroyed()) { choice.complete(""); return; }
+        choosing = choice;
+        List<File> paths = roots();
+        List<String> labels = new ArrayList<>();
+        int selected = 0;
+        String folder = "Aeri";
+        for (int i = 0; i < paths.size(); ++i) {
+            File root = paths.get(i);
+            String prefix = root.getPath() + "/";
+            if (current.startsWith(prefix)) { selected = i; folder = current.substring(prefix.length()); }
+            String label = host.getString(R.string.internal);
+            if (i > 0) {
+                android.os.storage.StorageVolume v = host.getSystemService(android.os.storage.StorageManager.class).getStorageVolume(root);
+                label = v == null ? root.getPath() : v.getDescription(host);
+            }
+            File space = i == 0 ? host.getFilesDir() : root;
+            labels.add(label + " · " + android.text.format.Formatter.formatShortFileSize(host, space.getUsableSpace()));
+        }
+        android.widget.LinearLayout body = new android.widget.LinearLayout(host);
+        body.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int)(20 * host.getResources().getDisplayMetrics().density);
+        body.setPadding(pad, 0, pad, 0);
+        android.widget.Spinner units = new android.widget.Spinner(host);
+        units.setAdapter(new android.widget.ArrayAdapter<>(host, android.R.layout.simple_spinner_dropdown_item, labels));
+        units.setSelection(selected);
+        body.addView(units);
+        android.widget.EditText name = new android.widget.EditText(host);
+        name.setSingleLine(true);
+        name.setHint(R.string.folder);
+        name.setText(folder);
+        body.addView(name);
+        android.widget.TextView hint = new android.widget.TextView(host);
+        hint.setText(R.string.folder_help);
+        body.addView(hint);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(host);
+        scroll.addView(body);
+        AlertDialog d = new AlertDialog.Builder(host).setTitle(title).setView(scroll)
+            .setPositiveButton(android.R.string.ok, null).setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener(x -> { choice.complete(""); choosing = null; }).show();
+        d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            try {
+                File dir = Folder.resolve(paths.get(units.getSelectedItemPosition()), name.getText().toString());
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException();
+                File probe = File.createTempFile("aeri", ".tmp", dir);
+                if (!probe.delete()) throw new IOException();
+                choice.complete(new JSONArray().put(dir.getAbsolutePath()).toString());
+                d.dismiss();
+            } catch (IOException | SecurityException e) { name.setError(host.getString(R.string.folder_error)); }
+        });
+    }
+
+    void browse(String path) {
+        File dir = new File(path);
+        if (!dir.isDirectory()) return;
+        try {
+            boolean safe = false;
+            for (File root : roots()) if (dir.getCanonicalPath().startsWith(root.getCanonicalPath()+"/")) safe = true;
+            if (!safe) return;
+        } catch (IOException e) { return; }
+        File[] list = dir.listFiles();
+        if (list == null) return;
+        Arrays.sort(list);
+        String[] titles = new String[list.length];
+        for (int i = 0; i < list.length; ++i) titles[i] = list[i].getName() + (list[i].isDirectory() ? "/" : "");
+        AlertDialog.Builder view = new AlertDialog.Builder(host).setTitle(dir.getName())
+            .setNegativeButton(android.R.string.cancel, null);
+        if (titles.length == 0) view.setMessage(R.string.folder_empty);
+        else view.setItems(titles, (dialog, i) -> {
+            if (list[i].isDirectory()) browse(list[i].getAbsolutePath());
+        });
+        view.show();
+    }
+
     private File stage(String name) throws IOException {
         File dir = new File(host.getCacheDir(), UUID.randomUUID().toString());
         String leaf = new File(name).getName();
@@ -105,5 +183,5 @@ final class Documents {
         }
     }
 
-    void cancel() { finish(REQUEST, Activity.RESULT_CANCELED, null); }
+    void cancel() { if (choosing != null) choosing.complete(""); finish(REQUEST, Activity.RESULT_CANCELED, null); }
 }

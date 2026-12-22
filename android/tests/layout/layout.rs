@@ -631,3 +631,6 @@ fn offscreen_cards_preserve_row_width_and_widget_ids() {
         output.textures_delta.clear();
     }
 }
+
+#[path = "../../../src/android/policy.rs"]
+mod policy;

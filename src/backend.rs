@@ -348,6 +348,7 @@ pub enum SearchSection {
     Playlists,
 }
 
+#[derive(Clone)]
 pub struct SearchResults {
     pub query: String,
     /// All of YouTube Music, or just your library or your uploads.
@@ -1099,6 +1100,8 @@ struct Saved {
 /// `DOWNLOADS_AT_ONCE` tasks.
 #[derive(Default)]
 struct DownloadQueue {
+    #[cfg(target_os = "android")]
+    permits: HashMap<String, u64>,
     waiting: std::collections::VecDeque<Track>,
     /// Each song waiting or downloading, with the keys of the runs that want it: it
     /// downloads once, for all of them.
@@ -1272,6 +1275,8 @@ impl DownloadQueue {
             }
             keep
         });
+        #[cfg(target_os = "android")]
+        self.permits.retain(|id, _| wanted.contains_key(id));
         let Some(run) = self.runs.iter_mut().find(|r| r.key == key) else { return false };
         run.total -= dropped;
         run.cancelled = true;
@@ -1373,10 +1378,21 @@ async fn load_new_playlist<T, F: std::future::Future<Output = anyhow::Result<T>>
     }
 }
 
+// One short-lived response, scoped to the current account and filters.
+// Never persist private searches or cache an empty or partial response.
+#[cfg(target_os = "android")]
+struct MobileSearch {
+    context: (u64, crate::locale::Locale, bool, bool, bool),
+    at: std::time::Instant,
+    results: SearchResults,
+}
+
 #[derive(Clone)]
 pub struct Backend {
     rt: Arc<Runtime>,
     api: Arc<ytmapi::Api>,
+    #[cfg(target_os = "android")]
+    recent_search: Arc<std::sync::Mutex<Option<MobileSearch>>>,
     tx: Sender<Resp>,
     audio: AudioHandle,
     wake: Arc<dyn Fn() + Send + Sync>,
@@ -1456,7 +1472,10 @@ impl Backend {
         {
             log::warn!("proxy relay: {e:#}");
         }
-        let backend = Self { rt: Arc::new(rt), api, tx, audio, wake, prefetched: Default::default(), staged: Default::default(), current: Default::default(), data_dir, lyrics, translate, jsc, premium: Arc::new(tokio::sync::Mutex::new(Err(None))), hq: Default::default(), audio_cache: Default::default(), audio_cache_writes: Default::default(), backup_stream: Default::default(), music_premium: Default::default(), clean: Default::default(), visionos_hls: Default::default(), refusals: Default::default(), lookups: Default::default(), listed: Default::default(), ytdlp_runs: Default::default(), prefetch_for: Default::default(), songs: Default::default(), batch: Default::default(), new_playlists: Default::default() };
+        let backend = Self {
+            #[cfg(target_os = "android")]
+            recent_search: Default::default(),
+            rt: Arc::new(rt), api, tx, audio, wake, prefetched: Default::default(), staged: Default::default(), current: Default::default(), data_dir, lyrics, translate, jsc, premium: Arc::new(tokio::sync::Mutex::new(Err(None))), hq: Default::default(), audio_cache: Default::default(), audio_cache_writes: Default::default(), backup_stream: Default::default(), music_premium: Default::default(), clean: Default::default(), visionos_hls: Default::default(), refusals: Default::default(), lookups: Default::default(), listed: Default::default(), ytdlp_runs: Default::default(), prefetch_for: Default::default(), songs: Default::default(), batch: Default::default(), new_playlists: Default::default() };
         backend.keep_signed_in();
         Ok(backend)
     }
@@ -1611,6 +1630,10 @@ impl Backend {
     }
 
     fn send(&self, req: Req, load: Option<u64>) {
+        #[cfg(target_os = "android")]
+        if crate::android::network::saving() && matches!(req, Req::VideoStream { .. } | Req::Canvas(_) | Req::MusicVideo(_)) {
+            return;
+        }
         let (what, quiet) = (req.name(), req.quiet());
         let play_gen = match &req {
             Req::Play { generation, .. } => Some(*generation),
@@ -2102,7 +2125,12 @@ impl Backend {
                     }
                 }
                 Req::Download { track: t, for_video } => {
-                    let (path, _) = self.download(&t, for_video.clone(), false, None, &|| false).await?;
+                    #[cfg(target_os = "android")]
+                    let Some(permit) = crate::android::network::permit(t.title.clone()).await else { return Ok(None) };
+                    let save = self.download(&t, for_video.clone(), false, None, &|| false);
+                    #[cfg(target_os = "android")]
+                    let save = crate::android::network::guarded(permit, save);
+                    let (path, _) = save.await?;
                     // The listener's from now on, even if a playlist kept downloaded had it
                     // already or is downloading it now.
                     let ids: Vec<String> = std::iter::once(t.id.clone()).chain(for_video).collect();
@@ -2162,7 +2190,14 @@ impl Backend {
                 },
                 Req::VideoStream { video_id, max_height, wanted } => {
                     let moot = || wanted.strong_count() == 0;
-                    let found = self.video_stream(&video_id, max_height, &moot).await;
+                    let fetch = self.video_stream(&video_id, max_height, &moot);
+                    #[cfg(target_os = "android")]
+                    let found = tokio::select! {
+                        _ = crate::android::network::until_saving() => return Ok(None),
+                        result = fetch => result,
+                    };
+                    #[cfg(not(target_os = "android"))]
+                    let found = fetch.await;
                     if moot() {
                         return Ok(None);
                     }
@@ -2172,7 +2207,18 @@ impl Backend {
                     Resp::VideoStream { video_id, max_height, stream: found.ok() }
                 }
                 Req::MusicVideo(song) => Resp::MusicVideo { video: self.music_video(&song).await?, song: song.id },
-                Req::Canvas(track) => Resp::Canvas { clip: crate::canvas::find(&self.http(), &self.data_dir, &track).await, video_id: track.id },
+                Req::Canvas(track) => {
+                    let http = self.http();
+                    let find = crate::canvas::find(&http, &self.data_dir, &track);
+                    #[cfg(target_os = "android")]
+                    let clip = tokio::select! {
+                        _ = crate::android::network::until_saving() => return Ok(None),
+                        result = find => result,
+                    };
+                    #[cfg(not(target_os = "android"))]
+                    let clip = find.await;
+                    Resp::Canvas { clip, video_id: track.id }
+                }
                 Req::Prefetch { video_id, song_of, ask, restored } => {
                     self.prefetch(video_id, song_of, ask, restored).await?;
                     return Ok(None);
@@ -2463,6 +2509,15 @@ impl Backend {
     /// the search's own answer. Only the songs must arrive.
     async fn search(&self, query: String, me: bool) -> anyhow::Result<Resp> {
         let api = &*self.api;
+        #[cfg(target_os = "android")]
+        let context = (api.epoch(), api.locale(), me, api.restricted(), ytm::podcasts());
+        #[cfg(target_os = "android")]
+        if crate::android::network::mobile()
+            && let Some(last) = self.recent_search.lock().unwrap().as_ref()
+            && last.context == context && last.results.query == query && last.at.elapsed().as_secs() < 60
+        {
+            return Ok(Resp::Search(last.results.clone()));
+        }
         let podcasts = async {
             if !ytm::podcasts() {
                 return (Vec::new(), Vec::new());
@@ -2480,6 +2535,9 @@ impl Backend {
             ytm::search_cards(api, &query, ytm::Filter::Community, me),
             podcasts,
         );
+        #[cfg(target_os = "android")]
+        let cacheable = crate::android::network::mobile() && !ytm::podcasts()
+            && lead.is_ok() && t.is_ok() && v.is_ok() && al.is_ok() && ar.is_ok() && pl.is_ok() && cm.is_ok();
         let mut lead = lead.inspect_err(|e| log::warn!("the search's own answer didn't load: {e:#}")).unwrap_or_default();
         let v = v.unwrap_or_default();
         let t = if cfg!(target_os = "android") {
@@ -2515,7 +2573,7 @@ impl Backend {
         } else {
             (lead.playlists, Vec::new(), playlists.into_iter().chain(community).collect())
         };
-        Ok(Resp::Search(SearchResults {
+        let results = SearchResults {
             top: lead.top,
             spelling: lead.spelling,
             tracks: t.tracks,
@@ -2535,7 +2593,14 @@ impl Backend {
             episodes,
             query,
             scope: ytm::Scope::Everywhere,
-        }))
+        };
+        #[cfg(target_os = "android")]
+        if cacheable && !results.tracks.is_empty() {
+            *self.recent_search.lock().unwrap() = Some(MobileSearch {
+                context, at: std::time::Instant::now(), results: results.clone(),
+            });
+        }
+        Ok(Resp::Search(results))
     }
 
     /// Saved playlists and albums.
@@ -2921,6 +2986,11 @@ impl Backend {
     }
 
     async fn fetch_lyrics(&self, t: &Track) -> LyricsSet {
+        // A cached lyric does not need a remote duration probe.
+        #[cfg(target_os = "android")]
+        if t.duration.is_none() && let Some(set) = self.lyrics.cached(&t.id).await {
+            return set;
+        }
         let artist = t.artist_line();
         let (bare_song, main_artist) = ytm::lyrics_names(t);
         let query = lyrics::Query {
@@ -3750,7 +3820,10 @@ impl Backend {
         let mut tries = 0;
         let shared = loop {
             tries += 1;
-            let (source, s) = self.resolve(&t.id, if opus { Want::Opus } else { Want::Aac }, &|| false).await?;
+            let want = if opus { Want::Opus } else { Want::Aac };
+            #[cfg(target_os = "android")]
+            let want = if format == crate::downloads::FileFormat::Original { Want::Best } else { want };
+            let (source, s) = self.resolve(&t.id, want, stopped).await?;
             log::info!("download {}: {} bytes from {source:?}", t.id, s.size);
             let opus_only = format == crate::downloads::FileFormat::Opus && crate::downloads::opus_only();
             anyhow::ensure!(s.opus || !opus_only, "this song has no Opus stream, and downloads are set to skip it");
@@ -3851,6 +3924,13 @@ impl Backend {
             (listed, todo)
         })
         .await?;
+        #[cfg(target_os = "android")]
+        let permit = if todo.is_empty() || (!confirmed && self.batch.lock().unwrap().count_new(key.as_deref(), &todo) > LARGE_DOWNLOAD) {
+            0
+        } else {
+            let Some(permit) = crate::android::network::permit(title.clone()).await else { return Ok(None) };
+            permit
+        };
         let skipped = listed.len() - todo.len();
         // An album or playlist of its own, not a selection, with the setting on.
         let folder = key.as_ref().filter(|_| crate::downloads::per_list()).map(|id| {
@@ -3870,6 +3950,10 @@ impl Backend {
             }
             if !confirmed && new > LARGE_DOWNLOAD {
                 return Ok(Some(Resp::ConfirmDownload { target, title, count: new, tracks: listed, kept }));
+            }
+            #[cfg(target_os = "android")]
+            for t in &todo {
+                if !q.wanted.contains_key(&t.id) { q.permits.insert(t.id.clone(), permit); }
             }
             let (key, queued) = q.add(key, title, listed.len(), todo, folder, kept_as);
             log::info!("download {key}: {queued} songs queued, {skipped} downloaded already");
@@ -3904,7 +3988,14 @@ impl Backend {
             let Some((t, folder)) = next else { return };
             // On a task of its own, so a panic in it fails this song, not the whole queue.
             let (this, song) = (self.clone(), t.clone());
-            let result = tokio::spawn(async move { this.download_listed(&song, folder).await }).await.unwrap_or_else(|e| Err(anyhow::anyhow!("{e}")));
+            #[cfg(target_os = "android")]
+            let permit = self.batch.lock().unwrap().permits.remove(&song.id).unwrap_or(0);
+            let result = tokio::spawn(async move {
+                let save = this.download_listed(&song, folder);
+                #[cfg(target_os = "android")]
+                let save = crate::android::network::guarded(permit, save);
+                save.await
+            }).await.unwrap_or_else(|e| Err(anyhow::anyhow!("{e}")));
             // Its run was stopped while it waited for a source: dropped, as the songs that
             // hadn't started were.
             if result.as_ref().is_err_and(|e| e.is::<Stopped>()) {

@@ -12,6 +12,7 @@ import org.json.*;
 
 public final class Playback extends Service {
     private static final String CHANNEL = "playback";
+    private static boolean removed;
     private MediaSession session;
     private AudioManager audio;
     private AudioFocusRequest focus;
@@ -64,6 +65,7 @@ public final class Playback extends Service {
     }
 
     static void publish(Context context, boolean playing, long position) {
+        if (removed) return;
         Playback service = active.get();
         if (latest.update(playing, position, service != null)) {
             try {
@@ -260,6 +262,22 @@ public final class Playback extends Service {
         String label = AeriActivity.label(action);
         return new Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, icon),
             label, pending).build();
+    }
+
+    @Override public void onTaskRemoved(Intent root) {
+        // Only a discarded task reaches this method. Home, PiP and screen
+        // lock must leave the audio renderer and media session running.
+        removed = true;
+        latest.reset();
+        main.removeCallbacks(demote);
+        session.setActive(false);
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        getSystemService(NotificationManager.class).cancel(1);
+        stopSelf();
+        super.onTaskRemoved(root);
+        // NativeActivity owns the audio thread and the async runtime, not
+        // this Service. A service stop alone leaves both of them running.
+        android.os.Process.killProcess(android.os.Process.myPid());
     }
 
     @Override public void onDestroy() {

@@ -1450,7 +1450,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         let search_icon = if sl.accent_icon { app.accent_color() } else { theme::text_dim() };
         icon_at(ui, pos2(rect.left() + 22.0, rect.center().y), icon::SEARCH, 17.0, search_icon);
         let clearable = !app.search_text.is_empty();
-        let inner = Rect::from_min_max(pos2(rect.left() + 42.0, rect.top() + 4.0), pos2(rect.right() - if clearable { 78.0 } else { 46.0 }, rect.bottom() - 4.0));
+        let inner = Rect::from_min_max(pos2(rect.left() + 42.0, rect.top() + 4.0), pos2((rect.right() - if clearable || cfg!(target_os = "android") { 78.0 } else { 46.0 }).max(rect.left()+43.), rect.bottom() - 4.0));
         // Up and Down walk the suggestions (past either end back to what was typed). Taken
         // before the box sees them, where they'd move the caret. Only bare arrows (Shift
         // selects text), and only suggestions for what's typed now, not ones still being replaced.
@@ -1509,6 +1509,20 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         }
         // Recognize song, at the box's end: in the accent while it listens, and a click stops it.
         let busy = app.recognize.busy();
+        #[cfg(target_os = "android")]
+        if !clearable && !busy {
+            // The voice action shares the clear button's slot when empty.
+            let voice = Rect::from_center_size(pos2(rect.right()-58.,rect.center().y),vec2(34.,rect.height()));
+            let name = crate::tr!("android-voice");
+            let tap = named(ui.interact(voice, ui.scope_id().with("android-voice"), Sense::click()), name);
+            icon_at(ui, voice.center(), icon::MIC_VOCAL, 17., theme::text_dim());
+            if tap.clicked() {
+                edit.surrender_focus();
+                app.search_refocus = false;
+                app.search_focused = false;
+                crate::android::send("voice", "");
+            }
+        }
         let b = Rect::from_center_size(pos2(rect.right() - 25.0, rect.center().y), Vec2::splat(30.0));
         let name = if busy { crate::tr!("recognize-cancel") } else { crate::tr!("recognize-overline") };
         let resp = named(ui.interact(b, ui.scope_id().with("search-recognize"), Sense::click()), name).on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -1545,8 +1559,13 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         if edit.changed() {
             app.suggest_sel = None;
             let now = ui.input(|i| i.time);
-            app.suggest_due = Some(now + 0.22);
-            if app.search_text.trim().is_empty() {
+            let delay = 0.22;
+            #[cfg(target_os = "android")]
+            let delay = if crate::android::network::mobile() { 0.36 } else { delay };
+            app.suggest_due = Some(now + delay);
+            #[cfg(target_os = "android")]
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(delay));
+            if cfg!(target_os = "android") || app.search_text.trim().is_empty() {
                 app.suggestions = Default::default();
             }
         }
@@ -1619,6 +1638,8 @@ fn account_button(app: &mut App, ui: &mut Ui, r: Rect, resp: egui::Response, rad
 pub fn suggestions(app: &mut App, ctx: &egui::Context) {
     let Some(rect) = app.search_rect else { return };
     // Through a press on a remove button too: its release briefly takes the box's focus.
+    #[cfg(target_os = "android")]
+    if ctx.content_rect().bottom() - rect.bottom() < 60. { return; }
     let show = (app.search_focused || app.forget_held || app.search_menu) && suggesting_any(app) && !app.np_open;
     let t = theme::anim_bool(ctx, "suggest-open", show, 0.15);
     if t <= 0.0 {
@@ -1665,7 +1686,7 @@ pub fn suggestions(app: &mut App, ctx: &egui::Context) {
                     }
                     // No taller than the room under the box: kept inside the window, a taller
                     // list would be pushed up over the box, hiding what's typed. The rest scrolls.
-                    let room = (ctx.content_rect().bottom() - rect.bottom() - gap - 20.0).max(80.0);
+                    let room = (ctx.content_rect().bottom() - rect.bottom() - gap - 20.0).max(if cfg!(target_os = "android") { 1. } else { 80. });
                     // The area is only as tall as last frame (at first egui's default 400): let it grow.
                     ui.set_max_height(room);
                     // The row picked with the arrow keys scrolls into view, once each time it

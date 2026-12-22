@@ -174,6 +174,9 @@ impl Api {
     }
 
     /// Restricted Mode: YouTube leaves out explicit songs and what else it finds mature.
+    #[cfg(target_os = "android")]
+    pub fn restricted(&self) -> bool { self.restricted.load(Relaxed) }
+
     pub fn set_restricted(&self, on: bool) {
         self.restricted.store(on, Relaxed);
     }

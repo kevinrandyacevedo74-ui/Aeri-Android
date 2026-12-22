@@ -1,6 +1,16 @@
-# Aeri para Android · Actualización 8
+# Aeri para Android · Actualización 9 en prueba
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+
+## Cambios en 0.5.0-android.9
+
+- En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
+- En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
+- Con datos móviles se pide permiso para cada descarga o lote. Si cambia la conexión a datos durante una descarga sin autorización, vuelve a iniciarla para confirmarla. Por Wi-Fi se mantiene únicamente el aviso habitual de listas muy grandes.
+- En **Ajustes → Reproducción**, el ahorro de datos móviles mantiene audio, letras y portadas estáticas. Al volver al Wi-Fi, reaparecen los controles de vídeo según la configuración anterior.
+- Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
+- Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
+- **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Android programa una consulta cada siete días con Wi-Fi e Internet. Aeri avisa de las versiones posteriores y solicita confirmación antes de descargar e instalar.
 
 ## Cambios en 0.5.0-android.8
 
@@ -122,6 +132,14 @@ El verificador examina la firma, la alineación, el manifiesto, las clases DEX, 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
 La verificación de la entrega 4 también ejecuta las pruebas originales del modelo, la cola y el orden aleatorio con tipos auxiliares mínimos para la interfaz y Jam. Simula eventos sucesivos de reproducción en el bucle nativo sin fotogramas y comprueba el estado del servicio al cambiar de pista durante el arranque, adelantar en pausa y reanudar. En una página de prueba de 80 secciones, tras la medición inicial, se recalcularon 4 a mitad del recorrido manteniendo una altura de 21 236 puntos. Este resultado mide llamadas de distribución en una prueba de egui. Los tiempos de fotograma y el consumo de batería requieren un dispositivo real.
+
+## Comprobaciones específicas de la actualización 9
+
+1. Actualiza sobre la 8 y verifica sesión, cola, preferencias y reproducción de archivos previos. Cambia la carpeta y guarda un tema en una subcarpeta interna. Repite con una tarjeta montada y una de solo lectura. Comprueba el formato en la información del tema.
+2. Rechaza y acepta una descarga con datos. Cambia de Wi-Fi a datos en una lista en curso. Prueba Wi-Fi con portal cautivo y recupera Internet. Comprueba con un monitor de tráfico que el ahorro interrumpa el vídeo y conserve letras, carátulas y audio. Desactívalo y comprueba el selector.
+3. Envía consultas con tildes, predicción, lupa, teclado físico y micrófono. Deniega el permiso, cancela el dictado y prueba un dispositivo sin proveedor de voz. Gira un teléfono y una tablet con el teclado abierto. Repite durante la reproducción.
+4. Pulsa Inicio, bloquea, controla la reproducción y deja terminar la canción. Retira Aeri de Recientes y repite con «Cerrar todo». Comprueba que la sesión y el sonido cesen y que el servicio no vuelva a arrancar. Algunos fabricantes retienen en Recientes las apps protegidas.
+5. Comprueba que la consulta manual falle sin Wi-Fi y en una red cautiva. Por Wi-Fi validado, una entrega pública anterior no debe ofrecerse. Con una publicación superior auténtica, prueba el aviso, la interrupción de la red en pleno APK, el rechazo del permiso y la actualización sobre la instalación existente. El programador puede retrasar la tarea si faltan red o batería.
 
 ## Comprobaciones específicas de la actualización 8
 

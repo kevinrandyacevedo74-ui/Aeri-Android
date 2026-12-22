@@ -219,6 +219,8 @@ impl FileLyrics {
 /// The format songs are downloaded in.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum FileFormat {
+    #[cfg(target_os = "android")]
+    Original,
     /// AAC in an .m4a, which nearly every player plays.
     Aac,
     /// Opus in an .opus (Ogg): YouTube's best stream for most songs.
@@ -228,10 +230,15 @@ pub enum FileFormat {
 }
 
 impl FileFormat {
+    #[cfg(target_os = "android")]
+    pub const ALL: [Self; 4] = [Self::Original, Self::Aac, Self::Opus, Self::Mp3];
+    #[cfg(not(target_os = "android"))]
     pub const ALL: [Self; 3] = [Self::Aac, Self::Opus, Self::Mp3];
 
     pub fn key(self) -> &'static str {
         match self {
+            #[cfg(target_os = "android")]
+            Self::Original => "original",
             Self::Aac => "aac",
             Self::Opus => "opus",
             Self::Mp3 => "mp3",
@@ -239,7 +246,7 @@ impl FileFormat {
     }
 
     pub fn from_key(key: &str) -> Self {
-        Self::ALL.into_iter().find(|f| f.key() == key).unwrap_or(Self::Aac)
+        Self::ALL.into_iter().find(|f| f.key() == key).unwrap_or(Self::ALL[0])
     }
 }
 
@@ -464,6 +471,8 @@ pub fn folder() -> PathBuf {
 
 pub fn set_folder(folder: PathBuf) {
     STATE.write().unwrap().folder = folder;
+    #[cfg(target_os = "android")]
+    crate::android::SAVE_NOW.store(true, Ordering::Release);
 }
 
 /// Whether an album's or playlist's own download puts it in a folder of its own.
@@ -510,6 +519,8 @@ pub fn format() -> FileFormat {
 /// For songs downloaded from now on; those downloaded already stay as they are.
 pub fn set_format(f: FileFormat) {
     STATE.write().unwrap().format = f;
+    #[cfg(target_os = "android")]
+    crate::android::SAVE_NOW.store(true, Ordering::Release);
 }
 
 /// An Opus download of a song without an Opus stream fails, rather than saving AAC.

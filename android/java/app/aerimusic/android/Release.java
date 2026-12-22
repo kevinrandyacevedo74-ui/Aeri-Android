@@ -1,0 +1,44 @@
+package app.aerimusic.android;
+
+import java.net.URL;
+import java.security.MessageDigest;
+import java.util.Arrays;
+
+final class Release {
+    static final String REPO = "kevinrandyacevedo74-ui/Aeri-Android";
+    static final String APK = "Aeri-Android-arm64.apk";
+    static final long LIMIT = 128L * 1024 * 1024;
+    final String tag, digest;
+    final long code, size;
+
+    Release(String tag, String digest, long size) {
+        if (!tag.matches("v[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}-android\\.[1-9][0-9]{0,8}")
+                || !digest.matches("sha256:[a-f0-9]{64}") || size <= 0 || size > LIMIT)
+            throw new IllegalArgumentException();
+        this.tag = tag;
+        this.digest = digest;
+        this.code = Long.parseLong(tag.substring(tag.lastIndexOf('.') + 1));
+        this.size = size;
+    }
+
+    String url() { return "https://github.com/" + REPO + "/releases/download/" + tag + "/" + APK; }
+
+    static boolean trusted(URL url) {
+        return "https".equals(url.getProtocol()) && url.getUserInfo() == null && url.getPort() == -1
+            && Arrays.asList("api.github.com", "github.com", "release-assets.githubusercontent.com",
+                "objects.githubusercontent.com").contains(url.getHost());
+    }
+
+    boolean matches(byte[] sha, long length) {
+        byte[] expected = new byte[32];
+        for (int i = 0; i < 32; i++)
+            expected[i] = (byte) Integer.parseInt(digest.substring(7+2*i, 9+2*i), 16);
+        return length == size && MessageDigest.isEqual(sha, expected);
+    }
+
+    boolean compatible(String installed, String candidate, long current, long next,
+                       String name, int api, int min, boolean arm64, boolean sameSigner) {
+        return installed.equals(candidate) && code == next && code > current && tag.equals("v" + name)
+            && api >= min && arm64 && sameSigner;
+    }
+}

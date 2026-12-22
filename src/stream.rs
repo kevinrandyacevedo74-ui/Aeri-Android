@@ -854,7 +854,10 @@ async fn run(http: Option<reqwest::Client>, media: Media, ua: String, shared: Ar
     let retries = if own { SOURCE_RETRIES } else { RETRIES };
     let slot = Arc::new(UrlSlot { url: tokio::sync::Mutex::new((media, 0)), refresh, segments });
     let mut set = tokio::task::JoinSet::new();
-    for _ in 0..WORKERS {
+    let workers = WORKERS;
+    #[cfg(target_os = "android")]
+    let workers = if crate::android::network::mobile() { 2 } else { workers };
+    for _ in 0..workers {
         let (http, ua, shared, slot, ahead) = (http.clone(), ua.clone(), shared.clone(), slot.clone(), ahead.clone());
         set.spawn(async move {
             loop {
@@ -925,7 +928,11 @@ async fn run(http: Option<reqwest::Client>, media: Media, ua: String, shared: Ar
                         Err(e) if attempt < retries && !is_forbidden(&e) => {
                             attempt += 1;
                             log::warn!("{what}: {e:#} (retry {attempt})");
-                            tokio::time::sleep(Duration::from_millis(400 * (attempt * attempt) as u64)).await;
+                            let delay = Duration::from_millis(400 * (attempt * attempt) as u64);
+                            #[cfg(target_os = "android")]
+                            crate::android::network::retry(delay).await;
+                            #[cfg(not(target_os = "android"))]
+                            tokio::time::sleep(delay).await;
                         }
                         Err(e) => {
                             // How many fresh URLs were tried tells a URL that keeps being

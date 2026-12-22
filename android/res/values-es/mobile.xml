@@ -1,0 +1,28 @@
+<resources>
+    <string name="saver">Ahorro de datos móviles</string>
+    <string name="saver_details">Estás usando datos móviles. ¿Quieres reproducir solo audio y conservar las letras y las carátulas? Puedes cambiarlo en Ajustes de reproducción.</string>
+    <string name="enable">Activar</string>
+    <string name="mobile_download">¿Descargar con datos móviles?</string>
+    <string name="download_question">La descarga de «%1$s» consumirá datos móviles. ¿Quieres continuar?</string>
+    <string name="download">Descargar</string>
+    <string name="voice_prompt">Di el nombre de una canción o un artista</string>
+    <string name="voice_unavailable">No está disponible el dictado. Revisa el servicio de reconocimiento de voz del dispositivo.</string>
+    <string name="voice_empty">No se detectó la voz. Inténtalo de nuevo.</string>
+    <string name="mic_denied">Permite el uso del micrófono en los ajustes de Android para buscar por voz.</string>
+    <string name="internal">Memoria interna</string>
+    <string name="folder">Nombre de carpeta</string>
+    <string name="folder_help">Elige una carpeta dentro del espacio de música de Aeri. Usa / para crear subcarpetas. Las canciones anteriores se mantienen en su ubicación.</string>
+    <string name="folder_error">Elige una carpeta con un nombre válido y permiso de escritura.</string>
+    <string name="folder_empty">Carpeta vacía</string>
+    <string name="updates">Actualizaciones de Aeri</string>
+    <string name="update_title">Aeri %1$s disponible</string>
+    <string name="update_message">Revisa la actualización y descárgala por Wi-Fi.</string>
+    <string name="review">Revisar</string>
+    <string name="install_question">¿Descargar la última versión por Wi-Fi? Aeri comprobará el archivo y Android te pedirá confirmar la instalación.</string>
+    <string name="verifying">Descargando y verificando Aeri…</string>
+    <string name="no_new">Ya tienes la última versión.</string>
+    <string name="update_error">No se pudo descargar o verificar una actualización compatible. Revisa la conexión Wi-Fi y vuelve a intentarlo.</string>
+    <string name="install_permission">Permite que Android instale actualizaciones desde Aeri para continuar. Puedes retirar este permiso después.</string>
+    <string name="checking">Buscando actualizaciones por Wi-Fi…</string>
+    <string name="offline">Conéctate a una red y vuelve a intentarlo.</string>
+</resources>

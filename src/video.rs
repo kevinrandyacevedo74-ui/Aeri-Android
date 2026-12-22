@@ -18,6 +18,19 @@ use openh264::formats::YUVSource;
 use crate::audio::AudioStatus;
 use crate::innertube::VideoStream;
 
+// Decoding runs on a separate runtime. Cancel the active request even if
+// the Activity is paused and egui has no frames in which to drop the player.
+async fn video_io<T>(request: impl Future<Output = T>) -> anyhow::Result<T> {
+    #[cfg(target_os = "android")]
+    tokio::select! {
+        biased;
+        _ = crate::android::network::until_saving() => anyhow::bail!("mobile data saver"),
+        result = request => Ok(result),
+    }
+    #[cfg(not(target_os = "android"))]
+    Ok(request.await)
+}
+
 /// Frames kept ready: under half a second, about 30 MB at 720p.
 #[cfg(not(target_os = "android"))]
 const READY: usize = 12;
@@ -51,7 +64,8 @@ impl Ahead {
     fn start(rt: &tokio::runtime::Runtime, index: usize, url: String, size: Option<usize>, http: reqwest::Client, agent: String) -> Option<Self> {
         const LIMIT: usize = 6 * 1024 * 1024;
         if size.is_some_and(|size| size == 0 || size > LIMIT) { return None; }
-        let task = rt.spawn(async move {
+        if crate::android::network::mobile() { return None; }
+        let task = rt.spawn(async move { video_io(async move {
             let mut resp = http.get(url).header("User-Agent", agent).timeout(Duration::from_secs(10))
                 .send().await.ok()?.error_for_status().ok()?;
             let mut body = Vec::with_capacity(size.unwrap_or(0));
@@ -60,7 +74,7 @@ impl Ahead {
                 body.extend_from_slice(&chunk);
             }
             (!body.is_empty() && size.is_none_or(|n| body.len() == n)).then_some(body)
-        });
+        }).await.ok().flatten() });
         Some(Self { index, task })
     }
 }
@@ -386,7 +400,7 @@ pub async fn fetch_ranges(http: &reqwest::Client, url: &mut String, user_agent: 
         Ok(start)
     };
     // Errors leave the URL out: it carries the client's IP address and signatures (logs).
-    let got = get(url).await.map_err(|e: reqwest::Error| anyhow::Error::from(e.without_url()));
+    let got = video_io(get(url)).await?.map_err(|e: reqwest::Error| anyhow::Error::from(e.without_url()));
     let next = got.as_ref().err().filter(|e| unresponsive(e)).and_then(|_| crate::stream::second_host(url));
     let start = match next {
         Some(next) => {
@@ -797,7 +811,7 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
     let download = |from: u64, to: u64| Download { rt: &rt, http: &http, url: &url, user_agent: &user_agent, master: &master, renewal: &renewal, from, to, resp: None, tries: 0 };
     // The video's HLS segments, as fragments (their starts) and URLs.
     let load_hls = |master: &str| -> anyhow::Result<(Vec<Fragment>, Vec<String>)> {
-        let segments = rt.block_on(crate::innertube::hls_video(&http.borrow(), master, &user_agent.borrow(), stream.height))?;
+        let segments = rt.block_on(video_io(crate::innertube::hls_video(&http.borrow(), master, &user_agent.borrow(), stream.height)))??;
         Ok(segments.into_iter().map(|(start, url)| (Fragment { offset: 0, size: 0, start }, url)).unzip())
     };
     // The header and the index after it, in one request: the file's first bytes, which
@@ -1062,10 +1076,10 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
 fn hls_segment(rt: &tokio::runtime::Runtime, http: &RefCell<reqwest::Client>, user_agent: &RefCell<String>, renewal: &Renewal<'_>, urls: &mut Vec<String>, i: usize) -> anyhow::Result<Vec<u8>> {
     let mut tries = 0;
     loop {
-        let got = rt.block_on(async {
+        let got = rt.block_on(video_io(async {
             let request = http.borrow().get(&urls[i]).header("User-Agent", user_agent.borrow().as_str());
             request.timeout(Duration::from_secs(30)).send().await?.error_for_status()?.bytes().await
-        });
+        }))?;
         // Errors leave the URL out: it carries the client's IP address and signatures (logs).
         let e = match got.map_err(|e: reqwest::Error| anyhow::Error::from(e.without_url())) {
             Ok(segment) => {
@@ -1087,7 +1101,7 @@ fn hls_segment(rt: &tokio::runtime::Runtime, http: &RefCell<reqwest::Client>, us
         if crate::stream::is_forbidden(&e) {
             let Some((fresh_http, fresh)) = renewal.renew(rt, &urls[i]) else { return Err(e) };
             let Some(master) = fresh.hls.as_deref() else { return Err(e) };
-            let segments = match rt.block_on(crate::innertube::hls_video(&fresh_http, master, &fresh.user_agent, fresh.height)) {
+            let segments = match rt.block_on(video_io(crate::innertube::hls_video(&fresh_http, master, &fresh.user_agent, fresh.height)))? {
                 Ok(segments) => segments,
                 Err(hls_e) => return Err(e.context(format!("and HLS: {hls_e:#}"))),
             };
@@ -1224,14 +1238,14 @@ impl Download<'_> {
             if at > self.to {
                 return Ok(false);
             }
-            let got = self.rt.block_on(async {
+            let got = self.rt.block_on(video_io(async {
                 if self.resp.is_none() {
                     let url = format!("{}&range={at}-{}", self.url.borrow(), self.to);
                     let request = self.http.borrow().get(&url).header("User-Agent", self.user_agent.borrow().as_str());
                     self.resp = Some(request.timeout(Duration::from_secs(30)).send().await?.error_for_status()?);
                 }
                 self.resp.as_mut().expect("just set").chunk().await
-            });
+            }))?;
             // Errors leave the URL out: it carries the client's IP address and signatures (logs).
             let got = got.map_err(|e: reqwest::Error| anyhow::Error::from(e.without_url()));
             match got {
@@ -1413,7 +1427,7 @@ fn room(shared: &Shared, ready: usize, most: Duration) -> bool {
 
 fn run_loop(url: &str, http: &reqwest::Client, side: u32, shared: &Shared) -> anyhow::Result<()> {
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
-    let clip = rt.block_on(crate::canvas::load(http, url, side))?;
+    let clip = rt.block_on(video_io(crate::canvas::load(http, url, side)))??;
     let track = parse_track(find(&clip.init, &["moov"]).ok_or_else(|| anyhow::anyhow!("no moov"))?).ok_or_else(|| anyhow::anyhow!("not H.264 in MP4"))?;
     // Every frame of the clip, as the decoder takes it: a cover's clip is short, and this
     // is a few MB at most.

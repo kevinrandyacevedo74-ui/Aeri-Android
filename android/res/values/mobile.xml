@@ -1,0 +1,28 @@
+<resources>
+    <string name="saver">Mobile data saver</string>
+    <string name="saver_details">You are on mobile data. Play audio only and keep artwork and lyrics? You can change this in Playback settings.</string>
+    <string name="enable">Enable</string>
+    <string name="mobile_download">Download using mobile data?</string>
+    <string name="download_question">%1$s will use your mobile plan. Download now?</string>
+    <string name="download">Download</string>
+    <string name="voice_prompt">Say a song or artist name</string>
+    <string name="voice_unavailable">Voice input is unavailable. Check your speech recognition app.</string>
+    <string name="voice_empty">No speech detected. Try again.</string>
+    <string name="mic_denied">Allow microphone access in Android settings to use voice search.</string>
+    <string name="internal">Internal storage</string>
+    <string name="folder">Folder name</string>
+    <string name="folder_help">Choose a folder inside the Aeri music directory. Use / for subfolders. Existing files stay in their current location.</string>
+    <string name="folder_error">Choose a writable folder with a valid name.</string>
+    <string name="folder_empty">Empty folder</string>
+    <string name="updates">Aeri updates</string>
+    <string name="update_title">Aeri %1$s is available</string>
+    <string name="update_message">Review the update and download it over Wi-Fi.</string>
+    <string name="review">Review</string>
+    <string name="install_question">Download the latest version over Wi-Fi? Aeri will verify the app and Android will ask you to install it.</string>
+    <string name="verifying">Downloading and verifying Aeri…</string>
+    <string name="no_new">You already have the latest version.</string>
+    <string name="update_error">Unable to download or verify a compatible update. Check your Wi-Fi connection and try again.</string>
+    <string name="install_permission">Allow Android to install updates from Aeri to continue. You can revoke this permission afterward.</string>
+    <string name="checking">Checking for updates over Wi-Fi…</string>
+    <string name="offline">Connect to a network and try again.</string>
+</resources>

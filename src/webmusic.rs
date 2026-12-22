@@ -601,7 +601,7 @@ fn feed_of(resp: &Value) -> anyhow::Result<Option<Feed>> {
 /// takes the format it's saved in first: AAC only for an .m4a, Opus first for an .opus.
 fn pick_format(formats: &[Value], want: Want) -> Option<&Value> {
     let itags: &[u64] = match want {
-        Want::Play => &[774, 141, 251, 140, 139],
+        Want::Play | Want::Best => &[774, 141, 251, 140, 139],
         Want::Aac => &[141, 140, 139],
         Want::Opus => &[774, 251, 141, 140, 139],
     };

@@ -1,5 +1,10 @@
 //! JNI boundary. Never wait for a picker or a browser on the native event loop.
 pub mod files;
+pub mod network;
+mod policy;
+
+pub static SAVE_NOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static HIDE_SEARCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 use android_activity::AndroidApp;
 use jni::{JNIEnv, JavaVM, objects::{GlobalRef, JObject, JString, JValue}};
@@ -86,6 +91,17 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_command(
     let Ok(event) = env.get_string(&event) else { return };
     let event = String::from(event);
     let ev = match event.as_str() {
+        "save-state" => {
+            SAVE_NOW.store(true, std::sync::atomic::Ordering::Release);
+            wake();
+            return;
+        }
+        "keyboard-closed" => {
+            HIDE_SEARCH.store(true, std::sync::atomic::Ordering::Release);
+            wake();
+            return;
+        }
+        "network" => { network::update(at as u64); return; }
         "microphone" => {
             MIC_REPLY.store(if at == 1 { 1 } else { -1 }, std::sync::atomic::Ordering::Release);
             wake();
@@ -213,6 +229,11 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_edit(
     use egui::{Event, ImeEvent, Key};
     let Ok(text) = env.get_string(&value) else { return };
     let text = String::from(text);
+    if action == 6 {
+        *network::VOICE.lock().unwrap() = Some(text);
+        wake();
+        return;
+    }
     let mut queue = INPUT.lock().unwrap();
     match action {
         0 => queue.push(Event::Text(text)),

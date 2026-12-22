@@ -3009,7 +3009,16 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_storage(app, ui);
         }
         SettingsTab::About => {
+            #[cfg(not(target_os = "android"))]
             settings_updates(app, ui);
+            #[cfg(target_os = "android")]
+            settings_section(ui, tr!("settings-updates"), None, None, |ui| {
+                setting_row(ui, tr!("settings-updates"), Some(tr!("android-weekly")), |ui| {
+                    if pill(ui, tr!("settings-check-now"), None, false).clicked() {
+                        crate::android::send("updates", "");
+                    }
+                });
+            });
             settings_about(app, ui);
             if !filtering() {
                 settings_sign_off(app, ui);
@@ -3235,6 +3244,16 @@ fn channel_picker(app: &mut App, ui: &mut Ui) {
 /// Settings › Playback.
 fn settings_playback(app: &mut App, ui: &mut Ui) {
     settings_section(ui, tr!("settings-playback"), None, None, |ui| {
+        #[cfg(target_os = "android")]
+        {
+            setting_row(ui, tr!("android-data-saver"), Some(tr!("android-data-desc")), |ui| {
+                let mut on = crate::android::network::enabled();
+                if toggle(ui, &mut on, tr!("android-data-saver")).changed() {
+                    crate::android::send("data-saver", if on { "1" } else { "0" });
+                }
+            });
+            divider(ui);
+        }
         setting_row(ui, tr!("settings-autoplay"), Some(tr!("settings-autoplay-desc")), |ui| {
             toggle(ui, &mut app.autoplay, tr!("settings-autoplay"));
         });
@@ -3818,6 +3837,8 @@ fn settings_downloads(app: &mut App, ui: &mut Ui) {
         divider(ui);
         use crate::downloads::FileFormat;
         let label = |f: FileFormat| match f {
+            #[cfg(target_os = "android")]
+            FileFormat::Original => tr!("android-original"),
             FileFormat::Aac => tr!("settings-file-format-aac"),
             FileFormat::Opus => tr!("settings-file-format-opus"),
             FileFormat::Mp3 => tr!("settings-file-format-mp3"),
@@ -5143,7 +5164,10 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         // Text can't be selected in the app: the version for a bug report is copied
         // with the button, or a double-click on the row.
         // The bare version, as the bug report's version field wants it.
+        #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
+        #[cfg(target_os = "android")]
+        let version = "0.5.0-android.9".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

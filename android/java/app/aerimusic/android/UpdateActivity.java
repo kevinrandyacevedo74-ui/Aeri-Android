@@ -1,0 +1,96 @@
+package app.aerimusic.android;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.widget.Toast;
+
+public final class UpdateActivity extends Activity {
+    private final int permission = 291;
+    private Updates transfer;
+    private AlertDialog progress;
+    private Release release;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        setFinishOnTouchOutside(false);
+        progress = new AlertDialog.Builder(this).setMessage(R.string.checking)
+            .setOnCancelListener(d -> finish()).show();
+        Updates lookup = new Updates(this);
+        transfer = lookup;
+        new Thread(() -> {
+            try {
+                Release r = lookup.latest();
+                long installed = Updates.installed(this).getLongVersionCode();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    progress.dismiss();
+                    if (r == null || r.code <= installed) { message(R.string.no_new); return; }
+                    release = r;
+                    new AlertDialog.Builder(this).setTitle(getString(R.string.update_title, r.tag))
+                        .setMessage(R.string.install_question)
+                        .setPositiveButton(R.string.download, (d,i) -> start())
+                        .setNegativeButton(android.R.string.cancel, (d,i) -> finish())
+                        .setOnCancelListener(d -> finish()).show();
+                });
+            } catch (Exception e) { runOnUiThread(() -> message(R.string.update_error)); }
+        }, "aeri-release-info").start();
+    }
+
+    private void start() {
+        progress = new AlertDialog.Builder(this).setMessage(R.string.verifying)
+            .setNegativeButton(android.R.string.cancel, (d,i) -> finish())
+            .setOnCancelListener(d -> finish()).show();
+        Updates run = new Updates(this);
+        transfer = run;
+        new Thread(() -> {
+            try {
+                run.download(this, release);
+                runOnUiThread(this::offer);
+            } catch (Exception e) { runOnUiThread(() -> message(R.string.update_error)); }
+        }, "aeri-verify-update").start();
+    }
+
+    private void offer() {
+        if (isFinishing() || isDestroyed()) return;
+        progress.dismiss();
+        if (getPackageManager().canRequestPackageInstalls()) install();
+        else new AlertDialog.Builder(this).setMessage(R.string.install_permission)
+            .setPositiveButton(android.R.string.ok, (d,i) -> {
+                try {
+                    startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName())), permission);
+                } catch (RuntimeException e) { message(R.string.update_error); }
+            }).setNegativeButton(android.R.string.cancel, (d,i) -> finish())
+            .setOnCancelListener(d -> finish()).show();
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == permission) install();
+    }
+
+    private void install() {
+        if (!getPackageManager().canRequestPackageInstalls()) { finish(); return; }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(UpdateFile.URI, UpdateFile.TYPE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            finish();
+        } catch (RuntimeException e) { message(R.string.update_error); }
+    }
+
+    private void message(int text) {
+        if (isFinishing() || isDestroyed()) return;
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
+        finish();
+    }
+
+    @Override protected void onDestroy() {
+        if (transfer != null) transfer.cancel();
+        if (progress != null) progress.dismiss();
+        super.onDestroy();
+    }
+}

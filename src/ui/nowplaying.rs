@@ -402,7 +402,11 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
         && app.video_choice().is_none()
         && app.playing_as().is_none()
         && app.song_video().is_some();
-    let switch = look.now_playing.show_video_switch
+    #[cfg(target_os = "android")]
+    let video_allowed = !crate::android::network::saving();
+    #[cfg(not(target_os = "android"))]
+    let video_allowed = true;
+    let switch = video_allowed && look.now_playing.show_video_switch
         && super::playback::shows_video_switch(songs_only, app.video_choice(), track.has_video(), app.playing_as().is_some(), song_video_found, app.jam.active());
     // Keep the switch in place. Only give up its space while the sliding controls cover it.
     let switch_at = switch.then(|| song_video_switch_at(app, ui, header).0);
@@ -2340,6 +2344,8 @@ impl CoverClip {
 /// The animated cover's latest frame, and how far it has faded in. Keeps the clip in step
 /// with the song.
 fn cover_clip(app: &mut App, ctx: &egui::Context, track: &crate::model::Track, px: u32, now: f64) -> Option<(egui::TextureHandle, f32)> {
+    #[cfg(target_os = "android")]
+    if crate::android::network::saving() { return None; }
     if !app.animated_covers {
         app.drop_cover_clip(now);
         return None;

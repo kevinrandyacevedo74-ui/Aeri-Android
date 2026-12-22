@@ -510,6 +510,8 @@ impl App {
     /// (and that place's part) is fetched ahead, so Play doesn't wait on YouTube. Only so
     /// much (`stream::HEAD_BLOCKS`): the rest comes once it plays.
     pub(super) fn prefetch_restored(&self) {
+        #[cfg(target_os = "android")]
+        if crate::android::network::mobile() { return; }
         let (Some(at), Some(track)) = (self.resume_at, self.current()) else { return };
         let req = restored_prefetch(track, at, self.playing_as(), self.song_of_current(track), self.jam.active(), crate::downloads::indexed(&track.id));
         if let Some(req) = req {
@@ -714,6 +716,8 @@ impl App {
     /// The video on show, when one is: the music video playing, or the one picked on a
     /// song's switch. Lyrics are timed to the song, so they don't go with it.
     pub(super) fn shown_video(&self) -> Option<&Track> {
+        #[cfg(target_os = "android")]
+        if crate::android::network::saving() { return None; }
         let t = self.playing_track().filter(|t| t.has_video() && !self.jam.active())?;
         (self.video_on() || self.playing_as().is_some()).then_some(t)
     }
@@ -731,6 +735,8 @@ impl App {
     /// The current song's music video, for its Song/Video switch. Asked for the first
     /// time it's wanted, once per song.
     pub(super) fn song_video(&mut self) -> Option<&crate::ytm::MusicVideo> {
+        #[cfg(target_os = "android")]
+        if crate::android::network::saving() { return None; }
         let t = self.current().filter(|t| !t.has_video() && !self.jam.active())?;
         if !self.music_videos.contains_key(&t.id) {
             let t = t.clone();
@@ -783,6 +789,8 @@ impl App {
     /// From a song to its music video, at the same place in the song: the video stands
     /// in for it as a song version does for a video, so it's the same play.
     pub(super) fn play_music_video(&mut self) {
+        #[cfg(target_os = "android")]
+        if crate::android::network::saving() { return; }
         if self.playing_as().is_some() {
             return;
         }
@@ -1455,6 +1463,10 @@ impl App {
 
     /// Fetch whatever plays after the current track so skipping is instant.
     pub(super) fn prefetch_next(&self) {
+        // Gapless handoff has its own near-end staging. On mobile avoid
+        // downloading a whole speculative track when playback has just begun.
+        #[cfg(target_os = "android")]
+        if crate::android::network::mobile() && self.gapless && !self.crossfade { return; }
         // Paused with nothing loaded, the current track's own fetch ahead (`prefetch_restored`)
         // is what's wanted; this one would take its place. Once it plays, the next is fetched.
         if self.resume_at.is_some() {

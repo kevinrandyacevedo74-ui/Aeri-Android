@@ -20,6 +20,8 @@ pub const IOS_PRODUCER_UA: &str = "com.google.ios.youtubeproducer/0.147.945 (iPh
 pub enum Want {
     /// To play: whichever sounds best, Opus or AAC.
     Play,
+    /// Best supported original audio, without a codec preference.
+    Best,
     /// A download saved as .m4a: AAC only.
     Aac,
     /// A download saved as .opus: Opus first, AAC where the song has none.

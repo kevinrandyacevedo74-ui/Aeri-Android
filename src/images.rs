@@ -16,7 +16,18 @@ use crate::backend::Backend;
 const RETRY_AFTER: Duration = Duration::from_secs(30);
 /// Thumbnails up to this size are also kept on disk, so the next launch shows them at
 /// once (the account picture, playlist covers, the home feed).
-const DISK_MAX_FILE: usize = 256 * 1024;
+const DISK_MAX_FILE: usize = if cfg!(target_os = "android") { 768 * 1024 } else { 256 * 1024 };
+
+/// The notification and the on-screen cover can arrive in either order.
+/// Serialize misses for a given cache key and publish whole files atomically.
+#[cfg(target_os = "android")]
+async fn cover_lock(path: &std::path::Path) -> tokio::sync::MutexGuard<'static, ()> {
+    use std::hash::{Hash, Hasher};
+    static LOCKS: [tokio::sync::Mutex<()>; 64] = [const { tokio::sync::Mutex::const_new(()) }; 64];
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    path.hash(&mut h);
+    LOCKS[h.finish() as usize % LOCKS.len()].lock().await
+}
 /// The disk cache is trimmed to this, oldest first, at launch.
 const DISK_BUDGET: u64 = 64 * 1024 * 1024;
 /// A page full of covers doesn't ask for them all at once.
@@ -171,6 +182,8 @@ impl BytesLoader for HttpImages {
                 backend.wake();
                 return;
             }
+            #[cfg(target_os = "android")]
+            let _guard = cover_lock(&file).await;
             if let Ok(bytes) = std::fs::read(&file) {
                 // Touch it, so trimming drops pictures that aren't used any more.
                 let _ = std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(std::time::SystemTime::now()));
@@ -180,6 +193,11 @@ impl BytesLoader for HttpImages {
             }
             let res = async {
                 let _turn = turns.acquire().await;
+                #[cfg(target_os = "android")]
+                let _cell = if crate::android::network::mobile() {
+                    static CELL: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+                    CELL.acquire().await.ok()
+                } else { None };
                 // A theme's picture as the site's other files are asked for: never followed elsewhere.
                 let http = if crate::themes_site::owns(&uri) { crate::themes_site::client(Duration::from_secs(20)).map_err(|e| e.to_string())? } else { http };
                 fetch(&http, &uri, MAX_IMAGE_BYTES).await
@@ -188,7 +206,7 @@ impl BytesLoader for HttpImages {
             let entry = match res {
                 Ok((bytes, mime)) => {
                     if bytes.len() <= DISK_MAX_FILE {
-                        let _ = std::fs::write(&file, &bytes);
+                        let _ = crate::cache::write_atomic(&file, &bytes);
                     }
                     Entry::Ready(Arc::from(bytes), mime)
                 }
@@ -651,13 +669,15 @@ pub fn android_art(backend: &Backend, id: String, url: Option<String>, key: Stri
             bytes
         } else if let Some(uri) = url.filter(|uri| is_http(uri)) {
             let file = disk_path(&dir, &uri);
+            #[cfg(target_os = "android")]
+            let _guard = cover_lock(&file).await;
             if let Ok(bytes) = std::fs::read(&file) {
                 bytes
             } else {
                 if LATEST.load(Relaxed) != generation { return; }
                 let Ok((bytes, _)) = fetch(&http, &uri, MAX_IMAGE_BYTES).await else { return };
                 if bytes.len() <= DISK_MAX_FILE {
-                    let _ = std::fs::write(file, &bytes);
+                    let _ = crate::cache::write_atomic(&file, &bytes);
                 }
                 bytes
             }

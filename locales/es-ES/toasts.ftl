@@ -67,3 +67,10 @@ recognize-android-wait = Acerca el teléfono a la música
 recognize-android-device = No se pudo abrir el micrófono
 recognize-android-quiet = No se oye música. Inténtalo de nuevo.
 android-pip-unavailable = El dispositivo no permite usar la ventana flotante.
+
+android-data-saver = Ahorro de datos móviles
+android-data-desc = Reproduce solo audio con datos móviles. Mantiene las letras y las carátulas. El vídeo vuelve al usar Wi-Fi.
+android-download-network = La conexión cambió a datos móviles. Vuelve a iniciar la descarga para confirmarla.
+android-original = Mejor original
+android-voice = Buscar por voz
+android-weekly = Aeri consulta GitHub cada siete días por Wi-Fi. Tú decides si instalar la actualización.

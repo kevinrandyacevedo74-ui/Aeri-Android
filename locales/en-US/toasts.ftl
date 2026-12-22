@@ -69,3 +69,10 @@ recognize-android-wait = Move closer to the music
 recognize-android-device = Could not open the microphone
 recognize-android-quiet = No music heard. Try again.
 android-pip-unavailable = Picture-in-picture is unavailable on this device.
+
+android-data-saver = Mobile data saver
+android-data-desc = Play audio only on mobile networks. Keep lyrics and artwork. Video returns on Wi-Fi.
+android-download-network = The network switched to mobile data. Start the download again to confirm.
+android-original = Best original
+android-voice = Search by voice
+android-weekly = Aeri checks GitHub every seven days over Wi-Fi. You decide whether to install.

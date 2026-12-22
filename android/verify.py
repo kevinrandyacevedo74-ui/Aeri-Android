@@ -46,7 +46,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='8' versionName='0.5.0-android.8'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='9' versionName='0.5.0-android.9'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-permission: name='android.permission.INTERNET'"):
@@ -54,6 +54,25 @@ for entry in ("package: name='app.aerimusic.android' versionCode='8' versionName
 
 # aapt badging omits launcher aliases. Check the compiled manifest itself.
 tree = sp.check_output([tools / "aapt", "dump", "xmltree", apk, "AndroidManifest.xml"], text=True)
+for entry in ("android.permission.ACCESS_NETWORK_STATE", "android.permission.RECEIVE_BOOT_COMPLETED",
+              "android.permission.POST_NOTIFICATIONS", "android.permission.REQUEST_INSTALL_PACKAGES",
+              "android.permission.BIND_JOB_SERVICE", "app.aerimusic.android.update", ":updates"):
+    require(entry in tree, "Missing Android update or network declaration " + entry)
+for entry in ("android.permission.MANAGE_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"):
+    require(entry not in tree, "Unexpected storage permission " + entry)
+def component(name):
+    block = next((b for b in tree.split("      E: ") if f'=".{name}"' in b), None)
+    require(block is not None, "Missing " + name)
+    return block
+
+
+private = "android:exported(0x01010010)=(type 0x12)0x0"
+require(private in component("Playback") and "android:stopWithTask(0x0101036a)=(type 0x12)0x0" in component("Playback"),
+        "Playback must receive task removal")
+require(private in component("UpdateFile") and private in component("UpdateActivity"), "Update handoff must stay private")
+require("android.permission.BIND_JOB_SERVICE" in component("UpdateJob") and ":updates" in component("UpdateJob"),
+        "Update job must be isolated from playback")
+print("Task removal and private update components OK", flush=True)
 aliases = [block.split("\n      E: ")[0] for block in tree.split("      E: activity-alias ")[1:]]
 ids = "classic official smilering gear wave vinyl lyrics duet kawarp fluent".split()
 require(len(aliases) == len(ids), "Unexpected launcher alias count")
@@ -72,8 +91,8 @@ print("Launcher aliases, native library metadata and microphone permissions OK",
 for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
-    version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([567])'", old_manifest)
-    require(version, "Expected Android build 5, 6 or 7")
+    version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([5678])'", old_manifest)
+    require(version, "Expected Android build 5, 6, 7 or 8")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -81,7 +100,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 8 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 9 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -96,9 +115,14 @@ with TemporaryDirectory() as tmp:
     methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label", "insets"))
     require(not methods - native, f"Missing JNI exports: {methods - native}")
     classes = sp.check_output([tools / "dexdump", dex], text=True)
-    for name in ("AeriActivity", "AeriActivity$Microphone", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
+    for name in ("Route", "Connections", "Folder", "UpdateJob", "UpdateActivity", "Release", "Updates", "UpdateFile", "AeriActivity", "AeriActivity$Microphone", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
     signatures = {
+        "onStartJob": "(Landroid/app/job/JobParameters;)Z",
+        "onStopJob": "(Landroid/app/job/JobParameters;)Z",
+        "onTaskRemoved": "(Landroid/content/Intent;)V",
+        "onCapabilitiesChanged": "(Landroid/net/Network;Landroid/net/NetworkCapabilities;)V",
+        "onActivityResult": "(IILandroid/content/Intent;)V",
         "performEditorAction": "(I)Z",
         "sendKeyEvent": "(Landroid/view/KeyEvent;)Z",
         "commitText": "(Ljava/lang/CharSequence;I)Z",
@@ -146,3 +170,8 @@ with TemporaryDirectory() as tmp:
         sp.run(compiler + ["-d", tmp, repo / f"android/java/app/aerimusic/android/{name}.java",
                            repo / f"android/tests/{name}Test.java"], check=True)
         sp.run(["java", "-cp", tmp, f"app.aerimusic.android.{name}Test"], check=True)
+
+    java = repo / "android/java/app/aerimusic/android"
+    sp.run(compiler + ["-d", tmp, java / "Route.java", java / "Folder.java", java / "Release.java",
+                       repo / "android/tests/MobileTest.java"], check=True)
+    sp.run(["java", "-cp", tmp, "app.aerimusic.android.MobileTest", tmp], check=True)

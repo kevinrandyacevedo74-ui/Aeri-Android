@@ -51,3 +51,17 @@ El reproductor de [vídeo](../src/video.rs) puede utilizar [MediaCodec](../andro
 ## Qué se conserva del proyecto original
 
 Los directorios de escritorio, servicios auxiliares y sitio web forman parte de la distribución del código original. El [archivo de GitHub de escritorio](upstream/github/) conserva sus flujos de trabajo y plantillas. Están fuera de la ruta de ejecución de GitHub Actions para evitar que este repositorio publique instaladores o el sitio web del proyecto base.
+
+## Redes, reproducción y descargas en la prueba 9
+
+[Connections](../android/java/app/aerimusic/android/Connections.java) observa la red predeterminada y comunica transporte, preferencia de ahorro, validación y generación a [Rust](../src/android/network.rs). Al cambiar de red caduca el permiso de descarga anterior. La confirmación se espera fuera del hilo de interfaz. Cuando se activa el ahorro con datos móviles, el reproductor cancela solicitudes de vídeo y portadas animadas. El audio conserva su cola y sus controles.
+
+Las carátulas de la notificación y de la interfaz comparten caché y coordinan lecturas simultáneas. La comprobación de letras guardadas evita buscar una duración remota cuando ya hay letra. La última búsqueda completa con datos se reutiliza hasta 60 segundos para la misma sesión, idioma y filtros. En datos móviles se limita la concurrencia de imágenes y bloques de audio y se conserva la preparación de la transición entre canciones.
+
+[Documents](../android/java/app/aerimusic/android/Documents.java) usa rutas canónicas bajo las carpetas de música privadas de Android. El índice, la edición de etiquetas y la reproducción local necesitan archivos con acceso aleatorio. Los documentos de otros proveedores siguen usando el selector de importación y exportación.
+
+## Actualizaciones en la prueba 9
+
+[UpdateJob](../android/java/app/aerimusic/android/UpdateJob.java) se ejecuta en un proceso independiente del motor de audio. La tarea periódica persiste tras reiniciar el dispositivo y requiere Wi-Fi. La consulta comprueba además que Android haya validado el acceso a Internet. Si se deniegan las notificaciones, el aviso se puede mostrar al volver a la aplicación.
+
+[Updates](../android/java/app/aerimusic/android/Updates.java) consulta la última publicación estable de este repositorio. Las solicitudes y redirecciones HTTPS quedan ligadas a la misma red. Tras la decisión del usuario comprueba el tamaño, el SHA-256 de GitHub, el nombre del paquete, el código creciente de versión, la etiqueta, el SDK mínimo, la biblioteca ARM64 y la coincidencia del certificado con la instalación actual. Un proveedor privado comparte únicamente el APK verificado en lectura con el instalador de Android. Las instalaciones hechas con otra clave no son intercambiables.

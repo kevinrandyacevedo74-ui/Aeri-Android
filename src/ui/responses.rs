@@ -172,6 +172,10 @@ impl App {
         for id in due {
             self.load_list(&id, false, true);
         }
+        #[cfg(target_os = "android")]
+        if !self.search_focused && !self.search_refocus {
+            self.suggest_due = None;
+        }
         if self.suggest_due.is_some_and(|d| now >= d) {
             self.suggest_due = None;
             let q = self.search_text.trim().to_owned();
@@ -286,6 +290,8 @@ impl App {
                 self.mood = Some(m);
             }
             Resp::VideoStream { video_id, max_height, stream } => {
+                #[cfg(target_os = "android")]
+                if crate::android::network::saving() { return; }
                 // Not one asked for before the quality changed.
                 if let Some((id, player, _)) = &mut self.video
                     && *id == video_id
@@ -301,6 +307,8 @@ impl App {
                 }
             }
             Resp::Canvas { video_id, clip } => {
+                #[cfg(target_os = "android")]
+                if crate::android::network::saving() { return; }
                 if let Some(c) = self.cover_clip.as_mut().filter(|c| c.id == video_id) {
                     c.player = clip.clone().map(|url| crate::video::Loop::start(url, self.backend.http(), c.px));
                     c.url = clip;
