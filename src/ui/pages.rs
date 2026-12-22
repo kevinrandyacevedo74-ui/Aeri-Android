@@ -1,5 +1,8 @@
 //! Page bodies. Every page fades and slides in when navigated to.
 
+#[cfg(target_os = "android")]
+use crate::android::files as rfd;
+
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::atomic::Ordering;
@@ -47,7 +50,7 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
         area = area.vertical_scroll_offset(y);
     }
     let out = area.show(ui, |ui| {
-        ui.set_max_width((ui.available_width() - 20.0).max(0.0));
+        ui.set_max_width((ui.available_width() - if ui.available_width() < 540.0 { 10.0 } else { 20.0 }).max(0.0));
         ui.add_space(18.0 * (1.0 - t) + insets[0]);
         // Choosing a match for a transferred song follows onto every page but the
         // transfer's own, so hunting the right version never looks like it lost the pick.
@@ -220,7 +223,7 @@ fn offline(app: &mut App, ui: &mut Ui) {
     let (retry, downloads) = (crate::tr!("ui-try-again"), LibTab::Downloads.label());
     let gap = 8.0 + ui.spacing().item_spacing.x;
     let row = widgets::pill_width(ui, retry, None) + gap + widgets::pill_width(ui, downloads, Some(icon::DOWNLOAD));
-    let bottom = ui.horizontal(|ui| {
+    let bottom = ui.horizontal_wrapped(|ui| {
         ui.add_space(((ui.available_width() - row) / 2.0).max(0.0));
         if pill(ui, retry, None, false).clicked() {
             app.refresh();
@@ -454,7 +457,7 @@ fn find_tools(ui: &mut Ui, find: &mut ListFind, sel: &mut Selection, page: &Page
     let layout = if right { egui::Layout::right_to_left(egui::Align::Center) } else { egui::Layout::left_to_right(egui::Align::Center) };
     // A row of its own height: on a line of its own (under the page's buttons) the rest of
     // the page's height would be taken, with the row centred in it.
-    ui.allocate_ui_with_layout(vec2(ui.available_width(), 38.0), layout, |ui| {
+    ui.allocate_ui_with_layout(vec2(ui.available_width(), 38.0), layout.with_main_wrap(true), |ui| {
         if right {
             find_field(ui, find, sel, page, tracks);
         }
@@ -1457,7 +1460,7 @@ fn scope_tabs(app: &mut App, ui: &mut Ui, q: &str) {
     let shown = app.scope_for(q);
     let mut picked = None;
     ui.add_space(6.0);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         for (scope, label) in [(Scope::Everywhere, "YT Music"), (Scope::Library, crate::tr!("nav-library")), (Scope::Uploads, crate::tr!("nav-uploads"))] {
             if chip(ui, label, scope == shown).clicked() {
@@ -1620,8 +1623,11 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     // Your own playlist's cover opens Edit playlist, where its picture changes too.
     let editable = app.logged_in && !is_album && c.owned && !matches!(id, "LM" | "SE");
     let preview = is_album && !c.thumbs.is_empty();
-    ui.horizontal_top(|ui| {
-        let (img, img_resp) = ui.allocate_exact_size(Vec2::splat(232.0), if editable || preview { Sense::click() } else { Sense::hover() });
+    let stack = ui.available_width() < 560.0;
+    let layout = if stack { egui::Layout::top_down(egui::Align::Min) } else { egui::Layout::left_to_right(egui::Align::Min) };
+    ui.with_layout(layout, |ui| {
+        let side = ui.available_width().min(232.0);
+        let (img, img_resp) = ui.allocate_exact_size(Vec2::splat(side), if editable || preview { Sense::click() } else { Sense::hover() });
         let img = if look.app.header_art_hover != 1.0 { Rect::from_center_size(img.center(), img.size() * (1.0 + (look.app.header_art_hover - 1.0) * theme::anim_bool(ui.ctx(), "header-art-h", img_resp.hovered(), 0.2))) } else { img };
         match look.app.header_art_shadow {
             Some([sy, sb, sa]) => widgets::soft_shadow(ui, img.translate(vec2(0.0, sy)), 10.0, sb, sa),
@@ -1654,10 +1660,10 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                 acts.push(Action::PreviewAlbumCover(c.thumbs.clone()));
             }
         }
-        ui.add_space(26.0);
+        ui.add_space(if stack { 8.0 } else { 26.0 });
         ui.vertical(|ui| {
             let full = ui.available_width();
-            ui.add_space(24.0);
+            ui.add_space(if stack { 4.0 } else { 24.0 });
             ui.vertical(|ui| {
                 ui.set_max_width(full.min(760.0));
                 let kind = if is_album { tr!("ui-album") } else if c.is_show() { tr!("ui-podcast") } else { tr!("transfer-playlist") };
@@ -2580,7 +2586,7 @@ pub(super) fn filter_show(ui: &mut Ui, text: &str) -> bool {
 }
 
 /// A window narrower than this has Settings fill it, its categories a page of their own.
-const SETTINGS_NARROW: f32 = 860.0;
+pub(super) const SETTINGS_NARROW: f32 = 860.0;
 /// The sheet's largest size, for a big monitor.
 const SETTINGS_MAX: Vec2 = vec2(1180.0, 860.0);
 const SETTINGS_NAV: f32 = 236.0;
@@ -2753,7 +2759,7 @@ fn settings_body(app: &mut App, ui: &mut Ui, rect: Rect) {
     column.set_clip_rect(rect.intersect(ui.clip_rect()));
     area.show_viewport(&mut column, |ui, viewport| {
         let w = ui.available_width();
-        let col = (w - 48.0).clamp(0.0, SETTINGS_COLUMN);
+        let col = (w - if w < 520.0 { 20.0 } else { 48.0 }).clamp(0.0, SETTINGS_COLUMN);
         let side = ((w - col) / 2.0).min(127.0) as i8;
         egui::Frame::new().inner_margin(egui::Margin { left: side, right: side, top: 0, bottom: 0 }).show(ui, |ui| {
             ui.set_width(col);
@@ -3785,10 +3791,13 @@ fn settings_storage(app: &mut App, ui: &mut Ui) {
                 app.dialog = Some(super::Dialog::ConfirmClearHistory);
             }
             if pill(ui, tr!("settings-export-history"), None, false).clicked() {
-                let path = super::picking(|| {
+                let pick = || super::picking(|| {
                     rfd::FileDialog::new().set_title(tr!("settings-export-history")).add_filter("JSON Lines", &["jsonl"]).set_file_name("listening history.jsonl").save_file()
                 });
-                if let Some(path) = path {
+                #[cfg(target_os = "android")]
+                app.listening.pick_export(pick);
+                #[cfg(not(target_os = "android"))]
+                if let Some(path) = pick() {
                     app.listening.export(path);
                 }
             }
@@ -6048,6 +6057,20 @@ fn setting_row_response(ui: &mut Ui, title: &str, desc: Option<&str>, control_w:
     // more, as wide as it was last frame, so the text never runs under it.
     let drawn = ui.scope_id().with(("setting-control", title));
     let control_w = control_w.max(ui.data(|d| d.get_temp::<f32>(drawn)).unwrap_or(0.0));
+    if w < control_w + 220.0 {
+        let row = ui.vertical(|ui| {
+            ui.set_width(w);
+            ui.add_space(10.0);
+            ui.label(RichText::new(title).font(theme::semibold(14.5)).color(theme::text()));
+            if let Some(d) = desc {
+                ui.label(RichText::new(d).font(theme::regular(12.5)).color(theme::text_dim()));
+            }
+            ui.add_space(4.0);
+            ui.allocate_ui_with_layout(vec2(w, 44.0), egui::Layout::right_to_left(egui::Align::Center).with_main_wrap(true), control);
+            ui.add_space(6.0);
+        });
+        return Some(row.response);
+    }
     let text_w = (w - control_w - 20.0).max(200.0);
     let base = widgets::ui_base();
     let title_g = widgets::galley_based(ui, title, theme::semibold(14.5), theme::text(), text_w, base);

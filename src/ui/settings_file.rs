@@ -4,6 +4,9 @@
 //! else from the vault, and not what belongs to this computer (the window's place, the
 //! audio device, the downloads folder, opening at sign-in).
 
+#[cfg(target_os = "android")]
+use crate::android::files as rfd;
+
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -174,7 +177,10 @@ impl App {
                 // What's on screen now, not what was last saved.
                 eframe::App::save(self, storage);
                 let text = export(|k| storage.get_string(k));
-                match std::fs::write(&path, text) {
+                let written = std::fs::write(&path, text);
+                #[cfg(target_os = "android")]
+                let written = written.and_then(|_| crate::android::files::publish(&path));
+                match written {
                     Ok(()) => self.toast(crate::tr!("status-settings-exported")),
                     Err(e) => {
                         log::warn!("settings: couldn't export: {e}");

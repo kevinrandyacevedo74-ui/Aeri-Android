@@ -653,6 +653,8 @@ async fn with_newer<T, F: Future<Output = (Option<SystemTime>, anyhow::Result<T>
 /// `cancel`: the stream isn't wanted any more, so a wait for it, or for yt-dlp, ends
 /// (`Cancelled`).
 pub async fn resolve(http: &reqwest::Client, data_dir: &Path, cookie: &str, video_id: &str, format: Format, cancel: Cancel<'_>) -> anyhow::Result<Stream> {
+    // Desktop helper binaries are not Android executables.
+    anyhow::ensure!(!cfg!(target_os = "android"), "yt-dlp is unavailable on Android");
     let until = Instant::now() + FETCH_WAIT;
     let (bin, newer) = ensure(http, data_dir, YTDLP, until, cancel).await?;
     // Signed in, yt-dlp can't get at the audio without solving YouTube's challenges: with

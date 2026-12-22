@@ -81,6 +81,20 @@ struct Now {
     playing: bool,
 }
 
+#[cfg(target_os = "android")]
+struct Icon;
+
+#[cfg(target_os = "android")]
+fn build(_: image::RgbaImage, _: impl Fn() + Send + Sync + Clone + 'static) -> anyhow::Result<Icon> {
+    Err(Unsupported("Android".into()).into())
+}
+
+#[cfg(target_os = "android")]
+impl Icon {
+    fn set_shown(&self, _: bool) {}
+    fn set_now(&self, _: &Now) {}
+}
+
 pub struct Tray {
     #[cfg(not(target_os = "linux"))]
     icon: Icon,
@@ -267,6 +281,7 @@ pub fn finish_interaction() {
     INTERACTING.store(false, Ordering::Relaxed);
 }
 
+#[cfg(not(target_os = "android"))]
 #[cfg(not(target_os = "linux"))]
 mod desktop {
     use std::sync::Once;
@@ -354,6 +369,7 @@ mod desktop {
 }
 
 #[cfg(not(target_os = "linux"))]
+#[cfg(not(target_os = "android"))]
 use desktop::{Icon, build};
 
 #[cfg(target_os = "linux")]

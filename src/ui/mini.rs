@@ -1049,6 +1049,15 @@ impl Mini {
 
     /// Switch to the strip or back. The full window leaves full screen first (the caller's).
     /// `video`: going to the mini player with a video on show, which it then plays.
+    #[cfg(target_os = "android")]
+    pub fn toggle(&mut self, _: &egui::Context, _: f64, video: bool) {
+        if !self.on {
+            VIDEO.store(video, std::sync::atomic::Ordering::Relaxed);
+            crate::android::send("pip", "");
+        }
+    }
+
+    #[cfg(not(target_os = "android"))]
     pub fn toggle(&mut self, ctx: &egui::Context, now: f64, video: bool) {
         if self.switch.is_some() {
             return;
@@ -1195,6 +1204,14 @@ impl Mini {
 
     /// Once a frame: drive a switch, note the strip's place, keep the size limits right.
     /// `fullscreen`: the app's own full screen, which winit doesn't know of.
+    #[cfg(target_os = "android")]
+    pub fn tick(&mut self, _: &egui::Context, _: f64, _: bool) {
+        let was = self.on;
+        self.on = crate::android::PIP.load(std::sync::atomic::Ordering::Relaxed);
+        if was && !self.on { VIDEO.store(false, std::sync::atomic::Ordering::Relaxed); }
+    }
+
+    #[cfg(not(target_os = "android"))]
     pub fn tick(&mut self, ctx: &egui::Context, now: f64, fullscreen: bool) {
         let scale = ctx.input(|i| i.viewport().native_pixels_per_point);
         // winit keeps the limits in pixels: again after a move to another scale or a zoom.

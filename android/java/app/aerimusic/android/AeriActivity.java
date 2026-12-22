@@ -1,0 +1,226 @@
+package app.aerimusic.android;
+
+import android.app.*;
+import android.content.*;
+import android.content.res.Configuration;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.*;
+import android.util.Rational;
+import android.view.*;
+import android.webkit.*;
+import java.util.concurrent.*;
+import org.json.*;
+
+public final class AeriActivity extends NativeActivity {
+    static { System.loadLibrary("aeri"); }
+    static native String label(String action);
+    static native void edit(int action, String text);
+    private Keyboard keyboard;
+    static native void command(String event, long position);
+    private final Documents documents = new Documents(this);
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Dialog browser;
+    private boolean playing;
+    private String track = "";
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        keyboard = new Keyboard(this);
+        addContentView(keyboard, new ViewGroup.LayoutParams(1, 1));
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        route(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        route(intent);
+    }
+
+    private void route(Intent intent) {
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            String scheme = intent.getScheme();
+            if ("aeri".equals(scheme) || "ytm-rs".equals(scheme)) command(intent.getDataString(), 0);
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent intent) {
+        super.onActivityResult(request, result, intent);
+        documents.finish(request, result, intent);
+    }
+
+    @Override public void onPictureInPictureModeChanged(boolean on, Configuration config) {
+        super.onPictureInPictureModeChanged(on, config);
+        command("pip", on ? 1 : 0);
+    }
+
+    @Override protected void onDestroy() {
+        if (browser != null) browser.dismiss();
+        documents.cancel();
+        stopService(new Intent(this, Playback.class));
+        super.onDestroy();
+    }
+
+    // JNI calls arrive on Rust threads. Browser and document requests wait on workers only.
+    public String request(String op, String arg) throws Exception {
+        switch (op) {
+            case "seal": case "unseal": return Vault.protect(arg, op.equals("seal"));
+            case "login": case "lyrics":
+                CompletableFuture<String> reply = new CompletableFuture<>();
+                main.post(() -> openBrowser(op.equals("lyrics"), arg, reply));
+                return reply.get();
+            case "file": case "files": case "save": case "folder":
+                return documents.pick(op, new JSONArray(arg));
+            case "publish": documents.publish(arg); return "";
+            default: main.post(() -> dispatch(op, arg)); return "";
+        }
+    }
+
+    private void dispatch(String op, String arg) {
+        if (isDestroyed()) return;
+        try {
+            switch (op) {
+                case "error": new AlertDialog.Builder(this).setMessage(arg)
+                        .setPositiveButton(android.R.string.ok, null).show(); break;
+                case "forget": CookieManager.getInstance().removeAllCookies(null); break;
+                case "url":
+                    Uri link = Uri.parse(arg);
+                    if ("https".equals(link.getScheme()) || "http".equals(link.getScheme()))
+                        startActivity(new Intent(Intent.ACTION_VIEW, link));
+                    break;
+                case "copy": getSystemService(ClipboardManager.class)
+                        .setPrimaryClip(ClipData.newPlainText("Aeri", arg)); break;
+                case "background": moveTaskToBack(true); break;
+                case "pip":
+                    if (getPackageManager().hasSystemFeature("android.software.picture_in_picture"))
+                        enterPictureInPictureMode(new PictureInPictureParams.Builder()
+                            .setAspectRatio(new Rational(16, 9)).build());
+                    break;
+                case "keyboard": keyboard.show(arg.equals("1")); break;
+                case "fullscreen": fullscreen(arg.equals("1")); break;
+                case "awake":
+                    if (arg.equals("1")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    break;
+                case "track":
+                    track = arg;
+                    if (playing) startService(new Intent(this, Playback.class).putExtra("track", track));
+                    break;
+                case "playing": case "paused":
+                    if (!playing && op.equals("paused")) break;
+                    playing = op.equals("playing");
+                    Intent intent = new Intent(this, Playback.class).putExtra("track", track)
+                        .putExtra("playing", playing).putExtra("position", Long.parseLong(arg));
+                    if (playing) startForegroundService(intent);
+                    else startService(intent);
+                    break;
+                case "stop": playing = false; stopService(new Intent(this, Playback.class)); break;
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("Aeri", op + " unavailable: " + e.getClass().getSimpleName());
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void fullscreen(boolean on) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = getWindow().getInsetsController();
+            if (bars == null) return;
+            bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (on) bars.hide(WindowInsets.Type.systemBars());
+            else bars.show(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(on ?
+                View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : View.SYSTEM_UI_FLAG_VISIBLE);
+        }
+    }
+
+    private void openBrowser(boolean lyrics, String request, CompletableFuture<String> result) {
+        if (isDestroyed() || browser != null) { result.complete(""); return; }
+        try {
+            JSONArray site = lyrics ? null : new JSONArray(request);
+            String start = lyrics ? request : site.getString(0);
+            Uri home = Uri.parse(lyrics ? start : site.getString(1));
+            String key = lyrics ? "" : site.getString(2);
+            Dialog dialog = new Dialog(this, android.R.style.Theme_Material_NoActionBar);
+            WebView web = new WebView(this);
+            browser = dialog;
+            web.getSettings().setJavaScriptEnabled(true);
+            web.getSettings().setDomStorageEnabled(true);
+            web.getSettings().setAllowFileAccess(false);
+            web.getSettings().setAllowContentAccess(false);
+            dialog.setContentView(web);
+            dialog.setOnDismissListener(d -> {
+                browser = null;
+                web.stopLoading();
+                web.destroy();
+                result.complete("");
+            });
+            web.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                    return !"https".equals(req.getUrl().getScheme());
+                }
+                @Override public void onPageFinished(WebView v, String url) {
+                    if (browser != dialog || !atHome(url)) return;
+                    if (!lyrics && atHome(v.getUrl())) {
+                        String all = CookieManager.getInstance().getCookie(home.toString());
+                        if (all == null) return;
+                        for (String part : all.split("; *")) {
+                            if (!part.startsWith(key + "=") || part.length() <= key.length()+1) continue;
+                            result.complete(key.equals("sp_dc") ? part.substring(key.length()+1) : all);
+                            dialog.dismiss();
+                            break;
+                        }
+                    }
+                }
+                boolean atHome(String url) {
+                    if (url == null) return false;
+                    Uri uri = Uri.parse(url);
+                    return "https".equals(uri.getScheme()) && home.getAuthority().equals(uri.getAuthority());
+                }
+            });
+            if (lyrics) {
+                // The challenge posts to its parent. Check the origin before accepting a response.
+                web.setWebChromeClient(new WebChromeClient() {
+                    @Override public boolean onJsPrompt(WebView v, String url, String msg, String value, JsPromptResult prompt) {
+                        prompt.cancel();
+                        if (browser == dialog && start.equals(url) && start.equals(v.getUrl())
+                                && "turnstile-token".equals(msg) && value != null && !value.isEmpty()) {
+                            result.complete(value);
+                            main.post(dialog::dismiss);
+                        }
+                        return true;
+                    }
+                });
+                String script = "window.addEventListener('message',e=>{if(e.origin===location.origin"
+                    + "&&e.data&&e.data.type==='turnstile-token')prompt(e.data.type,e.data.token)})";
+                web.setWebViewClient(new WebViewClient() {
+                    @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
+                        if (start.equals(url)) v.evaluateJavascript(script, null);
+                    }
+                    @Override public void onPageFinished(WebView v, String url) {
+                        if (start.equals(url)) v.evaluateJavascript(script, null);
+                    }
+                });
+                main.postDelayed(() -> { if (browser == dialog) dialog.dismiss(); }, 120000);
+            }
+            dialog.show();
+            if (lyrics) {
+                dialog.getWindow().getDecorView().setAlpha(0);
+                dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+                main.postDelayed(() -> {
+                    if (browser == dialog) {
+                        dialog.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+                        dialog.getWindow().getDecorView().setAlpha(1);
+                    }
+                }, 15000);
+            }
+            web.loadUrl(start);
+        } catch (Exception error) {
+            result.completeExceptionally(error);
+            if (browser != null) browser.dismiss();
+        }
+    }
+}

@@ -16,6 +16,9 @@
 //! (loose, or in another list's folder) stays where it is. With `per_artist` on too, an
 //! album's folder goes in one named after its artist.
 
+#[cfg(target_os = "android")]
+use crate::android::files as rfd;
+
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -138,6 +141,12 @@ const DEFAULT_NAMES: [&str; 2] = ["Aeri", "ytm-rs"];
 
 /// The system's Music folder. `YTM_MUSIC_DIR` is another to use, for test runs: without it
 /// they'd be in the listener's own.
+#[cfg(target_os = "android")]
+fn music_folder() -> PathBuf {
+    crate::data_dir().join("Music")
+}
+
+#[cfg(not(target_os = "android"))]
 fn music_folder() -> PathBuf {
     // Tests never see the real one, whatever they call.
     #[cfg(test)]

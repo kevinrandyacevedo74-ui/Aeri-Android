@@ -9,8 +9,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::Sender;
-use souvlaki::{LoopStatus, MediaControlEvent, MediaControls, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig, SeekDirection};
+use souvlaki::{LoopStatus, MediaControlEvent, MediaMetadata, MediaPlayback, MediaPosition, PlatformConfig, SeekDirection};
 
+#[cfg(not(target_os = "android"))]
+use souvlaki::MediaControls;
+#[cfg(target_os = "android")]
+use crate::android::MediaControls;
 use crate::ui::Repeat;
 
 /// How far a seek from the OS without an amount of its own goes (fast forward and rewind).

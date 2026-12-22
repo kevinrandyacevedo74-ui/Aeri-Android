@@ -1,0 +1,65 @@
+# Aeri para Android
+
+Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+
+## Arquitectura y alcance
+
+El original dibuja la interfaz en Rust con egui y eframe, reproduce audio con rodio y CPAL, almacena el historial en SQLite y utiliza su propio cliente de YouTube Music. El código de arranque compartido está en [src/app.rs](../src/app.rs). El ejecutable de escritorio lo incluye desde [main.rs](../src/main.rs). En Android [lib.rs](../src/lib.rs) lo compila como biblioteca nativa y [android_main](../src/android/mod.rs) recibe la actividad de Android. El catálogo y la reproducción siguen usando el backend original. Se mantienen los temas, recursos gráficos, tipografías, traducciones, animaciones y controles de Aeri.
+
+La ventana mínima de escritorio de 760 × 480 puntos deja de aplicarse en Android. La distribución se calcula con el espacio de la ventana en puntos lógicos tras aplicar la densidad y el zoom. Al cambiar la orientación también se recalcula la distribución.
+
+| Espacio disponible | Comportamiento previsto |
+| --- | --- |
+| Menos de 720 puntos de ancho o 560 de alto | El botón de la barra superior abre la navegación original en un panel superpuesto desplazable. Incluye atrás, adelante y actualizar. |
+| Ventana de al menos 720 × 560 | Se conserva la barra lateral de escritorio y su opción de contraerla. |
+| Barra del reproductor de menos de 560 puntos útiles | Canción, controles de reproducción y herramientas ocupan tres filas. |
+| De 560 a menos de 760 puntos útiles | Los controles y herramientas comparten la segunda fila. |
+| Desde 760 puntos útiles | Se utiliza la fila de escritorio con sus reglas de ajuste. |
+
+La cola limita su ancho a la ventana. Las cabeceras de colecciones, las pestañas de búsqueda, las letras y los ajustes se reorganizan cuando no caben. En el control compacto de volumen, un toque abre el deslizador y una pulsación prolongada silencia. Atrás sigue la navegación de Aeri y puede mandar la actividad al fondo al llegar al inicio.
+
+## Integraciones y límites conocidos
+
+| Área | Estado de esta compilación |
+| --- | --- |
+| YouTube Music | Conserva las rutas de red originales, entre ellas InnerTube, WebMusic y QuickJS. Faltan pruebas con el servicio en vivo. Android restringe la ejecución de binarios descargados y los auxiliares de escritorio de yt-dlp son incompatibles. El intento de usar ese respaldo devuelve un error. Los contenidos, vídeos y descargas que dependan de él pueden fallar. |
+| Cuentas | Android no ofrece el proceso de inicio de sesión de escritorio. La actividad abre las páginas originales de Google y Spotify en WebView y devuelve la sesión al cliente de Aeri. Google puede rechazar el acceso desde una vista integrada. Las credenciales que guarda Aeri se cifran con una clave de Android Keystore. El WebView mantiene su propio almacén de cookies compartido y la limpieza afecta a ambos sitios. |
+| Audio | Se incluye un servicio multimedia en primer plano, MediaSession, foco de audio y controles en la notificación. La cola y algunos comandos dependen del bucle gráfico. Hay que comprobar cambios de pista, bloqueo de pantalla y reanudación. El servicio termina al destruir la actividad o quitar la tarea. |
+| Archivos | El selector de documentos usa copias temporales privadas para los lectores y escritores originales. La carpeta de descargas se limita al almacenamiento de la aplicación, interno o externo. Desinstalar puede eliminar los datos y descargas. |
+| Ventanas | Android administra la pantalla completa y la imagen en imagen, si el sistema la permite. Las posiciones flotantes libres, la bandeja de sistema, el inicio al abrir sesión, los atajos globales y el reinicio automático del ejecutable carecen de la integración de escritorio. Los ajustes que requieran reiniciar pueden precisar cerrar y abrir el proceso manualmente. |
+| Otras funciones | El proceso de Sing y sus bibliotecas ONNX de escritorio, la captura del audio del sistema para reconocimiento y Discord IPC carecen de adaptación Android. AccessKit de escritorio tampoco está incluido en esta actividad. Algunos ajustes heredados pueden seguir visibles aunque la plataforma no permita su efecto. |
+
+## Compilar y verificar
+
+Desde la raíz del repositorio en Linux x86-64 se necesita Rust estable con el destino ARM64, JDK 17 o 21, herramientas de compilación C/C++, Perl, Python 3.9+, zip y libclang para generar los enlaces de QuickJS. Instalar con el SDK de Android la plataforma 35, Build Tools 35.0.0 y NDK r27d. Ajustar las rutas al SDK y a libclang locales.
+
+```bash
+rustup target add aarch64-linux-android
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+export LIBCLANG_PATH=/usr/lib/llvm-19/lib
+./android/build.sh
+python3 android/verify.py
+```
+
+Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y el icono original. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
+
+El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 492 anchos enteros, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Estas pruebas no renderizan pantallas ni ejecutan el APK.
+
+## Validación pendiente en dispositivo
+
+Con un dispositivo de pruebas ARM64 autorizado por ADB se puede iniciar la compilación local con los siguientes comandos.
+
+```bash
+adb install -r target/android/Aeri-arm64-debug.apk
+adb shell am start -W -n app.aerimusic.android/.AeriActivity
+```
+
+1. Comprobar el arranque en frío, el acceso sin cuenta y la carga de la página de inicio. Repetir en teléfono compacto, teléfono grande y tablet. Incluir Android 9 y 15 o posterior.
+2. Comparar con escritorio usando el mismo tema y los mismos contenidos. Girar con la búsqueda, el teclado, un menú, la cola y los ajustes abiertos. Probar pantalla dividida, títulos largos, zoom y navegación gestual. Comprobar que cada control sigue visible o accesible y que la rotación conserva el estado.
+3. Probar inicio, cancelación, persistencia y cierre de sesión con cuentas de prueba. Registrar los rechazos del proveedor sin registrar datos de sesión. Verificar biblioteca, listas y favoritos.
+4. Reproducir varias pistas seguidas, buscar dentro de una canción, cambiar la velocidad, abrir letras y vídeo. Bloquear la pantalla, usar auriculares y la notificación, interrumpir con otra fuente de audio y volver desde imagen en imagen.
+5. Verificar descargas, reproducción de archivos guardados, importación de letras, temas y exportaciones. Comprobar cancelación del selector y falta de espacio.
+6. Medir arranque, tiempos de fotograma, batería, memoria y cortes de audio durante desplazamiento, rotación y reproducción prolongada. Comparar cada incidencia con la misma versión de escritorio.
+
+En el entorno de compilación no había dispositivo Android ni emulador operativo. Tampoco se ejecutó la suite completa de escritorio, que requiere dependencias de desarrollo de ALSA, GTK y WebKitGTK en Linux.

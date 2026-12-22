@@ -256,6 +256,16 @@ impl History {
         let _ = self.tx.send(Msg::Clear);
     }
 
+    #[cfg(target_os = "android")]
+    pub fn pick_export(&self, pick: impl FnOnce() -> Option<PathBuf> + Send + 'static) {
+        let tx = self.tx.clone();
+        std::thread::spawn(move || {
+            if let Some(path) = pick() {
+                let _ = tx.send(Msg::Export(path));
+            }
+        });
+    }
+
     pub fn export(&self, path: PathBuf) {
         let _ = self.tx.send(Msg::Export(path));
     }
@@ -617,6 +627,8 @@ fn export(db: &Connection, path: &Path) -> anyhow::Result<usize> {
         }
         out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
         std::fs::rename(&temp, path)?;
+        #[cfg(target_os = "android")]
+        crate::android::files::publish(path)?;
         anyhow::Ok(n)
     })();
     if result.is_err() {

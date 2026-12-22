@@ -856,13 +856,18 @@ impl App {
         }
         // A menu or dialog that's open takes this Esc for itself.
         if esc && !egui::Popup::is_any_open(ctx) && ctx.memory(|m| m.top_modal_layer()).is_none() {
+            if super::shell::close_drawer(ctx) {
+                return;
+            }
             if self.row_drag.take().is_some() {
                 // Just the drag.
             } else if self.fullscreen {
                 self.set_fullscreen(ctx, false);
             } else if self.settings_open && !self.np_open {
                 // A search first, then Settings itself.
-                if self.settings_query.is_empty() {
+                if cfg!(target_os = "android") && self.settings_page && self.settings_query.is_empty() && ctx.content_rect().width() < super::pages::SETTINGS_NARROW {
+                    self.settings_page = false;
+                } else if self.settings_query.is_empty() {
                     self.settings_open = false;
                 } else {
                     self.settings_query.clear();
@@ -870,6 +875,15 @@ impl App {
             } else if self.queue.sel.on && self.queue_shown() {
                 // Picking in the queue: its Esc, not the panel behind the picks.
                 self.queue.sel.clear();
+            } else if cfg!(target_os = "android") && !self.np_open {
+                if self.queue_open {
+                    self.queue_open = false;
+                } else if !self.back.is_empty() || self.search_all_shown().is_some() {
+                    self.nav_back(ctx);
+                } else {
+                    #[cfg(target_os = "android")]
+                    crate::android::send("background", "");
+                }
             } else {
                 self.np_open = false;
             }
@@ -994,6 +1008,8 @@ impl App {
     }
 
     pub(super) fn set_fullscreen(&mut self, ctx: &egui::Context, on: bool) {
+        #[cfg(target_os = "android")]
+        crate::android::send("fullscreen", if on { "1" } else { "0" });
         self.fullscreen = on;
         self.video_full = false;
         // A seek dragged when the view changed under it ends, and the cover player starts out shown.

@@ -33,6 +33,8 @@
   <img src="docs/readme/v3/hero.webp" alt="Aeri playing the cure by Olivia Rodrigo with synced lyrics in the Apple Music theme, in front of the Home page, with the mini player floating over both" width="100%">
 </p>
 
+[Experimental Android build for phones and tablets](android/README.md) · Build instructions and known limitations (Spanish)
+
 ## Why Aeri
 
 Most YouTube Music desktop apps are the website running in a hidden browser. Aeri draws everything itself, so it starts quickly, stays light and leaves your memory for everything else.

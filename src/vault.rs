@@ -111,12 +111,24 @@ mod file {
     /// What the file holds. Its mode keeps other users out where files have one; on
     /// Windows they don't, so there it's encrypted to the signed-in Windows user, as the
     /// Credential Manager's entries are: another account or another PC can't read it.
-    #[cfg(not(windows))]
+    #[cfg(target_os = "android")]
+    fn seal(secret: &[u8]) -> anyhow::Result<Vec<u8>> {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        Ok(crate::android::call("seal", &STANDARD.encode(secret))?.into_bytes())
+    }
+
+    #[cfg(target_os = "android")]
+    fn unseal(sealed: Vec<u8>) -> anyhow::Result<Vec<u8>> {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        Ok(STANDARD.decode(crate::android::call("unseal", std::str::from_utf8(&sealed)?)?)?)
+    }
+
+    #[cfg(not(any(windows, target_os = "android")))]
     fn seal(secret: &[u8]) -> anyhow::Result<Vec<u8>> {
         Ok(secret.to_vec())
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "android")))]
     fn unseal(sealed: Vec<u8>) -> anyhow::Result<Vec<u8>> {
         Ok(sealed)
     }

@@ -44,7 +44,7 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
     // and around a floating bar it shows the whole way.
     let sheet = screen.translate(vec2(0.0, screen.height() * (1.0 - t)));
     // Its content, where it sits once the sheet is up: above the bar, moving with the sheet.
-    let content_h = if app.fullscreen { screen.height() } else { screen.height() - app.bar_height() };
+    let content_h = if app.fullscreen { screen.height() } else { screen.height() - app.bar_height(ctx) };
     let rect = Rect::from_min_size(sheet.min, vec2(sheet.width(), content_h));
     let look = app.look();
     let video_only = app.fullscreen && app.video_full;
@@ -87,6 +87,8 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, now: f64) {
                 }
             }
             let [pad_x, pad_y] = look.now_playing.fullscreen_padding.filter(|_| app.fullscreen).unwrap_or([32.0, 20.0]);
+            let pad_x = if rect.width() < 540.0 { pad_x.min(10.0) } else { pad_x };
+            let pad_y = if rect.height() < 480.0 { pad_y.min(6.0) } else { pad_y };
             let area = rect.shrink2(vec2(pad_x, pad_y));
             let behind = behind_panel(app, ui.ctx(), area, now);
             backdrop(app, ui, sheet, shown, now, behind);
@@ -268,7 +270,7 @@ fn backdrop(app: &mut App, ui: &mut Ui, rect: Rect, clip: Rect, now: f64, behind
 fn visualizer(app: &App, painter: &egui::Painter, rect: Rect) {
     let bars = app.audio.status.spectrum();
     // On the content's bottom edge: the player bar covers the backdrop below it.
-    let bottom = if app.fullscreen { rect.bottom() } else { rect.bottom() - app.bar_height() };
+    let bottom = if app.fullscreen { rect.bottom() } else { rect.bottom() - app.bar_height(painter.ctx()) };
     let (gap, max_h) = (4.0, rect.height() * 0.22);
     let w = (rect.width() - gap * (bars.len() + 1) as f32) / bars.len() as f32;
     let color = theme::with_alpha(app.accent_color(), 0.35);
@@ -341,7 +343,11 @@ fn body(app: &mut App, ui: &mut Ui, now: f64) {
     let area = ui.max_rect();
     let video = app.shown_video().cloned();
     let video_mode = video.is_some();
-    let (header, content) = np_rects(area, app.fullscreen);
+    let (header, mut content) = np_rects(area, app.fullscreen);
+    let separate_tabs = area.width() < 760.0;
+    if separate_tabs {
+        content.min.y += 42.0;
+    }
     // Decided every frame, a video's too, so what it was is never one from before a resize.
     let wide = content_wide(ui.ctx(), content);
     let video_lyrics = video_mode && look.now_playing.video_lyrics && !app.no_lyrics() && wide;
@@ -426,6 +432,24 @@ fn classic_header(app: &mut App, ui: &mut Ui, header: Rect, heard: &crate::model
             app.set_fullscreen(ui.ctx(), false);
         }
     }
+    if header.width() < 760.0 {
+        hui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            options_menu(app, ui, heard, lyrics_menu, false);
+        });
+        // Keep the switch in its own row. Even translated tab names stay reachable.
+        let tabs = header.translate(vec2(0.0, header.height()));
+        let mut row = ui.new_child(egui::UiBuilder::new().max_rect(tabs));
+        row.set_clip_rect(tabs.intersect(ui.clip_rect()));
+        egui::ScrollArea::horizontal().id_salt("np-tabs").auto_shrink(false).show(&mut row, |ui| {
+            let mut items = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(ui.cursor().min, tabs.size()))
+                .layout(egui::Layout::left_to_right(egui::Align::Center)));
+            let w = ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::unique("tab-width"))).unwrap_or(tabs.width());
+            let (used, _) = header_extras(app, &mut items, w, 1.0, 1.0, true, no_lyrics, video_mode, None);
+            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("tab-width"), used));
+            ui.allocate_space(vec2(used, tabs.height()));
+        });
+        return Rect::NOTHING;
+    }
     hui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
         ui.add_space(super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 0.0));
         let menu_right = ui.cursor().right();
@@ -437,7 +461,7 @@ fn classic_header(app: &mut App, ui: &mut Ui, header: Rect, heard: &crate::model
         let (full_w, focused, open) = ui.ctx().data(|d| d.get_temp::<(f32, bool, bool)>(id)).unwrap_or((220.0, false, false));
         // Around the ⋯ button and where they'll show, a little below the header too.
         let near = Rect::from_min_max(pos2(ui.cursor().right() - full_w - 48.0, header.top()), pos2(menu_right + 24.0, header.bottom() + 24.0));
-        let hovered = extras_hovered(ui.input(|i| i.pointer.hover_pos()), near, switch_at, open);
+        let hovered = cfg!(target_os = "android") || extras_hovered(ui.input(|i| i.pointer.hover_pos()), near, switch_at, open);
         let t = theme::anim_bool(ui.ctx(), "np-header-extras", hovered || focused, 0.2);
         if t <= 0.0 {
             ui.ctx().data_mut(|d| d.insert_temp(id, (full_w, false, false)));
@@ -970,7 +994,7 @@ fn np_rects(area: Rect, fullscreen: bool) -> (Rect, Rect) {
 fn portrait_layout(ctx: &egui::Context, content: Rect) -> bool {
     let id = egui::Id::unique("np-portrait");
     let was = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
-    let now = is_portrait(content.size(), was);
+    let now = content.height() >= 380.0 && (is_portrait(content.size(), was) || content.width() < 540.0 && content.height() > content.width());
     if now != was {
         ctx.data_mut(|d| d.insert_temp(id, now));
     }
@@ -1008,7 +1032,8 @@ fn portrait_panel(look: &crate::preset::Preset, content: Rect, fullscreen: bool)
     let top_pad = (content.height() * 0.03).clamp(16.0, 48.0);
     // Up to about half the height, but the panel under it keeps 600 points at least: a few
     // lines even in a theme with large lyrics, in a window only just tall enough to stack.
-    let column = (content.height() * 0.48).min(content.height() - 600.0);
+    let panel_min = (content.height() * 0.52).min(600.0);
+    let column = (content.height() * 0.48).min(content.height() - panel_min);
     let max_h = (column - top_pad - above - below - 16.0).max(100.0);
     let cs = &look.cover;
     // The theme's limit, but not its steps by window width: here the cover has the whole width.

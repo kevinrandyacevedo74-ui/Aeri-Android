@@ -360,7 +360,10 @@ mod os {
     pub struct Hold;
 
     impl Hold {
-        pub fn set(&mut self, _: Keep) {}
+        pub fn set(&mut self, keep: Keep) {
+            #[cfg(target_os = "android")]
+            crate::android::send("awake", if keep == Keep::Display { "1" } else { "0" });
+        }
     }
 }
 

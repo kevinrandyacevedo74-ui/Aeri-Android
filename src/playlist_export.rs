@@ -1,5 +1,8 @@
 //! Save a playlist's track metadata in its original order.
 
+#[cfg(target_os = "android")]
+use crate::android::files as rfd;
+
 use std::collections::HashSet;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -50,6 +53,8 @@ impl Format {
             out.flush()?;
             drop(out);
             std::fs::rename(&temp, path)?;
+        #[cfg(target_os = "android")]
+        crate::android::files::publish(path)?;
             Ok(())
         })();
         if result.is_err() {
