@@ -2615,23 +2615,24 @@ fn options_menu(app: &mut App, ui: &mut Ui, track: &crate::model::Track, lyrics:
     }
     widgets::menu_popup(&resp).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         // Kept short: the song's first actions as icons, the lyrics sources behind one row.
-        widgets::menu_body(ui, 256.0);
-        heard_action_icons(app, ui, track);
-        menu_divider(ui);
-        if lyrics {
-            lyric_options(app, ui);
+        widgets::menu_list(ui, 256.0, |ui| {
+            heard_action_icons(app, ui, track);
             menu_divider(ui);
-        }
-        if app.shown_video().is_some() {
-            quality_rows(app, ui);
-            menu_divider(ui);
-        }
-        // Not in a jam: pausing would pause everyone in it.
-        if !app.jam.active() {
-            sleep_row(app, ui);
-            menu_divider(ui);
-        }
-        widgets::song_actions_rest(ui, track, None, None, &mut app.actions);
+            if lyrics {
+                lyric_options(app, ui);
+                menu_divider(ui);
+            }
+            if app.shown_video().is_some() {
+                quality_rows(app, ui);
+                menu_divider(ui);
+            }
+            // Not in a jam: pausing would pause everyone in it.
+            if !app.jam.active() {
+                sleep_row(app, ui);
+                menu_divider(ui);
+            }
+            widgets::song_actions_rest(ui, track, None, None, &mut app.actions);
+        });
     });
     open
 }

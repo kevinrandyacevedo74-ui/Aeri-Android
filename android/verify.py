@@ -45,7 +45,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='4' versionName='0.5.0-android.4'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='5' versionName='0.5.0-android.5'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "launchable-activity: name='app.aerimusic.android.AeriActivity'",
               "uses-permission: name='android.permission.INTERNET'"):
     require(entry in manifest, "Missing manifest entry " + entry)
@@ -53,7 +53,7 @@ for entry in ("package: name='app.aerimusic.android' versionCode='4' versionName
 if len(sys.argv) > 2:
     previous = Path(sys.argv[2])
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
-    require("package: name='app.aerimusic.android' versionCode='3'" in old_manifest, "Expected Android build 3")
+    require("package: name='app.aerimusic.android' versionCode='4'" in old_manifest, "Expected Android build 4")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -61,7 +61,7 @@ if len(sys.argv) > 2:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print("app.aerimusic.android · versionCode 3 → 4 · same certificate SHA-256", current[0], flush=True)
+    print("app.aerimusic.android · versionCode 4 → 5 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:

@@ -5,6 +5,8 @@
 
 mod ab_loop;
 #[cfg(target_os = "android")]
+mod android_bar;
+#[cfg(target_os = "android")]
 mod android_layout;
 #[cfg(target_os = "android")]
 mod android_player;
@@ -372,6 +374,9 @@ pub enum Action {
     OpenNowPlaying(bool),
     /// Into the mini player (true) or back to the full window.
     Mini(bool),
+    /// Expand or collapse the controls below the current page.
+    #[cfg(target_os = "android")]
+    ToggleControls,
     /// Play/pause what's already loaded (a card's button on the playing item).
     TogglePlay,
     /// A song chosen on the search page as the Spotify transfer's match.
@@ -1054,6 +1059,8 @@ pub struct App {
     suggested: suggested::State,
     /// Settings › Content: the suggested songs under your own playlists.
     playlist_suggestions: bool,
+    #[cfg(target_os = "android")]
+    controls_open: bool,
     queue_open: bool,
     /// The side Up next's width, as its left edge was last dragged to.
     queue_w: f32,
@@ -1762,6 +1769,8 @@ impl App {
             np_open: false,
             np_tab: if get("np_art").is_some_and(|v| v == "1") { NpTab::Art } else { NpTab::Lyrics },
             related: Default::default(),
+            #[cfg(target_os = "android")]
+            controls_open: false,
             queue_open: get("queue_open").is_some_and(|v| v == "1"),
             suggested: Default::default(),
             playlist_suggestions: get("playlist_suggestions").is_none_or(|v| v == "1"),
@@ -1973,6 +1982,8 @@ impl App {
     // ---------------------------------------------------------------- navigation
 
     fn go(&mut self, page: Page) {
+        #[cfg(target_os = "android")]
+        { self.controls_open = false; }
         // An episode's show stands where a song's artist does; it opens as the playlist it is.
         let page = match page {
             Page::Artist(id) if crate::ytm::list_id(&id) != id => Page::Playlist(id),
@@ -2345,7 +2356,10 @@ impl App {
     fn stacked_player(&self, ctx: &egui::Context) -> Option<responsive::Player> {
         let c = &self.look().chrome;
         let floating = c.player_bar == crate::preset::PlayerBar::Floating;
-        let w = ctx.content_rect().width() - if floating { c.bar_margin[0] * 2.0 } else { 0.0 };
+        let mut w = ctx.content_rect().width();
+        if floating {
+            w = (w - c.bar_margin[0] * 2.0).min(c.bar_max_px.unwrap_or(f32::MAX));
+        }
         if cfg!(target_os = "android") { responsive::Player::fit(w, self.tempo_on, self.current().is_some()) } else { None }
     }
 
@@ -2355,6 +2369,11 @@ impl App {
         #[cfg(target_os = "android")]
         if android_layout::typing_in_short_window(ctx) {
             return 0.0;
+        }
+        #[cfg(target_os = "android")]
+        if let Some(dock) = self.dock(ctx) {
+            let c = &self.look().chrome;
+            return dock.height + if c.player_bar == crate::preset::PlayerBar::Floating { c.bar_margin[1] } else { 0.0 };
         }
         if let Some(layout) = self.stacked_player(ctx) {
             let c = &self.look().chrome;
@@ -3193,7 +3212,7 @@ impl eframe::App for App {
                     }
                     // The page first, running under the glass, then what's over it.
                     let panel = ui.max_rect();
-                    let row_h = app_style.search_look.height.max(42.0) + if drawer { 3.0 } else { 6.0 };
+                    let row_h = app_style.search_look.height.max(if cfg!(target_os = "android") { 48.0 } else { 42.0 }) + if drawer { 3.0 } else { 6.0 };
                     let top = if under_top { screen.top() } else { panel.top() + row_h };
                     let bottom = if under_bar { screen.bottom() } else { panel.bottom() };
                     let page_rect = egui::Rect::from_min_max(egui::pos2(panel.left(), top), egui::pos2(panel.right(), bottom));

@@ -1,6 +1,14 @@
 # Historial de Aeri Android
 
-Las cuatro entregas se reconstruyeron a partir de sus paquetes de código fuente. Para consultar el código de una versión, abre su enlace. Los cambios de organización y documentación se aplicaron después de importar la entrega 4.
+Las cuatro primeras entregas se reconstruyeron a partir de sus paquetes de código fuente. Para consultar el código de una versión, abre su enlace. Los cambios de organización y documentación se aplicaron después de importar la entrega 4.
+
+## [0.5.0-android.5](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v0.5.0-android.5)
+
+- Inicio, Explorar y Biblioteca se abren desde la barra inferior en ventanas estrechas. Las tablets mantienen el panel lateral cuando cabe.
+- El reproductor compacto muestra la carátula, la canción y los controles principales. Más permite abrir el conjunto completo, incluso sin una canción cargada.
+- Las filas de Inicio se recorren deslizando el dedo. Conservan las flechas cuando sirven para solicitar otra página. Las pestañas de Biblioteca se desplazan en una fila.
+- El tamaño de títulos y portadas responde al ancho disponible. Los botones de artista pueden ocupar varias filas y los menús largos se desplazan.
+- El paquete y el certificado de prueba son compatibles con la entrega 4. Se conservan el servicio de reproducción y los controles de la notificación.
 
 ## [0.5.0-android.4](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/tree/b649b6fbfd7f7a8c58d647251b3508bc6585f841)
 

@@ -763,7 +763,7 @@ pub fn chip_at_least(ui: &mut Ui, label: &str, selected: bool, width: f32) -> Re
     let chips = &crate::preset::active().app.chip_look;
     let weight = if selected { chips.selected_weight.unwrap_or(chips.weight) } else { chips.weight };
     let text = ui.painter().layout_no_wrap(label.to_owned(), theme::weighted(weight, 13.5), Color32::PLACEHOLDER);
-    let (rect, resp) = ui.allocate_exact_size(vec2((text.size().x + 28.0).max(width), chips.height), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2((text.size().x + 28.0).max(width), if cfg!(target_os = "android") { chips.height.max(38.0) } else { chips.height }), Sense::click());
     let resp = named(resp, label).on_hover_cursor(egui::CursorIcon::PointingHand);
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
     let s = theme::anim_bool(ui.ctx(), resp.id.with("s"), selected, 0.2);
@@ -1427,8 +1427,7 @@ pub struct Side {
 pub fn card_menu_contents(ui: &mut Ui, c: &Card, liked: bool, pin: Option<Side>, acts: &mut Vec<Action>) {
     match &c.target {
         Target::Song(t) => song_menu(ui, t, c.album.as_deref(), liked, None, None, acts),
-        t => {
-            menu_body(ui, crate::preset::active().app.menu_look.min_px);
+        t => menu_list(ui, crate::preset::active().app.menu_look.min_px, |ui| {
             if menu_action(ui, Some(icon::PLAY), crate::tr!("ui-play")) {
                 acts.push(Action::PlayCollection(t.clone(), false));
             }
@@ -1483,7 +1482,7 @@ pub fn card_menu_contents(ui: &mut Ui, c: &Card, liked: bool, pin: Option<Side>,
                     acts.push(Action::Share(t.clone()));
                 }
             }
-        }
+        }),
     }
 }
 
@@ -1608,8 +1607,25 @@ pub fn menu_body(ui: &mut Ui, width: f32) {
     // themselves, so it is placed at its full width before it shows. After that, it takes
     // the widest the rows asked for in the frame before.
     let widest = if ui.is_sizing_pass() { 0.0 } else { ui.ctx().data(|d| d.get_temp::<(u64, f32)>(widest_id(ui))).map_or(0.0, |(_, w)| w) };
-    ui.set_width(width.max(widest));
+    let width = width.max(widest);
+    ui.set_width(if cfg!(target_os = "android") { width.min(menu_width(ui)) } else { width });
     ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
+}
+
+fn menu_width(ui: &Ui) -> f32 {
+    (ui.ctx().content_rect().width() - 40.0).max(1.0)
+}
+
+/// Keep the last commands reachable even with a landscape keyboard.
+pub(super) fn menu_list(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui)) {
+    menu_body(ui, width);
+    if cfg!(target_os = "android") {
+        let room = (ui.ctx().content_rect().height() - 64.0).max(48.0);
+        egui::ScrollArea::vertical().max_height(room).min_scrolled_height(40.0)
+            .auto_shrink([false, true]).show(ui, contents);
+    } else {
+        contents(ui);
+    }
 }
 
 /// Where a menu's rows keep the widest of them in a frame, and which frame: under the
@@ -1691,12 +1707,18 @@ fn menu_row_at(ui: &mut Ui, glyph: Option<char>, label: &str, arrow: bool, unlik
     // The label after its icon (or before it, on the right), with room at the end, and as
     // far as the slides below move it: what the menu must be wide enough for.
     let need = text.size().x + if m.icon_right { 52.0 } else { 56.0 } + if opens { 22.0 } else { 0.0 } + m.item_slide.max(0.0) + m.row_slide.max(0.0);
+    let mobile = cfg!(target_os = "android");
+    let text = if mobile && need > menu_width(ui) {
+        let room = (menu_width(ui) - (need - text.size().x)).max(1.0);
+        galley_wrapped_based(ui, label, theme::regular(14.0), theme::text(), room, 2, ui_base())
+    } else { text };
+    let need = if mobile { need.min(menu_width(ui)) } else { need };
     let (id, pass) = (widest_id(ui), ui.ctx().cumulative_pass_nr());
     ui.ctx().data_mut(|d| {
         let widest = d.get_temp_mut_or_default::<(u64, f32)>(id);
         *widest = (pass, if widest.0 == pass { widest.1.max(need) } else { need });
     });
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width().max(need), m.row_px.max(26.0)), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width().max(need), m.row_px.max(if mobile { 44.0_f32.max(text.size().y + 6.0) } else { 26.0 })), Sense::click());
     let response = named(response, label).on_hover_cursor(egui::CursorIcon::PointingHand);
     let lit = response.hovered() || (opens && submenu_open(ui, &response));
     if lit {
@@ -1753,8 +1775,7 @@ pub fn song_hidden(ctx: &egui::Context, id: &str) -> bool {
 /// `remove`: the song's row in your own playlist, when the song can come out. `queued`:
 /// where it is in the queue, for a row of the queue's own.
 pub fn song_menu(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, remove: Option<&PlaylistRemove>, queued: Option<usize>, acts: &mut Vec<Action>) {
-    menu_body(ui, crate::preset::active().app.menu_look.min_px);
-    song_actions(ui, t, album, liked, remove, queued, acts);
+    menu_list(ui, crate::preset::active().app.menu_look.min_px, |ui| song_actions(ui, t, album, liked, remove, queued, acts));
 }
 
 /// The song menu's items, for menus that add their own (now playing's options).
@@ -2599,11 +2620,12 @@ pub fn track_row_with_artist_links(ui: &mut Ui, t: &Track, o: &RowOpts, video_id
             }
         }
     }
-    let more_rect = Rect::from_center_size(pos2(rect.right() - 20.0, cy), Vec2::splat(30.0));
+    let more_size = if cfg!(target_os = "android") { vec2(38.0, rect.height().min(48.0)) } else { Vec2::splat(30.0) };
+    let more_rect = Rect::from_center_size(pos2(rect.right() - 20.0, cy), more_size);
     // Hidden at rest in some themes, not gone: it's there on hover, and right click opens the same menu.
     let more_id = base.id.with("more");
     let open_id = more_id.with("open");
-    if !rl.hover_menu || hovered || ui.data(|d| d.get_temp::<bool>(open_id).unwrap_or(false)) {
+    if cfg!(target_os = "android") || !rl.hover_menu || hovered || ui.data(|d| d.get_temp::<bool>(open_id).unwrap_or(false)) {
         let more = more_button(ui, more_rect, more_id, crate::tr!("ui-song-options"));
         menu_popup(&more).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| song_menu(ui, t, None, o.liked, o.remove.as_ref(), o.queue_remove, acts));
         if rl.hover_menu {
@@ -2800,6 +2822,7 @@ pub fn shelf_header_buttons(ui: &mut Ui, title: &str, strap: Option<&str>, strap
     let mut clicked = None;
     let look = &crate::preset::active().app;
     let compact = cfg!(target_os = "android") && ui.available_width() < 600.0;
+    let heading_px = super::responsive::section_title(ui.available_width(), look.heading_px);
     ui.add_space(if compact { 14.0 } else { 26.0 });
     ui.horizontal(|ui| {
         if compact { ui.spacing_mut().item_spacing.x = 4.0; }
@@ -2814,7 +2837,7 @@ pub fn shelf_header_buttons(ui: &mut Ui, title: &str, strap: Option<&str>, strap
         let icons = 2 * usize::from(arrows.is_some()) + usize::from(hide.is_some());
         let mut room = icons as f32 * (34.0 + ui.spacing().item_spacing.x);
         room += buttons.iter().map(|b| pill_width(ui, b.label, b.glyph) + ui.spacing().item_spacing.x).sum::<f32>();
-        let heading = egui::RichText::new(title).font(theme::weighted(look.heading_weight, look.heading_px)).extra_letter_spacing(look.heading_tracking_em * look.heading_px).color(theme::text());
+        let heading = egui::RichText::new(title).font(theme::weighted(look.heading_weight, heading_px)).extra_letter_spacing(look.heading_tracking_em * heading_px).color(theme::text());
         let icon_only = buttons.iter().any(|b| b.glyph.is_some())
             && egui::WidgetText::from(heading.clone()).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, egui::TextStyle::Body).size().x > ui.available_width() - room;
         if icon_only {

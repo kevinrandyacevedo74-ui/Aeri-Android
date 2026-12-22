@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión experimental 0.5.0-android.4" src="https://img.shields.io/badge/experimental-0.5.0--android.4-9B5DE5?style=flat-square">
+    <img alt="Versión experimental 0.5.0-android.5" src="https://img.shields.io/badge/experimental-0.5.0--android.5-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,6 +26,12 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Versión de prueba.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
+## Cómo moverte por Aeri
+
+En el teléfono, toca **Inicio**, **Explorar** o **Biblioteca** en la barra inferior. Desliza las filas de portadas y las pestañas de la biblioteca hacia los lados. El menú superior sigue dando acceso a las listas y los ajustes.
+
+Al reproducir una canción, toca la carátula o desliza el reproductor hacia arriba para abrir la vista completa. **Más** despliega los controles adicionales. Para volver a la barra compacta, toca **Más** de nuevo o usa Atrás. En horizontal, si hay espacio, la canción y los accesos comparten una fila. Las tablets con suficiente espacio conservan el panel lateral y los controles completos.
+
 ## Qué incluye
 
 | Área | Comportamiento en Android |
@@ -44,11 +50,11 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. La versión actual usa el identificador `app.aerimusic.android`, el código de versión 4 y la API objetivo 35.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. La versión actual usa el identificador `app.aerimusic.android`, el código de versión 5 y la API objetivo 35.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir una entrega anterior en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
-3. Pulsa **Instalar** o **Actualizar**. Las cuatro entregas publicadas comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
+3. Pulsa **Instalar** o **Actualizar**. Las cinco entregas publicadas comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
 
 Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Los archivos **Source code** en ZIP y TAR contienen el código para compilar. Desinstalar Aeri puede borrar tus datos y descargas.
 

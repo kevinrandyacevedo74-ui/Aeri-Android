@@ -1,8 +1,25 @@
-# Aeri para Android · Actualización 4
+# Aeri para Android · Actualización 5
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Cambios en 0.5.0-android.4
+## Cambios en 0.5.0-android.5
+
+Abre el APK y pulsa **Actualizar** sobre la versión 4. Ambas usan el mismo paquete y certificado de prueba. Conserva la instalación anterior para mantener los datos y descargas.
+
+El diseño utiliza el área útil tras descontar las barras del sistema, la cámara y el teclado. Las medidas de la tabla son puntos lógicos para el tema normal. Los márgenes de los temas flotantes se suman aparte.
+
+| Espacio disponible | Distribución al navegar |
+| --- | --- |
+| Menos de 720 puntos de ancho o de 560 de alto | Accesos inferiores a Inicio, Explorar, Biblioteca y Más. El menú lateral sigue disponible. |
+| Altura de 480 puntos o más con accesos inferiores | La navegación ocupa 60 puntos. Con canción, el reproductor añade 62. |
+| Altura inferior a 480 puntos | Iconos sin etiquetas. Con canción y al menos 560 puntos de ancho útil en la barra, se comparte una fila de 62 puntos. |
+| A partir de 720 × 560 puntos | Panel lateral con ancho ajustado al espacio, varias columnas y controles completos. |
+
+**Más** muestra las herramientas del reproductor. Al tocar la canción o deslizarla hacia arriba se abre la vista de reproducción. Por debajo de 320 puntos de ancho en la fila de la canción, Anterior queda disponible en los controles completos. La barra de progreso mantiene su función de búsqueda.
+
+Los encabezados de secciones se adaptan al ancho de la página. Las portadas de álbum y lista se centran cuando van sobre el título. Las pestañas de Biblioteca se recorren horizontalmente y los menús largos de pistas y tarjetas admiten desplazamiento vertical.
+
+## Cambios anteriores en 0.5.0-android.4
 
 La actualización de prueba usa el mismo paquete y certificado que la versión 3. Abre el APK y pulsa **Actualizar** para conservar los datos.
 
@@ -81,6 +98,15 @@ El verificador examina la firma, la alineación, el manifiesto, las clases DEX, 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
 La verificación de la entrega 4 también ejecuta las pruebas originales del modelo, la cola y el orden aleatorio con tipos auxiliares mínimos para la interfaz y Jam. Simula eventos sucesivos de reproducción en el bucle nativo sin fotogramas y comprueba el estado del servicio al cambiar de pista durante el arranque, adelantar en pausa y reanudar. En una página de prueba de 80 secciones, tras la medición inicial, se recalcularon 4 a mitad del recorrido manteniendo una altura de 21 236 puntos. Este resultado mide llamadas de distribución en una prueba de egui. Los tiempos de fotograma y el consumo de batería requieren un dispositivo real.
+
+## Comprobaciones específicas de la actualización 5
+
+1. En vertical, abrir Inicio sin canción y tocar cada destino. Reproducir una pista, tocar la carátula, volver y probar Más y Atrás. Comprobar que la cola y la posición se conservan.
+2. Cambiar entre navegación por gestos y botones. Girar el dispositivo, abrir el teclado en Buscar y volver a la página sin teclado. Revisar el margen de la cámara a ambos lados.
+3. En Biblioteca, deslizar hasta Descargas y volver a la primera pestaña. Abrir un álbum y un artista con títulos largos. Comprobar que todos los botones y la última opción de cada menú quedan accesibles.
+4. En tablet, cambiar la orientación y el tamaño de la ventana. Revisar la barra lateral, la cola y la distribución de las portadas con el tema normal y uno flotante.
+
+Las pruebas automatizadas ejercitan la geometría de la barra para anchos entre 232 y 1024 puntos y cinco alturas. Simulan pulsaciones en las cuatro zonas de navegación, la canción y tres controles de reproducción en dos orientaciones. La validación visual y la respuesta del reproductor en Android siguen pendientes de prueba en hardware.
 
 ## Comprobaciones específicas de la actualización 4
 

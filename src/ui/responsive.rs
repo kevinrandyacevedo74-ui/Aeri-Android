@@ -4,6 +4,15 @@ pub fn drawer(width: f32, height: f32) -> bool {
     cfg!(any(test, target_os = "android")) && (width < 720.0 || height < 560.0)
 }
 
+/// Keep a theme's smaller text, cap desktop display sizes by the page width.
+pub fn page_title(width: f32, preferred: f32) -> f32 {
+    if cfg!(any(test, target_os = "android")) { preferred.min((width * 0.074).clamp(23.0, 32.0)) } else { preferred }
+}
+
+pub fn section_title(width: f32, preferred: f32) -> f32 {
+    if cfg!(any(test, target_os = "android")) { preferred.min((width * 0.056).clamp(18.0, 23.0)) } else { preferred }
+}
+
 pub fn queue_width(window: f32, preferred: f32) -> f32 {
     preferred.min((window - 12.0).max(0.0))
 }

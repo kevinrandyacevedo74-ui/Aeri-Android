@@ -283,13 +283,19 @@ fn card_row(ui: &mut Ui, id: &str, title: &str, cards: &[Card], acts: &mut Vec<A
     release_card_row(ui, id, title, cards, acts, false, None);
 }
 
+// A touch swipe reaches all loaded cards. Keep paging buttons when they
+// also fetch another page from the server.
+fn strip_arrows(ui: &egui::Ui, id: &str, more: bool) -> Option<(bool, bool)> {
+    (!cfg!(target_os = "android") || more).then(|| shelf_arrows(ui, id, more))
+}
+
 /// [`card_row`] with Show all at the end of its heading: whether it was clicked.
 fn card_row_show_all(ui: &mut Ui, id: &str, title: &str, cards: &[Card], acts: &mut Vec<Action>) -> bool {
     if cards.is_empty() {
         return false;
     }
     let g = arrive::group(ui, id);
-    let ((l, r), all) = arrive::item(ui, g, 0, 10.0, |ui| shelf_header_action(ui, title, None, None, Some(shelf_arrows(ui, id, false)), Some(crate::tr!("nav-show-all")), None));
+    let ((l, r), all) = arrive::item(ui, g, 0, 10.0, |ui| shelf_header_action(ui, title, None, None, strip_arrows(ui, id, false), Some(crate::tr!("nav-show-all")), None));
     let nudge = r as i32 - l as i32;
     let (side, gap) = card_metrics(ui, 18.0);
     h_scroll(ui, id, nudge, cards.len(), side, gap, |ui| {
@@ -308,7 +314,7 @@ fn release_card_row(ui: &mut Ui, id: &str, title: &str, cards: &[Card], acts: &m
         return (false, false);
     }
     let g = arrive::group(ui, id);
-    let ((l, r), clicked) = arrive::item(ui, g, 0, 10.0, |ui| widgets::shelf_header_buttons(ui, title, None, None, Some(shelf_arrows(ui, id, more)), button.as_slice(), None));
+    let ((l, r), clicked) = arrive::item(ui, g, 0, 10.0, |ui| widgets::shelf_header_buttons(ui, title, None, None, strip_arrows(ui, id, more), button.as_slice(), None));
     let nudge = r as i32 - l as i32;
     let (side, gap) = card_metrics(ui, 18.0);
     let reached_end = h_scroll(ui, id, nudge, cards.len(), side, gap, |ui| {
@@ -328,7 +334,7 @@ fn song_grid(ui: &mut Ui, rows_ctx: &Rows, liked: &HashSet<String>, acts: &mut V
     let tracks: Vec<&Track> = tracks.iter().filter(|t| rows_ctx.shows(t)).collect();
     let g = arrive::group(ui, id);
     let action = (play_all && !tracks.is_empty()).then_some(crate::tr!("ui-play-all"));
-    let ((l, r), play) = arrive::item(ui, g, 0, 10.0, |ui| shelf_header_action(ui, title, strap, None, Some(shelf_arrows(ui, id, more)), action, hide));
+    let ((l, r), play) = arrive::item(ui, g, 0, 10.0, |ui| shelf_header_action(ui, title, strap, None, strip_arrows(ui, id, more), action, hide));
     if play {
         acts.push(Action::PlayAll(tracks.iter().copied().cloned().collect()));
     }
@@ -820,7 +826,7 @@ fn cards_shelf(ui: &mut Ui, liked: &HashSet<String>, acts: &mut Vec<Action>, id:
 #[allow(clippy::too_many_arguments)]
 fn cards_shelf_buttons(ui: &mut Ui, liked: &HashSet<String>, acts: &mut Vec<Action>, id: &str, title: &str, strap: Option<&str>, thumb: Option<&str>, cards: &[&Card], widescreen: bool, buttons: &[HeaderButton], hide: Option<&mut bool>) -> Option<usize> {
     let g = arrive::group(ui, id);
-    let ((l, r), clicked) = arrive::item(ui, g, 0, 10.0, |ui| widgets::shelf_header_buttons(ui, title, strap, thumb, Some(shelf_arrows(ui, id, false)), buttons, hide));
+    let ((l, r), clicked) = arrive::item(ui, g, 0, 10.0, |ui| widgets::shelf_header_buttons(ui, title, strap, thumb, strip_arrows(ui, id, false), buttons, hide));
     let nudge = r as i32 - l as i32;
     let (side, gap) = card_metrics(ui, 18.0);
     let full = ui.available_width();
@@ -840,7 +846,7 @@ fn cards_shelf_buttons(ui: &mut Ui, liked: &HashSet<String>, acts: &mut Vec<Acti
 fn speed_dial_shelf(ui: &mut Ui, liked: &HashSet<String>, acts: &mut Vec<Action>, id: &str, title: &str, strap: Option<&str>, thumb: Option<&str>, cards: &[&Card], widescreen: bool, hide: Option<&mut bool>) {
     let g = arrive::group(ui, id);
     let ((l, r), history) = arrive::item(ui, g, 0, 10.0, |ui| {
-        shelf_header_action(ui, title, strap, thumb, Some(shelf_arrows(ui, id, false)), Some(crate::tr!("nav-history")), hide)
+        shelf_header_action(ui, title, strap, thumb, strip_arrows(ui, id, false), Some(crate::tr!("nav-history")), hide)
     });
     if history {
         acts.push(Action::Go(Page::Library(LibTab::History)));
@@ -1106,8 +1112,9 @@ fn mood(app: &mut App, ui: &mut Ui, params: &str, now: f64) {
 }
 
 pub(super) fn page_title(ui: &mut Ui, title: &str) {
-    ui.add_space(14.0);
-    ui.label(RichText::new(title).font(theme::bold(34.0)).color(theme::text()));
+    let px = super::responsive::page_title(ui.available_width(), 34.0);
+    ui.add_space(if cfg!(target_os = "android") { 8.0 } else { 14.0 });
+    ui.label(RichText::new(title).font(theme::bold(px)).color(theme::text()));
 }
 
 // ------------------------------------------------------------------ search
@@ -1352,11 +1359,12 @@ fn show_all_pill(ui: &mut Ui) -> bool {
 
 /// A search section's heading, with Show all at its end when there's more than it shows.
 fn search_heading(ui: &mut Ui, title: &str, show_all: bool) -> bool {
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(title).font(theme::bold(24.0)));
+    let px = super::responsive::section_title(ui.available_width(), 24.0);
+    let contents = |ui: &mut Ui| {
+        ui.label(RichText::new(title).font(theme::bold(px)));
         show_all && show_all_pill(ui)
-    })
-    .inner
+    };
+    if cfg!(target_os = "android") { ui.horizontal_wrapped(contents).inner } else { ui.horizontal(contents).inner }
 }
 
 /// A search shelf of artists, albums or playlists. With `all` (every one found), `cards`
@@ -1671,9 +1679,13 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     let editable = app.logged_in && !is_album && c.owned && !matches!(id, "LM" | "SE");
     let preview = is_album && !c.thumbs.is_empty();
     let stack = ui.available_width() < 560.0;
-    let layout = if stack { egui::Layout::top_down(egui::Align::Min) } else { egui::Layout::left_to_right(egui::Align::Min) };
+    let title_px = super::responsive::page_title(ui.available_width(), look.app.header_title_px);
+    let align = if cfg!(target_os = "android") { egui::Align::Center } else { egui::Align::Min };
+    let layout = if stack { egui::Layout::top_down(align) } else { egui::Layout::left_to_right(egui::Align::Min) };
     ui.with_layout(layout, |ui| {
-        let side = if stack && cfg!(target_os = "android") { (ui.available_width() * 0.52).min(196.0) } else { ui.available_width().min(232.0) };
+        let side = if cfg!(target_os = "android") {
+            if stack { (ui.available_width() * 0.56).min(222.0) } else { (ui.available_width() * 0.28).min(232.0) }
+        } else { ui.available_width().min(232.0) };
         let (img, img_resp) = ui.allocate_exact_size(Vec2::splat(side), if editable || preview { Sense::click() } else { Sense::hover() });
         let img = if look.app.header_art_hover != 1.0 { Rect::from_center_size(img.center(), img.size() * (1.0 + (look.app.header_art_hover - 1.0) * theme::anim_bool(ui.ctx(), "header-art-h", img_resp.hovered(), 0.2))) } else { img };
         match look.app.header_art_shadow {
@@ -1726,7 +1738,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                         ui.label(RichText::new(kind.to_uppercase()).font(theme::semibold(12.0)).color(theme::text_dim()));
                     }
                 }
-                ui.label(RichText::new(&c.title).font(theme::weighted(look.app.header_title_weight, look.app.header_title_px)).color(theme::text()));
+                ui.label(RichText::new(&c.title).font(theme::weighted(look.app.header_title_weight, title_px)).color(theme::text()));
                 ui.add_space(2.0);
                 let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
                 widgets::linked_text(ui, r.min, &c.byline(), &c.artists, theme::regular(15.0), theme::text_dim(), r.width(), acts);
@@ -1988,7 +2000,8 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     let uploaded = crate::ytm::uploaded(id);
     // Hero banner fading into the page.
     let w = ui.available_width();
-    let hero_h = (w * 0.34).clamp(240.0, 380.0);
+    let mobile = cfg!(target_os = "android");
+    let hero_h = if mobile { (w * 0.48).clamp(174.0, 300.0) } else { (w * 0.34).clamp(240.0, 380.0) };
     let (hero, _) = ui.allocate_exact_size(vec2(w, hero_h), Sense::hover());
     if let Some(t) = a.banner.iter().max_by_key(|t| t.width) {
         let img_ratio = if t.height > 0 { t.width as f32 / t.height as f32 } else { 16.0 / 9.0 };
@@ -2005,7 +2018,7 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     let [from, to] = crate::preset::active().app.header_gradient.unwrap_or([0.0, 0.85]).map(|a| a.clamp(0.0, 1.0));
     let wash = egui::Rangef::new(hero.center().y - 40.0, hero.bottom());
     super::shell::picture_wash(ui.painter(), hero, egui::CornerRadius::same(theme::corner(14.0) as u8), theme::corner(14.0), wash, from, to);
-    let base = hero.left_bottom() + vec2(28.0, -30.0);
+    let base = hero.left_bottom() + if mobile { vec2(16.0, -14.0) } else { vec2(28.0, -30.0) };
     // Behind the name and the subscriber count, at least as dark as the default darkening has
     // it, so they read on a pale picture whatever the theme's darkening leaves there. What
     // that takes on top of the theme's, wherever it's needed at all, only grows further down,
@@ -2016,7 +2029,7 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     if scrim > 0.002 {
         super::shell::picture_wash(ui.painter(), hero, egui::CornerRadius::same(theme::corner(14.0) as u8), theme::corner(14.0), egui::Rangef::new(base.y - 210.0, base.y - 110.0), 0.0, scrim);
     }
-    ui.painter().text(base - vec2(0.0, 44.0), Align2::LEFT_BOTTOM, &a.name, theme::bold(58.0), Color32::WHITE);
+
     let numbers: Vec<String> = [
         a.subscribers.map(|s| crate::tr!("status-subscribers", count = s, shown = crate::i18n::count(s))),
         a.monthly_audience.map(|m| crate::tr!("status-monthly-audience", count = m, shown = crate::i18n::count(m))),
@@ -2024,12 +2037,28 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     .into_iter()
     .flatten()
     .collect();
-    if !numbers.is_empty() {
-        ui.painter().text(base - vec2(0.0, 18.0), Align2::LEFT_BOTTOM, numbers.join(" • "), theme::regular(14.0), theme::text_dim());
+    if mobile {
+        let width = (w - 32.0).max(1.0);
+        let mut bottom = base;
+        if !numbers.is_empty() {
+            let stats = numbers.join(" • ");
+            let g = widgets::galley_wrapped(ui, &stats, theme::regular(13.0), Color32::WHITE, width, 2);
+            bottom.y -= g.size().y;
+            widgets::galley_tipped(ui, bottom, g, Color32::WHITE, &stats);
+            bottom.y -= 4.0;
+        }
+        let g = widgets::galley_wrapped(ui, &a.name, theme::bold((w * 0.086).clamp(26.0, 40.0)), Color32::WHITE, width, 2);
+        bottom.y -= g.size().y;
+        widgets::galley_tipped(ui, bottom, g, Color32::WHITE, &a.name);
+    } else {
+        ui.painter().text(base - vec2(0.0, 44.0), Align2::LEFT_BOTTOM, &a.name, theme::bold(58.0), Color32::WHITE);
+        if !numbers.is_empty() {
+            ui.painter().text(base - vec2(0.0, 18.0), Align2::LEFT_BOTTOM, numbers.join(" • "), theme::regular(14.0), theme::text_dim());
+        }
     }
-    ui.add_space(18.0);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 10.0;
+    ui.add_space(if mobile { 12.0 } else { 18.0 });
+    let actions = |ui: &mut Ui| {
+        ui.spacing_mut().item_spacing.x = if mobile { 6.0 } else { 10.0 };
         let first = songs().next();
         play_pill(ui, acts, &Target::Artist(id.to_owned()), || {
             first.map(|_| Action::Play(queue(), 0))
@@ -2047,11 +2076,13 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
         {
             acts.push(Action::Subscribe(!a.subscribed));
         }
-    });
+    };
+    if mobile { ui.horizontal_wrapped(actions); } else { ui.horizontal(actions); }
     if !top.is_empty() {
-        ui.add_space(26.0);
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(if uploaded { crate::tr!("nav-songs") } else { crate::tr!("nav-top-songs") }).font(theme::bold(24.0)).color(theme::text()));
+        ui.add_space(if mobile { 16.0 } else { 26.0 });
+        let px = super::responsive::section_title(w, 24.0);
+        let heading = |ui: &mut Ui| {
+            ui.label(RichText::new(if uploaded { crate::tr!("nav-songs") } else { crate::tr!("nav-top-songs") }).font(theme::bold(px)).color(theme::text()));
             if let Some(pl) = &a.top_playlist {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if pill(ui, crate::tr!("nav-show-all"), None, false).clicked() {
@@ -2059,7 +2090,8 @@ fn artist(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                     }
                 });
             }
-        });
+        };
+        if mobile { ui.horizontal_wrapped(heading); } else { ui.horizontal(heading); }
         ui.add_space(12.0);
         let plays_col = top.iter().take(5).any(|t| t.plays.is_some());
         let dur_w = widgets::list_dur_w(top.iter().copied().take(if uploaded { top.len() } else { 8 }));
@@ -2196,11 +2228,21 @@ fn more_link(ui: &mut Ui, label: &str) -> bool {
 fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
     page_title(ui, tr!("nav-library"));
     ui.add_space(12.0);
-    ui.horizontal_wrapped(|ui| {
+    let mut tabs = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         let podcasts = app.show_podcasts;
         for t in LibTab::ALL.into_iter().filter(|t| podcasts || *t != LibTab::Podcasts) {
-            if chip(ui, t.label(), tab == t).clicked() {
+            let response = chip(ui, t.label(), tab == t);
+            #[cfg(target_os = "android")]
+            if t == tab {
+                let key = ui.make_persistent_id("active-library-tab");
+                let selected = (tab as usize, ui.clip_rect().width().round() as i32);
+                if ui.data(|d| d.get_temp::<(usize, i32)>(key)) != Some(selected) {
+                    ui.data_mut(|d| d.insert_temp(key, selected));
+                    ui.scroll_to_rect(response.rect, None);
+                }
+            }
+            if response.clicked() {
                 // Tabs swap in place (no history entry); the current one refreshes.
                 if tab == t {
                     app.refresh();
@@ -2210,7 +2252,11 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 }
             }
         }
-    });
+    };
+    #[cfg(target_os = "android")]
+    ui.push_id("library-tabs", |ui| super::android_layout::filters(ui, &mut tabs));
+    #[cfg(not(target_os = "android"))]
+    ui.horizontal_wrapped(&mut tabs);
     ui.add_space(12.0);
     // Downloads are on this computer; the rest is the account's.
     if !app.logged_in && tab != LibTab::Downloads {

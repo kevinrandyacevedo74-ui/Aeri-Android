@@ -119,6 +119,8 @@ impl App {
                 let fill = self.page_fill(&tracks);
                 self.play_shuffled(self.listed(tracks), fill);
             }
+            #[cfg(target_os = "android")]
+            Action::ToggleControls => self.controls_open = !self.controls_open,
             Action::TogglePlay => self.toggle(),
             Action::TransferPick(t) => transfer::use_pick(self, t),
             // Kept already: at once. A playlist that isn't starts with its first page.
@@ -859,6 +861,11 @@ impl App {
             if super::shell::close_drawer(ctx) {
                 return;
             }
+            #[cfg(target_os = "android")]
+            if self.controls_open && self.dock(ctx).is_some() && !self.queue_open && !self.fullscreen {
+                self.controls_open = false;
+                return;
+            }
             if self.row_drag.take().is_some() {
                 // Just the drag.
             } else if self.fullscreen {
@@ -941,6 +948,8 @@ impl App {
 
     /// Open or close now playing, carrying the queue drawer's open state into Up next (#1075).
     pub(super) fn set_np_open(&mut self, open: bool) {
+        #[cfg(target_os = "android")]
+        if open { self.controls_open = false; }
         if open && !self.np_open {
             self.np_tab = np_tab_on_open(self.np_tab, self.queue_open);
         }

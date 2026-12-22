@@ -40,11 +40,14 @@ fn root_panels_stay_clear_on_rotation_and_when_switching_navigation() {
                 let mut ui = android_layout::content(root);
                 let safe = ctx.content_rect();
                 assert_eq!(ui.max_rect(), safe);
-                let height = responsive::Player::fit(safe.width(), false, loaded).map_or(80., |bar| bar.height);
+                let controls = responsive::Player::fit(safe.width(), false, loaded).map_or(80., |bar| bar.height);
+                let height = if responsive::drawer(safe.width(), safe.height()) {
+                    android_layout::Dock::fit(safe.size(), loaded, false, controls).height
+                } else { controls };
                 let player = egui::Panel::bottom("player").resizable(false).exact_size(height).show_separator_line(false)
                     .frame(egui::Frame::NONE).show(&mut ui, |ui| ui.max_rect()).inner;
                 let search = egui::CentralPanel::default().frame(egui::Frame::NONE)
-                    .show(&mut ui, |ui| ui.allocate_exact_size(vec2(ui.available_width(),42.),Sense::click()).0).inner;
+                    .show(&mut ui, |ui| ui.allocate_exact_size(vec2(ui.available_width(),48.),Sense::click()).0).inner;
                 assert!(search.top()*scale >= edges[1] - 1.0);
                 assert!(player.bottom()*scale <= h - edges[3] + 1.0);
                 assert!(search.bottom() < player.top());
@@ -67,7 +70,7 @@ fn spanish_filters_use_one_line_and_keep_a_second_card() {
         let mut row = vec![];
         android_layout::filters(&mut ui, |ui| {
             for name in ["Relajación", "Dormir", "Tristeza", "Romance", "Energía", "Buen rollo", "Fiesta", "Entrenamiento", "En el camino", "Concentración"] {
-                row.push(ui.add_sized([96.0,34.0], egui::Button::new(name)).rect);
+                row.push(ui.add_sized([96.0,38.0], egui::Button::new(name)).rect);
             }
         });
         assert!(row.iter().all(|r| (r.top() - row[0].top()).abs()<1.));
@@ -116,7 +119,7 @@ fn swiping_the_filters_does_not_select_a_mood_or_move_the_page() {
                 ui.add_space(58.);
                 android_layout::filters(ui, |ui| {
                     for i in 0..10 {
-                        let (r, tap) = ui.allocate_exact_size(vec2(94.,34.), Sense::click());
+                        let (r, tap) = ui.allocate_exact_size(vec2(94.,38.), Sense::click());
                         if i == 0 { first = r; }
                         assert!(!tap.clicked());
                     }
@@ -218,4 +221,113 @@ fn long_home_preserves_scroll_extent_and_skips_distant_shelves() {
     let (rotated, _) = frame(1600., 0., 1);
     assert_eq!(rotated.len(), 80);
     println!("Home simulation: {} initial shelves, {} laid out mid-scroll, same height {} pt", first.len(), middle.len(), total);
+}
+
+#[test]
+fn navigation_and_song_share_only_the_space_they_need() {
+    use android_layout::{Dock, destination, mini_buttons, mini_row};
+    for width in 232..=1024 {
+        for height in [300., 479., 480., 720., 1100.] {
+            let size = vec2(width as f32, height);
+            if !responsive::drawer(size.x, size.y) { continue; }
+            for loaded in [true, false] {
+                for expanded in [true, false] {
+                    let controls = responsive::Player::fit(size.x, true, loaded).map_or(80., |p| p.height);
+                    let dock = Dock::fit(size, loaded, expanded, controls);
+                    let screen = Rect::from_min_size(egui::pos2(13., 48.), size);
+                    let panel = screen.with_min_y(screen.bottom() - dock.height);
+                    let (body, nav) = dock.split(panel);
+                    assert!(panel.contains_rect(nav) && panel.contains_rect(body));
+                    assert!(body.intersect(nav).area() <= 0.);
+                    assert_eq!(dock.labels(), height >= 480.);
+                    assert_eq!(dock.mini, loaded && !expanded);
+                    if expanded {
+                        assert_eq!(body.height(), controls);
+                    } else if !loaded {
+                        assert_eq!(panel, nav);
+                    } else {
+                        assert_eq!(body.height(), 62.);
+                        assert_eq!(dock.height, if height >= 480. { 122. } else if width >= 560 { 62. } else { 110. });
+                        for bottom in [true, false] {
+                            let row = mini_row(body, bottom);
+                            assert_eq!(row.height(), 48.);
+                            assert_eq!(if bottom { body.bottom() - row.bottom() } else { row.top() - body.top() }, 14.);
+                            let (prev, play, next) = mini_buttons(row);
+                            assert!(prev.unwrap_or(play).left() - row.left() >= 132.);
+                            assert!(play.right() <= next.left() && next.right() <= row.right());
+                            if let Some(prev) = prev { assert!(prev.right() <= play.left()); }
+                        }
+                    }
+                    let mut edge = nav.left();
+                    for index in 0..4 {
+                        let hit = destination(nav, index);
+                        assert_eq!(hit.left(), edge);
+                        assert!(hit.width() >= 48. && hit.height() >= 48.);
+                        edge = hit.right();
+                    }
+                    assert_eq!(nav.right(), edge);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn taps_at_each_destination_and_transport_are_distinct() {
+    use android_layout::{Dock, destination, mini_buttons, mini_row};
+    use egui::{Event, PointerButton, Modifiers, TouchPhase, TouchDeviceId, TouchId};
+    for (w,h,edges) in [(720.,1600.,[14.,78.,14.,48.]), (1600.,720.,[110.,48.,70.,0.])] {
+        let ctx = Context::default();
+        let frame = |events| {
+            let mut raw = input(w, h, 1.83, edges);
+            raw.events = events;
+            let mut hits = Vec::new();
+            let mut centers = Vec::new();
+            let mut output = ctx.run_ui(raw, |root| {
+                let ui = android_layout::content(root);
+                let safe = ui.max_rect();
+                let dock = Dock::fit(safe.size(), true, false, 144.);
+                let (body, nav) = dock.split(safe.with_min_y(safe.bottom() - dock.height));
+                hits.clear();
+                centers.clear();
+                // As in player_contents, the song registers before the playback controls.
+                let song = ui.interact(body, egui::Id::unique("song-area"), Sense::click());
+                let mut check = |r: Rect, i: usize| {
+                    centers.push(r.center());
+                    if ui.interact(r, egui::Id::unique(("button", i)), Sense::click()).clicked() {
+                        hits.push(i);
+                    }
+                };
+                for i in 0..4 { check(destination(nav, i), i); }
+                let (prev, play, next) = mini_buttons(mini_row(body, false));
+                check(prev.unwrap(), 4);
+                check(play, 5);
+                check(next, 6);
+                centers.push(egui::pos2(body.left() + 30., body.center().y));
+                if song.clicked() { hits.push(7); }
+            });
+            output.textures_delta.clear();
+            (centers, hits)
+        };
+        let (centers, _) = frame(vec![]);
+        for (i, pos) in centers.into_iter().enumerate() {
+            let touch = |phase| Event::Touch { device_id: TouchDeviceId(1), id: TouchId(1), phase, pos, force: None };
+            let press = |pressed| Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
+            assert!(frame(vec![touch(TouchPhase::Start), Event::PointerMoved(pos), press(true)]).1.is_empty());
+            assert_eq!(frame(vec![press(false), touch(TouchPhase::End)]).1, vec![i]);
+        }
+    }
+}
+
+#[test]
+fn headings_follow_content_width_and_themes_can_choose_smaller_type() {
+    for width in 232..=1600 {
+        let w = width as f32;
+        let page = responsive::page_title(w, 34.);
+        let section = responsive::section_title(w, 24.);
+        assert!((23.0..=32.0).contains(&page));
+        assert!((18.0..=23.0).contains(&section));
+        assert!(page > section);
+        assert_eq!(responsive::section_title(w, 17.), 17.);
+    }
 }

@@ -642,6 +642,7 @@ pub fn sidebar_w(app: &App, ctx: &egui::Context) -> f32 {
     let q = theme::anim_bool(ctx, "queue-drawer", app.queue_open && !app.np_open, 0.25).min(1.0);
     let queue = if window >= 1000.0 { QUEUE_W.0 * q } else { 0.0 };
     let theme = app.look().app.nav_item.width.unwrap_or(SIDEBAR_W);
+    let theme = if cfg!(target_os = "android") && !needs_drawer(ctx) { theme.min((window * 0.24).max(180.0)) } else { theme };
     fitted_sidebar_w(dragged_w(app), theme, window - QUEUE_PAGE_MIN - queue)
 }
 
@@ -785,6 +786,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     let mut go_to: Option<Page> = None;
     let look = NavLook::of(app);
     let nav_h = if item.rail_labels { lerp(item.height..=item.rail_height.unwrap_or(item.height.max(62.0)), t) } else { lerp(item.height..=item.rail_height.unwrap_or(item.height), t) };
+    let nav_h = if cfg!(target_os = "android") && ui.ctx().content_rect().height() >= 560.0 { nav_h.max(48.0) } else { nav_h };
     let p = app.page.clone();
     let logged_in = app.logged_in;
     let settings_open = app.settings_open;
@@ -1288,6 +1290,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
     }
     let tb = &app.look().app.top_bar;
     let search_h = app.look().app.search_look.height;
+    let search_h = if cfg!(target_os = "android") { search_h.max(48.0) } else { search_h };
     // What the theme puts behind the row, under its widgets.
     let flat = flat_bar_color(app);
     let glass = app.look().app.glass.top_bar.filter(|_| !theme::light() && flat.is_none());
@@ -1365,7 +1368,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         #[cfg(target_os = "macos")]
         ui.add_space((36.0 + ui.spacing().item_spacing.x) * sidebar_collapse(app, ui.ctx()));
         let back = if needs_drawer(ui.ctx()) {
-            let (r, resp) = ui.allocate_exact_size(vec2(40.0, 42.0), Sense::click());
+            let (r, resp) = ui.allocate_exact_size(Vec2::splat(48.0), Sense::click());
             sidebar_button(app, ui, r, resp);
             r
         } else {
@@ -1378,7 +1381,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
 
         // Room for the account button, and the window buttons when they're over this row;
         // in a narrow window the box gives way rather than run under them.
-        let reserve = if in_notch { 0.0 } else { 50.0 } + super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0);
+        let reserve = if in_notch { 0.0 } else if cfg!(target_os = "android") { 56.0 } else { 50.0 } + super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0);
         let narrowest = if needs_drawer(ui.ctx()) { 0.0 } else if super::titlebar::custom() { 120.0 } else { 240.0 };
         let sl = &app.look().app.search_look;
         let (lead, width) = search_box_layout(
@@ -1393,7 +1396,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
             ui.add_space(lead);
         }
         // Anywhere on the pill focuses the box, not just on the text area inside it.
-        let (rect, field) = ui.allocate_exact_size(vec2(width, sl.height.max(30.0)), Sense::click());
+        let (rect, field) = ui.allocate_exact_size(vec2(width, search_h.max(30.0)), Sense::click());
         // Where the box is, for the drag areas drawn behind it next pass: a drag that starts
         // in it selects text, and never moves the window.
         super::titlebar::set_search_box(ui.ctx(), rect);
@@ -1559,8 +1562,9 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.add_space(super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0));
             if !in_notch {
-                let (r, resp) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::click());
-                account_button(app, ui, r, resp, 18.0);
+                let side = if cfg!(target_os = "android") { 48.0 } else { 36.0 };
+                let (r, resp) = ui.allocate_exact_size(Vec2::splat(side), Sense::click());
+                account_button(app, ui, Rect::from_center_size(r.center(), Vec2::splat(36.0)), resp, 18.0);
             }
             if app.loading && !needs_drawer(ui.ctx()) {
                 ui.add_space(10.0);
@@ -2154,12 +2158,81 @@ fn paint_heat(p: &egui::Painter, heat: &crate::heatmap::Heatmap, line: Rect, pla
     }
 }
 
+pub(super) fn play_button(app: &mut App, ui: &mut Ui, now: f64, pr: Rect, play_size: f32) {
+    let center = pr.center();
+    let playing = app.playing();
+    let presp = ui.interact(pr, ui.scope_id().with("play"), Sense::click());
+    let presp = named(presp, if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }).on_hover_cursor(egui::CursorIcon::PointingHand);
+    let ph = theme::anim_bool(ui.ctx(), presp.id.with("h"), presp.hovered(), 0.15);
+    let controls = &app.look().app.controls;
+    let scale = play_size * if presp.is_pointer_button_down_on() { 0.92 } else { 1.0 + (controls.play_hover_scale - 1.0) * ph };
+    use crate::preset::PlayButton;
+    let kind = if app.look().app.accent_controls || app.accent_controls { PlayButton::Accent } else { app.look().chrome.play_button };
+    let glyph = match kind {
+        PlayButton::Disc => {
+            let rest = if theme::light() { theme::text() } else { Color32::WHITE };
+            ui.painter().circle_filled(center, 23.0 * scale, rest);
+            theme::on_text()
+        }
+        PlayButton::Bare => {
+            ui.painter().circle_filled(center, 23.0 * scale, theme::glass(0.1 * ph));
+            theme::text()
+        }
+        PlayButton::Ghost => {
+            ui.painter().circle_filled(center, 23.0 * scale, theme::glass(0.1 + 0.05 * ph));
+            ui.painter().circle_stroke(center, 23.0 * scale, egui::Stroke::new(1.0, theme::glass(0.2)));
+            theme::text()
+        }
+        PlayButton::Accent => {
+            let a = app.accent_color();
+            ui.painter().circle_filled(center, 23.0 * scale, a);
+            theme::on_fill(a)
+        }
+    };
+    let morph = theme::anim_bool(ui.ctx(), "play-morph", playing || app.buffering, 0.18);
+    if app.buffering {
+        let a = now as f32 * 6.0;
+        ui.painter().add(egui::Shape::Path(egui::epaint::PathShape::line(
+            (0..20).map(|i| {
+                let t = a + i as f32 * 0.22;
+                center + vec2(t.cos(), t.sin()) * 9.0
+            })
+            .collect(),
+            egui::epaint::PathStroke::new(2.5, glyph),
+        )));
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(33));
+    } else if morph > 0.5 {
+        widgets::pause_bars(ui, center, 8.0 * (2.0 * morph - 1.0).max(0.4), glyph);
+    } else {
+        widgets::play_triangle(ui, center, 8.5 * (1.0 - 2.0 * morph).max(0.4), glyph);
+    }
+    if presp.clicked() {
+        app.toggle();
+    }
+}
+
 pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
+    #[cfg(target_os = "android")]
+    if let Some(dock) = app.dock(ui.ctx()) {
+        let (body, nav) = dock.split(ui.max_rect());
+        super::android_bar::navigation(app, ui, nav, dock.labels());
+        if body.height() > 1.0 {
+            let mut child = ui.new_child(egui::UiBuilder::new().id_salt("touch-player").max_rect(body));
+            child.set_clip_rect(body.intersect(ui.clip_rect()));
+            player_contents(app, &mut child, now, dock.mini);
+        }
+        return;
+    }
+    player_contents(app, ui, now, false);
+}
+
+fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
     let full = ui.max_rect();
     let stack = app.stacked_player(ui.ctx());
     // A click on the bar's empty space opens Now playing, or closes it, as on the website.
     // Registered first, so everything on the bar keeps its own clicks.
     let bar_space = ui.interact(full, ui.scope_id().with("bar-np"), Sense::click());
+    let bar_space = if mini { named(bar_space, crate::tr!("ui-open-now-playing")) } else { bar_space };
     if bar_space.clicked() {
         app.actions.push(Action::OpenNowPlaying(!app.np_open));
     }
@@ -2221,7 +2294,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     }
 
     // Progress line along the top edge; thickens with a knob on hover.
-    let above = stack.is_none() && look.chrome.progress_at == crate::preset::ProgressAt::AboveTransport;
+    let above = !mini && stack.is_none() && look.chrome.progress_at == crate::preset::ProgressAt::AboveTransport;
     // Over the transport, as wide as a third of the bar.
     let track_rect = if above { Rect::from_center_size(pos2(full.center().x + look.chrome.transport_shift + look.chrome.transport_shift_frac * full.width(), track_rect.center().y), vec2(look.chrome.progress_width_frac.map_or((full.width() * 0.34).clamp(220.0, 520.0), |f| (full.width() * f).max(160.0)), track_rect.height())) } else { track_rect };
     // The time sits over the line, the line coming down to make room.
@@ -2410,6 +2483,12 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         && let Some(t) = app.seek_drag.take()
     {
         app.actions.push(Action::Seek(t));
+    }
+
+    #[cfg(target_os = "android")]
+    if mini {
+        super::android_bar::mini(app, ui, now, at_bottom);
+        return;
     }
 
     let [pad_x, pad_top] = chrome.bar_pad.unwrap_or([16.0, 6.0]);
@@ -2817,54 +2896,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     }
     let play_size = chrome.play_scale.clamp(0.8, if stack.is_some() { 1.0 } else { 1.5 });
     let pr = Rect::from_center_size(center, Vec2::splat(46.0 * play_size));
-    let presp = ui.interact(pr, ui.scope_id().with("play"), Sense::click());
-    let presp = named(presp, if playing { crate::tr!("ui-pause") } else { crate::tr!("ui-play") }).on_hover_cursor(egui::CursorIcon::PointingHand);
-    let ph = theme::anim_bool(ui.ctx(), presp.id.with("h"), presp.hovered(), 0.15);
-    let controls = &app.look().app.controls;
-    let scale = play_size * if presp.is_pointer_button_down_on() { 0.92 } else { 1.0 + (controls.play_hover_scale - 1.0) * ph };
-    use crate::preset::PlayButton;
-    let kind = if app.look().app.accent_controls || app.accent_controls { PlayButton::Accent } else { app.look().chrome.play_button };
-    let glyph = match kind {
-        PlayButton::Disc => {
-            let rest = if theme::light() { theme::text() } else { Color32::WHITE };
-            ui.painter().circle_filled(center, 23.0 * scale, rest);
-            theme::on_text()
-        }
-        PlayButton::Bare => {
-            ui.painter().circle_filled(center, 23.0 * scale, theme::glass(0.1 * ph));
-            theme::text()
-        }
-        PlayButton::Ghost => {
-            ui.painter().circle_filled(center, 23.0 * scale, theme::glass(0.1 + 0.05 * ph));
-            ui.painter().circle_stroke(center, 23.0 * scale, egui::Stroke::new(1.0, theme::glass(0.2)));
-            theme::text()
-        }
-        PlayButton::Accent => {
-            let a = app.accent_color();
-            ui.painter().circle_filled(center, 23.0 * scale, a);
-            theme::on_fill(a)
-        }
-    };
-    let morph = theme::anim_bool(ui.ctx(), "play-morph", playing || app.buffering, 0.18);
-    if app.buffering {
-        let a = now as f32 * 6.0;
-        ui.painter().add(egui::Shape::Path(egui::epaint::PathShape::line(
-            (0..20).map(|i| {
-                let t = a + i as f32 * 0.22;
-                center + vec2(t.cos(), t.sin()) * 9.0
-            })
-            .collect(),
-            egui::epaint::PathStroke::new(2.5, glyph),
-        )));
-        ui.ctx().request_repaint_after(std::time::Duration::from_millis(33));
-    } else if morph > 0.5 {
-        widgets::pause_bars(ui, center, 8.0 * (2.0 * morph - 1.0).max(0.4), glyph);
-    } else {
-        widgets::play_triangle(ui, center, 8.5 * (1.0 - 2.0 * morph).max(0.4), glyph);
-    }
-    if presp.clicked() {
-        app.toggle();
-    }
+    play_button(app, ui, now, pr, play_size);
     if time_under
         && let Some(g) = time_g.clone()
     {
@@ -3011,12 +3043,14 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
 
 /// The playing song's menu in the player bar, with Now playing's sleep timer row too.
 fn bar_song_menu(app: &mut App, ui: &mut Ui, t: &crate::model::Track, liked: bool, remove: Option<&widgets::PlaylistRemove>) {
-    widgets::song_menu(ui, t, None, liked, remove, None, &mut app.actions);
-    // Not in a jam: pausing would pause everyone in it.
-    if !app.jam.active() {
-        widgets::menu_divider(ui);
-        super::nowplaying::sleep_row(app, ui);
-    }
+    widgets::menu_list(ui, app.look().app.menu_look.min_px, |ui| {
+        widgets::song_actions(ui, t, None, liked, remove, None, &mut app.actions);
+        // Not in a jam: pausing would pause everyone in it.
+        if !app.jam.active() {
+            widgets::menu_divider(ui);
+            super::nowplaying::sleep_row(app, ui);
+        }
+    });
 }
 
 /// Where Mute keeps the volume to go back to (the player bar's and the mini player's).
