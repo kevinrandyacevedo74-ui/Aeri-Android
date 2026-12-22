@@ -1,4 +1,4 @@
-# Verificación de la prueba 9
+# Verificación de la entrega 9
 
 La prueba se prepara para Android 9 o posterior en ARM64. La compilación utiliza la API objetivo 35. El verificador compara el paquete, el código de versión y el certificado con las entregas 5, 7 y 8 y la prueba 6. La verificación se puede repetir con `python3 android/verify.py nuevo.apk version5.apk version6.apk version7.apk version8.apk`.
 
@@ -15,7 +15,7 @@ La simulación distingue un indicador de gestos de una barra de botones y verifi
 
 Se simula la apertura del teclado y el envío de la consulta, incluso cuando el teclado confirma la última palabra y envía la búsqueda en el mismo fotograma. Se comprueba la separación de las cinco áreas táctiles de vídeo y la barra de progreso cuando hay espacio para ella en 42 combinaciones de ancho y alto. En una fila de 60 tarjetas, la optimización conserva la geometría y el siguiente identificador de la interfaz.
 
-El verificador compara el certificado real del APK con los anteriores. La prueba Java de compatibilidad simula el resultado de la comparación de firmantes. La instalación mediante el sistema, el aviso semanal y la medición de bytes consumidos requieren un dispositivo. La versión pública 8 es anterior a esta prueba.
+El verificador compara el certificado real del APK con los anteriores. La prueba Java de compatibilidad simula el resultado de la comparación de firmantes. La instalación mediante el sistema, el aviso semanal y la medición de bytes consumidos requieren un dispositivo. El APK de la entrega 9 coincide con el de la prueba local 9.
 
 Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#comprobaciones-específicas-de-la-actualización-9), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 

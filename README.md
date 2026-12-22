@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión experimental 0.5.0-android.8" src="https://img.shields.io/badge/experimental-0.5.0--android.8-9B5DE5?style=flat-square">
+    <img alt="Versión experimental 0.5.0-android.9" src="https://img.shields.io/badge/experimental-0.5.0--android.9-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,9 +26,9 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Aeri Android 9 · Prueba local
+## Novedades de Aeri Android 9
 
-Esta copia corresponde a `0.5.0-android.9`. El botón de GitHub sigue apuntando a la última versión pública. Para probar la 9, abre el APK de prueba y pulsa **Actualizar** sobre la instalación anterior.
+La versión `0.5.0-android.9` incorpora la comprobación de actualizaciones. [Cómo actualizar Aeri](#instalación).
 
 - En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
 - En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
@@ -79,17 +79,25 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Para actualizar desde la versión 5, la prueba 6 o la versión 7, abre `Aeri-Android-arm64.apk` y elige **Actualizar**. Conserva la instalación existente para mantener tus datos.
+**Desde la versión 8 o una anterior**, descarga el APK de la versión 9 e instálalo sobre la aplicación existente. Evita desinstalar Aeri para conservar tus ajustes, sesión y descargas. Si ya tienes la prueba 9, el APK publicado es idéntico y puedes omitir este paso.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. El código de la última entrega pública es 8. El de la prueba local es 9.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. El código de versión de esta entrega es 9.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir una entrega anterior en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
-3. Pulsa **Instalar** o **Actualizar**. Las versiones 5, 6, 7 y 8 comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
+3. Pulsa **Instalar** o **Actualizar**. Las versiones 5, 6, 7, 8 y 9 comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
 
 Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Los archivos **Source code** en ZIP y TAR contienen el código para compilar. Desinstalar Aeri puede borrar tus datos y descargas.
+
+### Actualizaciones desde la versión 9
+
+1. Conéctate a una red Wi-Fi con Internet. Abre **Ajustes → Acerca de → Actualizaciones → Comprobar ahora** o espera el aviso semanal. Android puede posponer la tarea si faltan conexión o batería.
+2. Si hay una versión posterior, pulsa **Descargar**. Aeri comprueba el tamaño, SHA-256, paquete, versión, compatibilidad y certificado del APK.
+3. Si Android lo solicita, permite **Instalar aplicaciones desconocidas** para Aeri. Vuelve al instalador y pulsa **Actualizar**. Puedes retirar el permiso después.
+
+Si no hay una publicación más reciente, Aeri indica que ya tienes la última versión. El aviso requiere permiso de notificaciones. Si lo deniegas, puedes consultar la versión dentro de la aplicación.
 
 ### Compilar desde el código
 

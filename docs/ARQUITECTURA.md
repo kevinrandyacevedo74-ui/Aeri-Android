@@ -52,7 +52,7 @@ El reproductor de [vídeo](../src/video.rs) puede utilizar [MediaCodec](../andro
 
 Los directorios de escritorio, servicios auxiliares y sitio web forman parte de la distribución del código original. El [archivo de GitHub de escritorio](upstream/github/) conserva sus flujos de trabajo y plantillas. Están fuera de la ruta de ejecución de GitHub Actions para evitar que este repositorio publique instaladores o el sitio web del proyecto base.
 
-## Redes, reproducción y descargas en la prueba 9
+## Redes, reproducción y descargas en la entrega 9
 
 [Connections](../android/java/app/aerimusic/android/Connections.java) observa la red predeterminada y comunica transporte, preferencia de ahorro, validación y generación a [Rust](../src/android/network.rs). Al cambiar de red caduca el permiso de descarga anterior. La confirmación se espera fuera del hilo de interfaz. Cuando se activa el ahorro con datos móviles, el reproductor cancela solicitudes de vídeo y portadas animadas. El audio conserva su cola y sus controles.
 
@@ -60,7 +60,7 @@ Las carátulas de la notificación y de la interfaz comparten caché y coordinan
 
 [Documents](../android/java/app/aerimusic/android/Documents.java) usa rutas canónicas bajo las carpetas de música privadas de Android. El índice, la edición de etiquetas y la reproducción local necesitan archivos con acceso aleatorio. Los documentos de otros proveedores siguen usando el selector de importación y exportación.
 
-## Actualizaciones en la prueba 9
+## Actualizaciones en la entrega 9
 
 [UpdateJob](../android/java/app/aerimusic/android/UpdateJob.java) se ejecuta en un proceso independiente del motor de audio. La tarea periódica persiste tras reiniciar el dispositivo y requiere Wi-Fi. La consulta comprueba además que Android haya validado el acceso a Internet. Si se deniegan las notificaciones, el aviso se puede mostrar al volver a la aplicación.
 
