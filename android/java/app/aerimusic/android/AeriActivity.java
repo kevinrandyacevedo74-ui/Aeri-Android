@@ -23,8 +23,6 @@ public final class AeriActivity extends NativeActivity {
     private final Documents documents = new Documents(this);
     private final Handler main = new Handler(Looper.getMainLooper());
     private Dialog browser;
-    private boolean playing;
-    private String track = "";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -82,10 +80,9 @@ public final class AeriActivity extends NativeActivity {
     }
 
     @Override protected void onDestroy() {
-        Playback.clearCover();
+        Playback.stop(this);
         if (browser != null) browser.dismiss();
         documents.cancel();
-        stopService(new Intent(this, Playback.class));
         super.onDestroy();
     }
 
@@ -130,19 +127,11 @@ public final class AeriActivity extends NativeActivity {
                     if (arg.equals("1")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     break;
-                case "track":
-                    track = arg;
-                    Playback.trackChanged(track);
-                    break;
+                case "track": Playback.trackChanged(arg); break;
                 case "playing": case "paused":
-                    if (!playing && op.equals("paused")) break;
-                    playing = op.equals("playing");
-                    Intent intent = new Intent(this, Playback.class).putExtra("track", track)
-                        .putExtra("playing", playing).putExtra("position", Long.parseLong(arg));
-                    if (playing) startForegroundService(intent);
-                    else startService(intent);
+                    Playback.publish(this, op.equals("playing"), Long.parseLong(arg));
                     break;
-                case "stop": playing = false; Playback.clearCover(); stopService(new Intent(this, Playback.class)); break;
+                case "stop": Playback.stop(this); break;
             }
         } catch (RuntimeException e) {
             android.util.Log.w("Aeri", op + " unavailable: " + e.getClass().getSimpleName());

@@ -6,6 +6,12 @@
 mod ab_loop;
 #[cfg(target_os = "android")]
 mod android_layout;
+#[cfg(target_os = "android")]
+mod android_player;
+#[cfg(target_os = "android")]
+mod android_schedule;
+#[cfg(target_os = "android")]
+pub(crate) use android_player::NativePlayer;
 mod account;
 mod actions;
 mod arrive;
@@ -2538,6 +2544,27 @@ fn focus_mini_request(
     None
 }
 
+impl App {
+    fn sync_media_session(&mut self, ctx: &egui::Context) {
+        // System media controls and taskbar buttons follow the player however it changed.
+        let playing = self.playing() || self.buffering;
+        if let Some(m) = &mut self.media {
+            // Play and pause from the OS skip the frame while they'd do what `toggle` does.
+            m.set_direct(self.queue.index.is_some() && self.resume_at.is_none() && !self.jam.guest());
+            // Not for a song shown without loading, while the last one may still be stopping.
+            if self.resume_at.is_none() {
+                m.sync_length(self.audio.status.stream_duration(self.generation));
+            }
+            // A song not loaded yet is at its start point; the player may still be stopping.
+            m.sync(playing, self.buffering, self.resume_at.unwrap_or_else(|| self.audio.status.position()));
+            if let Some(wait) = m.sync_volume(self.audio.volume()) {
+                ctx.request_repaint_after(wait);
+            }
+            m.sync_modes(self.queue.shuffled(), self.queue.repeat);
+        }
+    }
+}
+
 impl eframe::App for App {
     /// With a window material, nothing under the pages but what they paint.
     fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
@@ -2608,22 +2635,8 @@ impl eframe::App for App {
         self.skip_segments(ctx);
         self.keep_looping(ctx);
         hotkeys::poll(self, ctx, frame);
-        // System media controls and taskbar buttons follow the player however it changed.
+        self.sync_media_session(ctx);
         let playing = self.playing() || self.buffering;
-        if let Some(m) = &mut self.media {
-            // Play and pause from the OS skip the frame while they'd do what `toggle` does.
-            m.set_direct(self.queue.index.is_some() && self.resume_at.is_none() && !self.jam.guest());
-            // Not for a song shown without loading, while the last one may still be stopping.
-            if self.resume_at.is_none() {
-                m.sync_length(self.audio.status.stream_duration(self.generation));
-            }
-            // A song not loaded yet is at its start point; the player may still be stopping.
-            m.sync(playing, self.buffering, self.resume_at.unwrap_or_else(|| self.audio.status.position()));
-            if let Some(wait) = m.sync_volume(self.audio.volume()) {
-                ctx.request_repaint_after(wait);
-            }
-            m.sync_modes(self.queue.shuffled(), self.queue.repeat);
-        }
         // No sleep while playing, and the screen stays on for a video on show: this song's
         // (picture in picture keeps the last one's player for a song after it), or for
         // any song with Settings › Playback › Keep the screen on while music plays.

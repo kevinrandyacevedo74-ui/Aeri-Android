@@ -186,3 +186,7 @@ pub mod activity {
     #[doc(hidden)]
     pub struct AndroidApp;
 }
+
+// ytm-rs: process audio and session events even while redraws are suspended.
+#[path = "android_task.rs"]
+pub mod task;

@@ -1,8 +1,17 @@
-# Aeri para Android · Actualización 3
+# Aeri para Android · Actualización 4
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Cambios en 0.5.0-android.3
+## Cambios en 0.5.0-android.4
+
+La actualización de prueba usa el mismo paquete y certificado que la versión 3. Abre el APK y pulsa **Actualizar** para conservar los datos.
+
+- **Control de la reproducción.** Desde la notificación, Anterior va directamente a la pista previa. Si es la primera, vuelve al inicio. Siguiente mantiene el orden de la cola. El reproductor interno conserva su comportamiento original. La sesión multimedia recibe saltos de diez segundos en ambos sentidos y posiciones absolutas desde el deslizador, incluso en pausa. La vista compacta solicita anterior, reproducir o pausar y siguiente. La vista expandida incluye retroceso y avance. En Android 13 y posteriores se publican también como acciones personalizadas de la sesión. La interfaz del sistema elige el espacio y los controles que muestra. La búsqueda requiere una duración conocida y un flujo que admita desplazamiento.
+- **Reproducción en segundo plano.** Al minimizar Aeri o bloquear la pantalla, Android puede suspender el dibujo. Los eventos de audio, red y controles despiertan ahora directamente el bucle nativo. [NativePlayer](../src/ui/android_player.rs) usa la misma cola y procesa sus eventos entre llamadas del sistema, sin abrir una ventana, dibujar fotogramas ni iniciar un segundo reproductor. El servicio mantiene activa la CPU durante la reproducción y la carga entre pistas, sin encender la pantalla. Libera ese bloqueo al pausar o salir. La sesión permanece en primer plano durante 30 segundos tras la pausa para permitir una reanudación rápida.
+- **Inicio.** Tras medir las secciones de la página, las que están lejos del área visible conservan su espacio sin reconstruir sus tarjetas. Las mediciones se renuevan al cambiar el ancho, la densidad o el contenido. También se evita copiar la tabla de animaciones al dibujar cada sección.
+- **Alcance.** El cambio cubre cambiar de aplicación, volver al escritorio y apagar la pantalla mientras Aeri sigue abierta. Quitar la tarea de recientes, forzar la detención o la destrucción del proceso por el sistema pueden detener la reproducción. La aplicación no solicita excepciones al ahorro de batería.
+
+## Cambios anteriores en 0.5.0-android.3
 
 El APK de prueba conserva el identificador de aplicación y el certificado de la entrega 2. El código de versión sube de 2 a 3. Si tienes instalada esa entrega, abre el APK y pulsa **Actualizar**. Desinstalar puede borrar tus datos y descargas. Si Android indica que la firma es incompatible, comprueba la procedencia de la instalación.
 
@@ -47,7 +56,7 @@ La cola limita su ancho a la ventana. Las cabeceras de colecciones, las pestaña
 | --- | --- |
 | YouTube Music | Conserva las rutas de red originales, entre ellas InnerTube, WebMusic y QuickJS. Faltan pruebas con el servicio en vivo. Android restringe la ejecución de binarios descargados y los auxiliares de escritorio de yt-dlp son incompatibles. El intento de usar ese respaldo devuelve un error. Los contenidos, vídeos y descargas que dependan de él pueden fallar. |
 | Cuentas | Android no ofrece el proceso de inicio de sesión de escritorio. La actividad abre las páginas originales de Google y Spotify en WebView y devuelve la sesión al cliente de Aeri. Google puede rechazar el acceso desde una vista integrada. Las credenciales que guarda Aeri se cifran con una clave de Android Keystore. El WebView mantiene su propio almacén de cookies compartido y la limpieza afecta a ambos sitios. |
-| Audio | Se incluye un servicio multimedia en primer plano, MediaSession, foco de audio y controles en la notificación. La cola y algunos comandos dependen del bucle gráfico. Hay que comprobar cambios de pista, bloqueo de pantalla y reanudación. El servicio termina al destruir la actividad o quitar la tarea. |
+| Audio | Se incluye un servicio multimedia en primer plano, MediaSession, foco de audio y controles en la notificación. La cola comparte el bucle nativo con la ventana y puede avanzar sin fotogramas. Falta comprobar las transiciones y los controles en dispositivos reales. El servicio termina al destruir la actividad o quitar la tarea. |
 | Archivos | El selector de documentos usa copias temporales privadas para los lectores y escritores originales. La carpeta de descargas se limita al almacenamiento de la aplicación, interno o externo. Desinstalar puede eliminar los datos y descargas. |
 | Ventanas | Android administra la pantalla completa y la imagen en imagen, si el sistema la permite. Las posiciones flotantes libres, la bandeja de sistema, el inicio al abrir sesión, los atajos globales y el reinicio automático del ejecutable carecen de la integración de escritorio. Los ajustes que requieran reiniciar pueden precisar cerrar y abrir el proceso manualmente. |
 | Otras funciones | El proceso de Sing y sus bibliotecas ONNX de escritorio, la captura del audio del sistema para reconocimiento y Discord IPC carecen de adaptación Android. AccessKit de escritorio tampoco está incluido en esta actividad. Algunos ajustes heredados pueden seguir visibles aunque la plataforma no permita su efecto. |
@@ -70,6 +79,15 @@ Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el scr
 El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 528 anchos enteros, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, nueve escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
+
+La verificación de la entrega 4 también ejecuta las pruebas originales del modelo, la cola y el orden aleatorio con tipos auxiliares mínimos para la interfaz y Jam. Simula eventos sucesivos de reproducción en el bucle nativo sin fotogramas y comprueba el estado del servicio al cambiar de pista durante el arranque, adelantar en pausa y reanudar. En una página de prueba de 80 secciones, tras la medición inicial, se recalcularon 4 a mitad del recorrido manteniendo una altura de 21 236 puntos. Este resultado mide llamadas de distribución en una prueba de egui. Los tiempos de fotograma y el consumo de batería requieren un dispositivo real.
+
+## Comprobaciones específicas de la actualización 4
+
+1. Reproducir una lista de al menos cuatro pistas con repetición y aleatorio desactivados. Pasar a otra aplicación. Desde la notificación, avanzar una pista, esperar más de tres segundos y pulsar anterior. Verificar el audio, el título y la portada.
+2. Expandir la notificación. Adelantar y retroceder diez segundos. Arrastrar el deslizador, pausar, moverlo de nuevo y reanudar. Comprobar la posición real. Repetir en la pantalla de bloqueo.
+3. Dejar terminar dos pistas consecutivas con la pantalla apagada y volver a Aeri. Confirmar que la cola avanzó exactamente dos veces. Repetir con descargas locales, reproducción en línea, repetición de una pista, transición entre pistas y temporizador de apagado.
+4. Desplazarse rápidamente por Inicio en ambos sentidos. Verificar que se puede cambiar de filtro, rotar y abrir las tarjetas tras volver a su sección. Comparar tiempos de fotograma con la versión 3 en el mismo teléfono.
 
 ## Validación pendiente en dispositivo
 

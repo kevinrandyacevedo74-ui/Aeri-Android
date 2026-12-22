@@ -130,3 +130,6 @@ ui-oldest-first = Oldest first
 ui-recent = Recent
 
 ui-preview-album-cover = Preview album cover
+
+ui-rewind-ten = Rewind 10 seconds
+ui-forward-ten = Forward 10 seconds

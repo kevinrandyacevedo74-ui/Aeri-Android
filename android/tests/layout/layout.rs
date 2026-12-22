@@ -144,3 +144,78 @@ fn swiping_the_filters_does_not_select_a_mood_or_move_the_page() {
     assert!(first.left()-moved.left()>100., "before {first:?}, after {moved:?}");
     assert!((first.top()-moved.top()).abs()<1.);
 }
+
+#[path = "../../../src/ui/android_schedule.rs"]
+mod schedule;
+#[path = "../../../vendor/winit/src/platform/android_task.rs"]
+mod android_task;
+
+#[test]
+fn looper_can_drain_repeated_wakes_without_frames_or_duplicate_delivery() {
+    use std::{cell::RefCell, rc::Rc, sync::mpsc, time::Duration};
+    let (tx, rx) = mpsc::channel();
+    let consumed = Rc::new(RefCell::new(Vec::new()));
+    let log = consumed.clone();
+    assert_eq!(android_task::before_poll(true), None);
+    android_task::set_poll_task(Some(Box::new(move |paused| {
+        for event in rx.try_iter() {
+            log.borrow_mut().push((paused, event));
+        }
+        schedule::wait(None, true, false)
+    })));
+    for event in ["next", "seek", "previous", "finished", "prepared", "finished"] {
+        tx.send(event).unwrap();
+        assert_eq!(android_task::before_poll(true), Some(Some(Duration::from_secs(5))));
+    }
+    android_task::before_poll(false);
+    assert_eq!(&*consumed.borrow(), &[(true,"next"), (true,"seek"), (true,"previous"),
+        (true,"finished"), (true,"prepared"), (true,"finished")]);
+    android_task::set_poll_task(None);
+    assert_eq!(android_task::before_poll(true), None);
+}
+
+#[test]
+fn no_background_spin_and_deadlines_are_preserved() {
+    use std::time::Duration;
+    assert_eq!(schedule::wait(None, false, true), None);
+    assert_eq!(schedule::wait(None, true, true), Some(Duration::from_millis(100)));
+    let sleep = Some(Duration::from_millis(20));
+    assert_eq!(schedule::wait(sleep, true, true), sleep);
+    assert_eq!(schedule::wait(Some(Duration::ZERO), true, false), Some(Duration::from_millis(1)));
+}
+
+#[test]
+fn long_home_preserves_scroll_extent_and_skips_distant_shelves() {
+    let ctx = Context::default();
+    let frame = |width, scroll, revision| {
+        let mut measured = Vec::new();
+        let mut extent = 0.;
+        let mut out = ctx.run_ui(input(width,1600.,2.,[0.,80.,0.,60.]), |root| {
+            let mut ui = android_layout::content(root);
+            let page = egui::ScrollArea::vertical().vertical_scroll_offset(scroll).show(&mut ui, |ui| {
+                ui.set_max_width(width / 2. - 32.);
+                for slot in 0..80 {
+                    let key = egui::Id::unique((slot, if slot == 70 { revision } else { 0 }));
+                    android_layout::home_shelf(ui, slot, key, |ui| {
+                        measured.push(slot);
+                        let (side, _) = responsive::cards(ui.available_width());
+                        ui.allocate_exact_size(vec2(side, side + 104. + (slot%3) as f32), Sense::click());
+                    });
+                }
+            });
+            extent = page.content_size.y;
+        });
+        out.textures_delta.clear();
+        (measured,extent)
+    };
+    let (first, total) = frame(720., 0., 0);
+    let (middle, after) = frame(720., total / 2., 0);
+    assert_eq!(first.len(), 80);
+    assert_eq!(total, after);
+    assert!(middle.contains(&40) && middle.len() <= 6, "{middle:?}");
+    let (updated, _) = frame(720., 0., 1);
+    assert!(updated.contains(&70) && updated.contains(&0) && updated.len() <= 6);
+    let (rotated, _) = frame(1600., 0., 1);
+    assert_eq!(rotated.len(), 80);
+    println!("Home simulation: {} initial shelves, {} laid out mid-scroll, same height {} pt", first.len(), middle.len(), total);
+}

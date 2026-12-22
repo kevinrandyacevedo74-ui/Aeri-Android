@@ -92,6 +92,9 @@ impl App {
                 MediaControlEvent::Pause | MediaControlEvent::Stop => self.audio.send(AudioCmd::Pause),
                 MediaControlEvent::Toggle => self.toggle(),
                 MediaControlEvent::Next => self.next(),
+                #[cfg(target_os = "android")]
+                MediaControlEvent::Previous => self.previous_track(),
+                #[cfg(not(target_os = "android"))]
                 MediaControlEvent::Previous => self.prev(),
                 // The window from the OS's media controls (KDE's, say; GNOME's use the .desktop file).
                 MediaControlEvent::Raise => self.show_window(ctx),

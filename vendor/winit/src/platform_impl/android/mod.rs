@@ -544,12 +544,17 @@ impl<T: 'static> EventLoop<T> {
     where
         F: FnMut(event::Event<T>, &RootAEL),
     {
+        // ytm-rs: outside event callbacks, including after ALooper_wake when
+        // paused. A suspended surface must not drive redraws or a busy poll.
+        let task = crate::platform::android::task::before_poll(!self.running);
         let start = Instant::now();
 
         self.pending_redraw |= self.redraw_flag.get_and_reset();
 
         timeout =
-            if self.running && (self.pending_redraw || self.user_events_receiver.has_incoming()) {
+            if let (false, Some(wait)) = (self.running, task) {
+                min_timeout(wait, timeout)
+            } else if self.running && (self.pending_redraw || self.user_events_receiver.has_incoming()) {
                 // If we already have work to do then we don't want to block on the next poll
                 Some(Duration::ZERO)
             } else {

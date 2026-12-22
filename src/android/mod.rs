@@ -8,6 +8,7 @@ use std::{path::PathBuf, sync::Mutex, time::Duration};
 
 struct Host {
     vm: JavaVM,
+    looper: android_activity::AndroidAppWaker,
     activity: GlobalRef,
     dir: PathBuf,
 }
@@ -22,7 +23,7 @@ fn android_main(app: AndroidApp) {
     let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }.unwrap();
     let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
     let activity = vm.attach_current_thread().unwrap().new_global_ref(activity).unwrap();
-    *HOST.lock().unwrap() = Some(std::sync::Arc::new(Host { vm, activity, dir }));
+    *HOST.lock().unwrap() = Some(std::sync::Arc::new(Host { vm, activity, dir, looper: app.create_waker() }));
     if let Err(e) = crate::main(app) {
         log::error!("Android: {e}");
     }
@@ -39,6 +40,11 @@ pub fn connect(ctx: &egui::Context) {
 }
 
 pub fn wake() {
+    // egui coalesces repaint requests until the next frame. There may be no
+    // next frame for hours, so notify the native looper independently.
+    if let Some(host) = HOST.lock().unwrap().as_ref() {
+        host.looper.wake();
+    }
     if let Some(ctx) = CONTEXT.lock().unwrap().clone() {
         ctx.request_repaint();
     }
@@ -89,6 +95,8 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_command(
         "pause" => Pause,
         "next" => Next,
         "prev" => Previous,
+        "forward" => Seek(souvlaki::SeekDirection::Forward),
+        "rewind" => Seek(souvlaki::SeekDirection::Backward),
         "seek" => SetPosition(MediaPosition(Duration::from_millis(at.max(0) as u64))),
         _ => {
             if let Some(link) = crate::link::parse(&event) {
@@ -216,6 +224,8 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_label(
     let Ok(action) = env.get_string(&action) else { return std::ptr::null_mut() };
     let label = match String::from(action).as_str() {
         "prev" => crate::tr!("ui-previous"),
+        "rewind" => crate::tr!("ui-rewind-ten"),
+        "forward" => crate::tr!("ui-forward-ten"),
         "next" => crate::tr!("ui-next"),
         "pause" => crate::tr!("ui-pause"),
         _ => crate::tr!("ui-play"),

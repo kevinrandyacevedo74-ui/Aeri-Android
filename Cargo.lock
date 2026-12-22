@@ -8545,6 +8545,7 @@ dependencies = [
  "wgpu",
  "windows 0.62.2",
  "winresource",
+ "winit",
  "wry",
  "x11rb",
  "zip",

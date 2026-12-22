@@ -45,7 +45,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='3' versionName='0.5.0-android.3'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='4' versionName='0.5.0-android.4'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "launchable-activity: name='app.aerimusic.android.AeriActivity'",
               "uses-permission: name='android.permission.INTERNET'"):
     require(entry in manifest, "Missing manifest entry " + entry)
@@ -53,7 +53,7 @@ for entry in ("package: name='app.aerimusic.android' versionCode='3' versionName
 if len(sys.argv) > 2:
     previous = Path(sys.argv[2])
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
-    require("package: name='app.aerimusic.android' versionCode='2'" in old_manifest, "Expected Android build 2")
+    require("package: name='app.aerimusic.android' versionCode='3'" in old_manifest, "Expected Android build 3")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -61,7 +61,7 @@ if len(sys.argv) > 2:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print("app.aerimusic.android · versionCode 2 → 3 · same certificate SHA-256", current[0], flush=True)
+    print("app.aerimusic.android · versionCode 3 → 4 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -74,10 +74,17 @@ with TemporaryDirectory() as tmp:
     methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label", "insets"))
     require(not methods - native, f"Missing JNI exports: {methods - native}")
     classes = sp.check_output([tools / "dexdump", dex], text=True)
-    for name in ("AeriActivity", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot"):
+    for name in ("AeriActivity", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
     signatures = {
         "command": "(Ljava/lang/String;J)V",
+        "onSkipToPrevious": "()V",
+        "onSkipToNext": "()V",
+        "onRewind": "()V",
+        "onFastForward": "()V",
+        "onSeekTo": "(J)V",
+        "onCustomAction": "(Ljava/lang/String;Landroid/os/Bundle;)V",
+        "syncSession": "()V",
         "layout": "[I",
         "y": "Ljava/nio/ByteBuffer;",
         "u": "Ljava/nio/ByteBuffer;",
@@ -95,13 +102,13 @@ with TemporaryDirectory() as tmp:
         require(re.search(pattern, classes), "Unexpected DEX signature for " + method)
     print("Manifest, DEX classes and native entry points OK", flush=True)
     sp.run(["cargo", "test", "--locked", "--manifest-path", repo / "android/tests/layout/Cargo.toml",
-            "--target-dir", repo / "target/layout"], check=True)
+            "--target-dir", repo / "target/layout", "--", "--nocapture"], check=True)
     binary = Path(tmp) / "video_mobile"
     sp.run(["rustc", "--edition=2024", "--test", repo / "src/video_mobile.rs", "-o", binary], check=True)
     sp.run([binary], check=True)
     ecj = os.environ.get("ECJ_JAR")
     compiler = ["java", "-jar", ecj, "-proc:none", "-1.8"] if ecj else ["javac"]
-    for name in ("SafeArea", "ArtworkSlot"):
+    for name in ("SafeArea", "ArtworkSlot", "SessionState"):
         sp.run(compiler + ["-d", tmp, repo / f"android/java/app/aerimusic/android/{name}.java",
                            repo / f"android/tests/{name}Test.java"], check=True)
         sp.run(["java", "-cp", tmp, f"app.aerimusic.android.{name}Test"], check=True)

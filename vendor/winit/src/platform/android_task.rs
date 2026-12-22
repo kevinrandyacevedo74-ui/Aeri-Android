@@ -1,0 +1,20 @@
+//! Optional, thread-local work between Android event dispatches. Unlike redrawing,
+//! handling a media button must not require an ANativeWindow.
+use std::cell::RefCell;
+use std::time::Duration;
+
+type Task = Box<dyn FnMut(bool) -> Option<Duration>>;
+thread_local! {
+    static TASK: RefCell<Option<Task>> = const { RefCell::new(None) };
+}
+
+/// Install work for the native event-loop thread. The argument indicates a
+/// paused activity. Return a deadline relative to now, or None to wait for I/O.
+pub fn set_poll_task(task: Option<Task>) {
+    TASK.with(|slot| *slot.borrow_mut() = task);
+}
+
+// Distinguish no installed task from one that can sleep indefinitely.
+pub(crate) fn before_poll(paused: bool) -> Option<Option<Duration>> {
+    TASK.with(|slot| slot.borrow_mut().as_mut().map(|task| task(paused)))
+}

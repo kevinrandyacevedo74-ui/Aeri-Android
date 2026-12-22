@@ -368,7 +368,7 @@ fn main(#[cfg(target_os = "android")] activity: android_activity::AndroidApp) ->
                 _ => None,
             };
 
-            Ok(Box::new(ui::App::new(
+            let app = ui::App::new(
                 backend,
                 audio,
                 ui::Channels { resp_rx, audio_rx, media_rx },
@@ -376,7 +376,10 @@ fn main(#[cfg(target_os = "android")] activity: android_activity::AndroidApp) ->
                 bg,
                 cc.storage,
                 language,
-            )))
+            );
+            #[cfg(target_os = "android")]
+            let app = ui::NativePlayer::new(app, ctx);
+            Ok(Box::new(app))
         }),
     );
     // Start a fresh process on the other renderer: eframe's event loop and GPU state

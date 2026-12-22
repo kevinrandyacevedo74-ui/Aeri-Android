@@ -15,7 +15,16 @@ public final class Playback extends Service {
     private MediaSession session;
     private AudioManager audio;
     private AudioFocusRequest focus;
-    private boolean playing, resume;
+    private boolean playing, resume, foreground, started;
+    private PowerManager.WakeLock cpu;
+    private static final SessionState latest = new SessionState();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable demote = () -> {
+        if (!playing && foreground) {
+            stopForeground(STOP_FOREGROUND_DETACH);
+            foreground = false;
+        }
+    };
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (playing && AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction()))
@@ -48,8 +57,25 @@ public final class Playback extends Service {
         return size <= side ? square : Bitmap.createScaledBitmap(square, side, side, true);
     }
 
-    static void clearCover() {
+    static void stop(Context context) {
+        latest.reset();
         cover.select("");
+        context.stopService(new Intent(context, Playback.class));
+    }
+
+    static void publish(Context context, boolean playing, long position) {
+        Playback service = active.get();
+        if (latest.update(playing, position, service != null)) {
+            try {
+                context.startForegroundService(new Intent(context, Playback.class));
+            } catch (RuntimeException error) {
+                latest.connected(); // Allow another start attempt.
+                throw error;
+            }
+        } else if (service != null) {
+            // A seek, track change or pause needs no new service start.
+            service.syncSession();
+        }
     }
 
     static void picture(String id, Bitmap bitmap) {
@@ -64,6 +90,7 @@ public final class Playback extends Service {
     static void trackChanged(String track) {
         try {
             String id = new JSONArray(track).optString(4);
+            latest.track = track;
             cover.select(id);
             Playback service = active.get();
             if (service != null && service.readTrack(track)) service.refreshNotification();
@@ -110,6 +137,8 @@ public final class Playback extends Service {
         IntentFilter filter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(noisy, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(noisy, filter);
+        cpu = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Aeri:Playback");
+        cpu.setReferenceCounted(false);
         session = new MediaSession(this, "Aeri");
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { AeriActivity.command("play", 0); }
@@ -117,6 +146,12 @@ public final class Playback extends Service {
             @Override public void onSkipToNext() { AeriActivity.command("next", 0); }
             @Override public void onSkipToPrevious() { AeriActivity.command("prev", 0); }
             @Override public void onSeekTo(long ms) { AeriActivity.command("seek", ms); }
+            @Override public void onFastForward() { AeriActivity.command("forward", 0); }
+            @Override public void onRewind() { AeriActivity.command("rewind", 0); }
+            @Override public void onCustomAction(String action, Bundle extras) {
+                if ("forward".equals(action)) onFastForward();
+                else if ("rewind".equals(action)) onRewind();
+            }
         });
         active = new WeakReference<>(this);
         open = PendingIntent.getActivity(this, 0, new Intent(this, AeriActivity.class), PendingIntent.FLAG_IMMUTABLE);
@@ -145,24 +180,52 @@ public final class Playback extends Service {
             AeriActivity.command(intent.getAction(), 0);
             return START_NOT_STICKY;
         }
-        boolean changed = readTrack(intent.getStringExtra("track"));
-        boolean wasPlaying = playing;
-        if (intent.hasExtra("playing")) {
-            playing = intent.getBooleanExtra("playing", false);
-            session.setPlaybackState(new PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
-                    | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
-                .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
-                    intent.getLongExtra("position", 0), playing ? 1 : 0).build());
-        }
-        if (playing && !wasPlaying) startForeground(1, notification());
-        else if (changed || playing != wasPlaying) refreshNotification();
-        if (playing && !wasPlaying) audio.requestAudioFocus(focus);
-        if (!playing) {
-            if (!resume) audio.abandonAudioFocusRequest(focus);
-            stopForeground(STOP_FOREGROUND_DETACH);
-        }
+        latest.connected();
+        // A pause may have overtaken startForegroundService. Fulfil its
+        // foreground contract before allowing a paused session to demote.
+        syncSession();
         return START_NOT_STICKY;
+    }
+
+    private void syncSession() {
+        boolean first = !started;
+        boolean changed = readTrack(latest.track);
+        boolean wasPlaying = playing;
+        playing = latest.playing;
+        long position = duration > 0 ? Math.min(latest.position, duration) : latest.position;
+        PlaybackState.Builder state = new PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
+                | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND)
+            .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
+                position, playing ? 1f : 0f, SystemClock.elapsedRealtime());
+        // From Android 13, System UI uses session actions for slots four and five.
+        if (Build.VERSION.SDK_INT >= 33) {
+            state.addCustomAction("rewind", AeriActivity.label("rewind"), android.R.drawable.ic_media_rew);
+            state.addCustomAction("forward", AeriActivity.label("forward"), android.R.drawable.ic_media_ff);
+        }
+        session.setPlaybackState(state.build());
+        if (!foreground && (playing || first)) {
+            startForeground(1, notification());
+            foreground = started = true;
+        } else if (changed || playing != wasPlaying) {
+            refreshNotification();
+        }
+        if (playing) {
+            main.removeCallbacks(demote);
+            if (!wasPlaying) {
+                // Only the CPU stays awake, including the gap between songs.
+                if (!cpu.isHeld()) cpu.acquire();
+                audio.requestAudioFocus(focus);
+            }
+        } else {
+            if (cpu.isHeld()) cpu.release();
+            if (!resume && wasPlaying) audio.abandonAudioFocusRequest(focus);
+            if (foreground && (wasPlaying || first)) {
+                main.removeCallbacks(demote);
+                main.postDelayed(demote, 30000L);
+            }
+        }
     }
 
     private Notification notification() {
@@ -172,11 +235,13 @@ public final class Playback extends Service {
             .setOngoing(playing).setShowWhen(false)
             .setContentTitle(title).setContentText(artist).setContentIntent(open)
             .addAction(button("prev", android.R.drawable.ic_media_previous))
+            .addAction(button("rewind", android.R.drawable.ic_media_rew))
             .addAction(playing ? button("pause", android.R.drawable.ic_media_pause)
                 : button("play", android.R.drawable.ic_media_play))
+            .addAction(button("forward", android.R.drawable.ic_media_ff))
             .addAction(button("next", android.R.drawable.ic_media_next))
             .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken())
-                .setShowActionsInCompactView(0, 1, 2))
+                .setShowActionsInCompactView(0, 2, 4))
             .setOnlyAlertOnce(true);
         if (Build.VERSION.SDK_INT >= 31)
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
@@ -199,6 +264,8 @@ public final class Playback extends Service {
 
     @Override public void onDestroy() {
         if (active.get() == this) active.clear();
+        main.removeCallbacks(demote);
+        if (cpu.isHeld()) cpu.release();
         unregisterReceiver(noisy);
         audio.abandonAudioFocusRequest(focus);
         session.release();

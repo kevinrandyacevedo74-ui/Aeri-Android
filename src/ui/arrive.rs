@@ -57,7 +57,8 @@ pub fn group(ui: &Ui, key: impl Hash + std::fmt::Debug) -> Option<f64> {
         return None;
     }
     let id = Id::unique("arrive").with(key);
-    let at = ui.ctx().data(|d| d.get_temp::<Shown>(shown_id()).and_then(|s| s.groups.get(&id).copied()));
+    // Reading Shown by value clones the entire map for every shelf.
+    let at = ui.ctx().data_mut(|d| d.get_temp_mut_or_default::<Shown>(shown_id()).groups.get(&id).copied());
     if at.is_some() {
         return at;
     }

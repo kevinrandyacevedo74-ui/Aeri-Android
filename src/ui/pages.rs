@@ -719,27 +719,45 @@ fn home(app: &mut App, ui: &mut Ui, now: f64) {
             continue;
         }
         let mut hide = false;
-        let id = format!("{:?}", ("home", i, &s.title, chip));
-        let title = home_label(&s.title);
-        match &s.kind {
-            ShelfKind::Cards(cards) => {
-                let cards: Vec<&Card> = cards.iter().filter(|c| !matches!(&c.target, Target::Song(t) if !rows.shows(t))).collect();
-                if cards.is_empty() {
-                    continue;
+        #[cfg(target_os = "android")]
+        let layout = {
+            let shape = match &s.kind {
+                ShelfKind::Cards(cards) => (cards.as_ptr() as usize, cards.len(), 0, false),
+                ShelfKind::Songs { tracks, rows, episodes } => (tracks.as_ptr() as usize, tracks.len(), *rows, *episodes),
+            };
+            egui::Id::unique(("home-shelf", chip, &s.title, &s.strapline, s.strap_thumb.is_some()))
+                .with((s.own, s.speed_dial, shape, widescreen, rows.hide_explicit, &app.theme_id, &app.language))
+        };
+        let draw = |ui: &mut Ui| {
+            let id = format!("{:?}", ("home", i, &s.title, chip));
+            let title = home_label(&s.title);
+            match &s.kind {
+                ShelfKind::Cards(cards) => {
+                    let cards: Vec<&Card> = cards.iter().filter(|c| !matches!(&c.target, Target::Song(t) if !rows.shows(t))).collect();
+                    if cards.is_empty() {
+                        return;
+                    }
+                    let (strap, thumb) = if s.own { (None, None) } else { (s.strapline.as_deref(), s.strap_thumb.as_deref()) };
+                    if s.speed_dial {
+                        speed_dial_shelf(ui, &app.liked, &mut app.actions, &id, title, strap, thumb, &cards, widescreen, Some(&mut hide));
+                    } else {
+                        cards_shelf(ui, &app.liked, &mut app.actions, &id, title, strap, thumb, &cards, widescreen, Some(&mut hide));
+                    }
                 }
-                let (strap, thumb) = if s.own { (None, None) } else { (s.strapline.as_deref(), s.strap_thumb.as_deref()) };
-                if s.speed_dial {
-                    speed_dial_shelf(ui, &app.liked, &mut app.actions, &id, title, strap, thumb, &cards, widescreen, Some(&mut hide));
-                } else {
-                    cards_shelf(ui, &app.liked, &mut app.actions, &id, title, strap, thumb, &cards, widescreen, Some(&mut hide));
+                ShelfKind::Songs { tracks, rows: n, episodes } => {
+                    let more = picks == Some(i) && !h.picks_loading && !h.picks_expanded;
+                    if song_grid(ui, &rows, &app.liked, &mut app.actions, &id, title, s.strapline.as_deref(), tracks, *n, !*episodes, more, Some(&mut hide)) && more {
+                        more_picks = tracks.last().map(|t| t.id.clone());
+                    }
                 }
             }
-            ShelfKind::Songs { tracks, rows: n, episodes } => {
-                let more = picks == Some(i) && !h.picks_loading && !h.picks_expanded;
-                if song_grid(ui, &rows, &app.liked, &mut app.actions, &id, title, s.strapline.as_deref(), tracks, *n, !*episodes, more, Some(&mut hide)) && more {
-                    more_picks = tracks.last().map(|t| t.id.clone());
-                }
-            }
+        };
+        #[cfg(target_os = "android")]
+        super::android_layout::home_shelf(ui, i, layout, draw);
+        #[cfg(not(target_os = "android"))]
+        {
+            let mut draw = draw;
+            draw(ui);
         }
         if hide {
             hide_title = Some(s.title.clone());

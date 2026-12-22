@@ -1520,8 +1520,18 @@ impl App {
             self.seek_to(Duration::ZERO);
             return;
         }
+        self.previous_track();
+    }
+
+    // Android has distinct commands for "previous track" and "rewind".
+    pub(super) fn previous_track(&mut self) {
+        if self.jam.guest() {
+            return jam::request(self, crate::jam::Cmd::Prev);
+        }
         if self.queue.back_past(&self.hidden_tracks) {
             self.play_current();
+        } else if cfg!(target_os = "android") && self.queue.index.is_some() {
+            self.seek_to(Duration::ZERO);
         }
     }
 
