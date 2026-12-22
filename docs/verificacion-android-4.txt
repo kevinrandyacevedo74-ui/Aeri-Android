@@ -1,0 +1,124 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+app.aerimusic.android · versionCode 3 → 4 · same certificate SHA-256 66ee7ac385e669ca4f5386ebb7ad7454515a2404217913bb10b098e5d0fbccea
+libc++_shared.so ARM64, 16 KiB segments, required imports found on API 28
+libaeri.so ARM64, 16 KiB segments, required imports found on API 28
+Manifest, DEX classes and native entry points OK
+    Finished `test` profile [unoptimized] target(s) in 0.06s
+     Running layout.rs (target/layout/debug/build/aeri-layout-tests/21a0d3998315113e/out/layout-21a0d3998315113e)
+
+running 10 tests
+test keyboard_releases_player_space_only_when_necessary ... ok
+test looper_can_drain_repeated_wakes_without_frames_or_duplicate_delivery ... ok
+test no_background_spin_and_deadlines_are_preserved ... ok
+test responsive::tests::controls_fit_every_width_including_floating_bar_margins ... ok
+test responsive::tests::rotate_without_leaving_a_sidebar_in_the_way ... ok
+test responsive::tests::whole_columns_fit ... ok
+test root_panels_stay_clear_on_rotation_and_when_switching_navigation ... ok
+Home simulation: 80 initial shelves, 4 laid out mid-scroll, same height 21236 pt
+test long_home_preserves_scroll_extent_and_skips_distant_shelves ... ok
+test spanish_filters_use_one_line_and_keep_a_second_card ... ok
+test swiping_the_filters_does_not_select_a_mood_or_move_the_page ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running queue.rs (target/layout/debug/build/aeri-layout-tests/fb9b836fe87af769/out/queue-fb9b836fe87af769)
+
+running 72 tests
+test model::quick_picks_tests::quick_picks_by_title_or_else_the_first_song_rows ... ok
+test model::quick_picks_tests::older_cached_song_shelves_default_to_songs ... ok
+test model::sized_tests::pick_thumb_uses_the_square_crop_size ... ok
+test model::sized_tests::a_video_thumbnail_has_a_biggest_size ... ok
+test model::sized_tests::wide_requests_omit_square_crop_on_google_hosts ... ok
+test model::sized_tests::wide_uv_is_an_exact_centered_16_9_crop ... ok
+test model::sized_tests::square_crops_stay_cropped ... ok
+test queue::tests::a_collection_goes_next_or_last_in_its_order ... ok
+test queue::tests::a_playlist_still_coming_in_fills_the_queue ... ok
+test queue::tests::a_queue_changed_since_isnt_undone ... ok
+test queue::tests::a_mixed_in_song_the_playlist_has_too_stays_once_with_shuffle_off ... ok
+test queue::tests::a_saved_session_keeps_the_songs_around_the_current_one ... ok
+test queue::tests::a_shuffled_playlists_next_pages_mix_in_and_come_back_in_order ... ok
+test queue::tests::a_song_already_queued_stays_part_of_it_when_added_again ... ok
+test queue::tests::a_song_dragged_in_goes_where_it_was_let_go ... ok
+test queue::tests::a_song_played_now_keeps_the_queue ... ok
+test queue::tests::a_song_without_an_album_takes_the_one_looked_up ... ok
+test queue::tests::album_shuffle_does_not_count_loading_or_a_previous_queue ... ok
+test queue::tests::album_shuffle_keeps_started_tracks_out_of_the_upcoming_queue ... ok
+test queue::tests::an_explicit_song_left_to_finish_stays_when_only_hidden_songs_follow ... ok
+test queue::tests::autoplay_and_added_songs_arent_what_the_queue_was_started_from ... ok
+test queue::tests::filling_stops_when_something_else_plays ... ok
+test queue::tests::gapless_doesnt_stage_a_hidden_song ... ok
+test queue::tests::a_saved_session_stays_shuffled ... ok
+test queue::tests::hidden_explicit_songs_stay_out_of_the_queue ... ok
+test queue::tests::next_and_back_follow_repeat ... ok
+test queue::tests::next_and_previous_step_past_hidden_songs ... ok
+test queue::tests::pauses_in_matches_list_and_elsewhere ... ok
+test queue::tests::pages_that_come_in_while_an_undo_waits_join_the_queue_it_brings_back ... ok
+test queue::tests::picking_songs_out_skips_the_one_playing ... ok
+test queue::tests::picks_go_when_the_order_does ... ok
+test queue::tests::picks_follow_their_songs ... ok
+test queue::tests::picks_move_up_when_hidden_explicit_songs_go ... ok
+test queue::tests::playing_nothing_leaves_the_queue_as_it_was ... ok
+test queue::tests::playback_waiting_at_the_end_still_waits_or_goes_on_after_an_undo ... ok
+test queue::tests::queue_list_target_round_trip ... ok
+test queue::tests::queue_list_serde_round_trip ... ok
+test queue::tests::radio_adds_only_new_songs ... ok
+test queue::tests::radio_from_the_song_playing_keeps_it ... ok
+test queue::tests::repeat_one_doesnt_replay_a_hidden_song ... ok
+test queue::tests::save_queue_takes_every_song_once_in_queue_order ... ok
+test queue::tests::select_none_in_the_queue_exits_selection_unless_select_mode_is_on ... ok
+test queue::tests::shuffle_carries_over_to_a_song_picked_from_a_list ... ok
+test queue::tests::smart_shuffle_mixes_one_in_every_three_and_takes_them_out_with_shuffle ... ok
+test queue::tests::shuffle_on_puts_the_song_playing_first_and_off_puts_the_order_back ... ok
+test queue::tests::smart_shuffles_songs_are_still_its_after_a_restart ... ok
+test queue::tests::smart_shuffles_songs_dont_carry_over_into_the_next_queue ... ok
+test queue::tests::songs_added_by_hand ... ok
+test queue::tests::songs_played_and_to_come_move_round_the_song_playing ... ok
+test queue::tests::songs_added_while_shuffled_stay_beside_the_song_playing ... ok
+test queue::tests::songs_queued_in_a_jam_stay_next_after_a_list ... ok
+test queue::tests::songs_to_come_move_between_others ... ok
+test queue::tests::undoing_a_clear_brings_back_what_played_and_whats_to_come ... ok
+test queue::tests::undoing_a_removal_brings_back_the_queue_as_it_was ... ok
+test queue::tests::undoing_a_clear_brings_back_shuffle_as_it_was ... ok
+test queue::tests::unpicking_the_last_queue_row_exits_selection_unless_select_mode_is_on ... ok
+test queue::tests::waiting_for_a_playlist_comes_before_repeating_it ... ok
+test queue::tests::what_plays_next_is_fetched_ahead ... ok
+test queue::tests::with_nothing_playing_every_song_moves ... ok
+test queue::tests::with_only_hidden_songs_left_the_queue_stays_on_the_song_playing ... ok
+test queue_steps_without_a_surface_then_resumes_in_place ... ok
+test shuffle::tests::a_run_before_counts_whole ... ok
+test shuffle::tests::an_artists_albums_take_turns ... ok
+test shuffle::tests::any_mix_of_artists_has_the_fewest_in_a_row ... ok
+test shuffle::tests::edge_cases ... ok
+test shuffle::tests::mostly_one_artist_still_spreads_out ... ok
+test shuffle::tests::a_big_library_shuffles_quickly ... ok
+test shuffle::tests::playing_shuffled_leaves_hidden_explicit_songs_out_of_the_way ... ok
+test shuffle::tests::the_first_song_isnt_by_the_artist_playing ... ok
+test shuffle::tests::no_artist_plays_twice_in_a_row_when_that_can_be_helped ... ok
+test shuffle::tests::the_same_seed_gives_the_same_order_and_others_differ ... ok
+test shuffle::tests::the_quick_merge_gives_the_same_order_as_the_simple_one ... ok
+
+test result: ok. 72 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s
+
+
+running 3 tests
+test tests::bound_ready_queue ... ok
+test tests::padded_planar_and_interleaved_match_with_crop ... ok
+test tests::reject_short_buffers_and_invalid_layout ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+9 Android safe-area cases passed
+Cover selection, repeated metadata, skips, late results and stop passed
+Session startup race, track change, paused seek, resume, stop and restart passed
+La biblioteca ARM64 del APK coincide con la compilación optimizada.
+ZIP verificado con 1197 archivos del proyecto, sin APK ni claves de firma.
+Pruebas de componentes en el entorno de compilación. Cola y diseño probados con entradas simuladas. Pendiente de ejecución en dispositivos Android.
+ae7574be6c0b4dd0f21dbb3373ce585586f59f6ecd81944040c7187bb88be6b3  Aeri-Android-4-arm64.apk
+7d825c81c39b932d57f8e39a160105bd1d6bd1e50dd091063e31326cb9b8838e  Aeri-Android-4-source.zip

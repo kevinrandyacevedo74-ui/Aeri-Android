@@ -1,0 +1,45 @@
+name: Problema en Android
+description: Describe un fallo en un teléfono o tablet.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Evita compartir credenciales, cookies o registros con datos personales. Para vulnerabilidades, consulta SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Aeri Android
+      placeholder: 0.5.0-android.4
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Modelo y versión de Android
+      placeholder: Teléfono o tablet, fabricante, modelo y Android
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área afectada
+      options:
+        - Inicio, diseño u orientación
+        - Audio, vídeo o cola
+        - Notificación o pantalla bloqueada
+        - Inicio de sesión o red
+        - Archivos o descargas
+        - Otro
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      description: Si procede, indica la orientación, la navegación por gestos o botones y si la canción estaba descargada.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Qué ocurrió y qué esperabas
+    validations:
+      required: true

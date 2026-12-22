@@ -12,3 +12,21 @@ server/node_modules/
 target-bisect/
 result
 /.wrangler/
+
+# Android · compilaciones, claves locales y datos de sesión
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.p12
+local.properties
+keystore.properties
+android/tests/layout/target/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.log
+__pycache__/

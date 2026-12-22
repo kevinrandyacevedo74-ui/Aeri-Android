@@ -1,18 +1,7 @@
-# Security Policy
+# Seguridad de Aeri Android
 
-## Supported Versions
+Esta adaptación se encuentra en fase experimental. Los APK de desarrollo usan una clave de prueba local. Antes de instalar una actualización comprueba su procedencia, el nombre del paquete y la firma. Conserva las claves de firma fuera del repositorio.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.3.x   | :white_check_mark: |
-| < 0.3   | :x:                |
+Para informar de una vulnerabilidad, utiliza la opción de reporte privado de la pestaña **Security** si está habilitada. Si no aparece, solicita al responsable del repositorio un canal privado sin exponer los detalles técnicos. Evita publicar credenciales, cookies, datos de sesión, claves privadas o instrucciones de explotación en incidencias públicas.
 
-## Reporting a Vulnerability
-
-Please don't report security vulnerabilities through public GitHub issues, discussions or pull requests.
-
-Instead, report them through GitHub's [private vulnerability reporting](https://github.com/grapedjuice/ytm-rs/security/advisories/new). You can find out more about the process [here](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability).
-
-You should get a reply within 7 days. If the vulnerability is accepted, a fix will be released and a security advisory published, crediting you unless you ask not to be. If it's declined, you'll be told why.
-
-Please don't disclose the vulnerability publicly until a fix has been released.
+Si el problema también afecta a la versión original, consulta la [política de seguridad de Aeri de escritorio](SECURITY.desktop.md).

@@ -1,0 +1,31 @@
+# Historial de Aeri Android
+
+Las cuatro entregas se reconstruyeron a partir de sus paquetes de código fuente. Para consultar el código de una versión, abre su enlace. Los cambios de organización y documentación se aplicaron después de importar la entrega 4.
+
+## [0.5.0-android.4](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/tree/b649b6fbfd7f7a8c58d647251b3508bc6585f841)
+
+- La cola continúa procesando eventos al minimizar Aeri y al apagar la pantalla.
+- La notificación recibe saltos de pista, desplazamiento a una posición concreta y avance o retroceso de 10 segundos.
+- La carátula y la posición siguen la última pista conocida, incluso si el servicio aún está arrancando.
+- Inicio reutiliza el espacio de las secciones alejadas de la pantalla para reducir el trabajo durante el desplazamiento.
+
+## [0.5.0-android.3](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/tree/0d1391aa95f0ff2888b08770d134f7c1039c7197)
+
+- El buscador y el reproductor respetan el área útil de la ventana.
+- Los filtros se recorren horizontalmente. El número de columnas se adapta a la anchura.
+- La barra de reproducción deja libre la fila de información cuando la cola está vacía.
+- Se incorporan pruebas de orientación, teclado y gestos táctiles.
+
+## [0.5.0-android.2](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/tree/bb76eb796e8acfc4baaa32ed4f919a83e554e172)
+
+- Lectura de márgenes de cámara, navegación del sistema y teclado.
+- Mejora del tratamiento de carátulas en la notificación y la sesión multimedia.
+- Compatibilidad con MediaCodec para vídeo H.264 y ajustes de memoria en cachés y fotogramas.
+
+## [0.5.0-android.1](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/tree/31ccb92e47d4ec7590d4163b0d11687b5d6beec7)
+
+- Primera adaptación para ARM64 de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb).
+- Actividad nativa Android, integración JNI y empaquetado de la biblioteca de Rust.
+- Distribución para teléfonos y tablets, controles táctiles y acceso a archivos mediante el selector del sistema.
+
+Consulta la [guía de Android](android/README.md) para conocer los requisitos y las limitaciones de cada integración.
