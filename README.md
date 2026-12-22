@@ -9,6 +9,10 @@
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
+    <a href="https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk"><img alt="Descargar APK de Aeri Android para ARM64" src="https://img.shields.io/badge/Descargar_APK-ARM64-238636?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
+  </p>
+  <p>
+    <a href="https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases">Todas las descargas</a> ·
     <a href="#instalación">Instalación</a> ·
     <a href="CHANGELOG.md">Versiones</a> ·
     <a href="docs/ARQUITECTURA.md">Arquitectura</a> ·
@@ -42,7 +46,11 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. La versión actual usa el identificador `app.aerimusic.android`, el código de versión 4 y la API objetivo 35.
 
-Si ya tienes el APK de prueba, ábrelo en Android para instalarlo. Para actualizar una instalación previa se necesita la misma firma. Conserva tus descargas y datos antes de desinstalar. El repositorio contiene el código fuente para generar el APK. El archivo ZIP de código de GitHub se usa para compilar.
+1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir una entrega anterior en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
+2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
+3. Pulsa **Instalar** o **Actualizar**. Las cuatro entregas publicadas comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
+
+Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Los archivos **Source code** en ZIP y TAR contienen el código para compilar. Desinstalar Aeri puede borrar tus datos y descargas.
 
 ### Compilar desde el código
 
