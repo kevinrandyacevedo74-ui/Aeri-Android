@@ -709,3 +709,7 @@ settings-sing-none = Fișierele nu au fost descărcate
 settings-sing-remove = Elimină
 settings-sing-removed = S-au eliminat fișierele descărcate pentru modul „Cântă”
 settings-sing-remove-failed = Nu s-au putut elimina toate fișierele descărcate pentru modul „Cântă”: { $error }
+
+settings-android-icon = Schimbă pictograma pe ecranul principal și în lista de aplicații.
+
+settings-android-icon-error = Pictograma nu a putut fi schimbată.

@@ -55,3 +55,25 @@ recognize-play = 재생
 recognize-playlist = 재생목록에 추가
 recognize-cancel = 취소
 recognize-dismiss = 닫기
+
+recognize-android-permission = 음악 인식을 위해 마이크를 허용하세요.
+
+recognize-android-wait = 음악에 더 가까이 가세요
+
+recognize-android-device = 마이크를 사용할 수 없습니다
+
+recognize-android-quiet = 음악이 감지되지 않았습니다. 다시 시도하세요.
+
+android-pip-unavailable = 화면 속 화면을 사용할 수 없습니다.
+
+android-data-saver = 데이터 절약
+
+android-data-desc = Wi-Fi에서도 동영상 없이 오디오, 가사, 표지만 불러옵니다.
+
+android-download-network = 모바일 데이터로 전환되었습니다. 다운로드를 다시 시작해 확인하세요.
+
+android-original = 최고 원본 음질
+
+android-voice = 음성 검색
+
+android-weekly = Wi-Fi에서만 GitHub를 통해 자동 업데이트합니다. Android에서 확인을 요청할 수 있습니다.

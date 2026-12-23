@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Економія трафіку</string>
+    <string name="saver_details">Звук, тексти й обкладинки без відео навіть через Wi-Fi.</string>
+    <string name="enable">Увімкнути</string>
+    <string name="mobile_download">Завантажити через мобільну мережу?</string>
+    <string name="download_question">%1$s · Завантажити через мобільну мережу?</string>
+    <string name="download">Завантажити</string>
+    <string name="voice_prompt">Назвіть пісню або виконавця</string>
+    <string name="voice_unavailable">Мікрофон недоступний</string>
+    <string name="voice_empty">Не розпізнано мовлення</string>
+    <string name="mic_denied">Дозвольте доступ до мікрофона для розпізнавання музики.</string>
+    <string name="internal">Внутрішня пам’ять</string>
+    <string name="folder">Назва папки</string>
+    <string name="folder_help">Для підпапок використовуйте /. Попередні пісні залишаться на місці.</string>
+    <string name="folder_error">Виберіть папку з правом запису</string>
+    <string name="folder_empty">Порожня папка</string>
+    <string name="updates">Оновлення · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Оновлення готове. Установіть через Wi-Fi.</string>
+    <string name="review">Відкрити</string>
+    <string name="install_question">Підготувати оновлення через Wi-Fi?</string>
+    <string name="verifying">Завантаження й перевірка…</string>
+    <string name="no_new">Установлено останню версію.</string>
+    <string name="update_error">Перевірте Wi-Fi та оновлення.</string>
+    <string name="install_permission">Дозвольте встановлення з Aeri.</string>
+    <string name="checking">Пошук оновлень через Wi-Fi…</string>
+    <string name="offline">Потрібне підключення до інтернету</string>
+    <string name="wifi_saver">Економія трафіку · Wi-Fi</string>
+    <string name="cell_saver">Економія трафіку · Мобільна мережа</string>
+    <string name="normal_playback">Дозволити відео</string>
+</resources>

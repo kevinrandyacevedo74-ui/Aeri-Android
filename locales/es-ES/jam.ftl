@@ -63,3 +63,11 @@ jam-queue-limit = Tu cola está llena ({ $count }). Añade otra canción cuando 
 jam-explicit-skipped = Se omitió una canción explícita añadida por { $name }
 jam-guest-added = { $name } añadió «{ $title }»
 jam-guest-queued-next = { $name } puso «{ $title }» a continuación
+
+jam-allow-play-now = Reproducir de inmediato las canciones de invitados
+jam-allow-play-now-desc = Cuando un invitado elige una canción, empieza a sonar para todos. La anterior permanece en la cola y puedes volver a ella con el botón Anterior.
+jam-guest-waiting = Canciones por invitado
+jam-guest-waiting-desc = Cuántas canciones puede tener cada invitado en espera a la vez.
+jam-guest-waiting-unlimited = Sin límite
+jam-playing-now = Sonando en la sesión
+jam-guest-played = { $name } reprodujo «{ $title }»

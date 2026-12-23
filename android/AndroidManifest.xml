@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="app.aerimusic.android" android:versionCode="10" android:versionName="2.0.0-android.10">
+    package="app.aerimusic.android" android:versionCode="11" android:versionName="3.0.0-android.11">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -10,6 +10,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <application android:allowBackup="false" android:label="Aeri" android:icon="@drawable/icon"
@@ -109,6 +110,7 @@
         </activity-alias>
         <service android:name=".Playback" android:exported="false" android:foregroundServiceType="mediaPlayback"
             android:stopWithTask="false" />
+        <receiver android:name=".InstallResult" android:exported="false" android:process=":updates" />
         <service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="true" android:process=":updates" />
         <activity android:name=".UpdateActivity" android:exported="false"

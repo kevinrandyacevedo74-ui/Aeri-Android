@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">डेटा सेवर</string>
+    <string name="saver_details">सिर्फ़ ऑडियो, बोल और कवर। वाई-फ़ाई पर भी वीडियो नहीं।</string>
+    <string name="enable">चालू करें</string>
+    <string name="mobile_download">मोबाइल डेटा से डाउनलोड करें?</string>
+    <string name="download_question">%1$s · मोबाइल डेटा से डाउनलोड करें?</string>
+    <string name="download">डाउनलोड करें</string>
+    <string name="voice_prompt">गाने या कलाकार का नाम बोलें</string>
+    <string name="voice_unavailable">माइक्रोफ़ोन उपलब्ध नहीं है</string>
+    <string name="voice_empty">आवाज़ नहीं मिली</string>
+    <string name="mic_denied">संगीत पहचानने के लिए माइक्रोफ़ोन की अनुमति दें।</string>
+    <string name="internal">आंतरिक स्टोरेज</string>
+    <string name="folder">फ़ोल्डर का नाम</string>
+    <string name="folder_help">सबफ़ोल्डर के लिए / इस्तेमाल करें। पुराने गाने वहीं रहेंगे।</string>
+    <string name="folder_error">लिखने की अनुमति वाला फ़ोल्डर चुनें</string>
+    <string name="folder_empty">खाली फ़ोल्डर</string>
+    <string name="updates">अद्यतन · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">अपडेट तैयार है। वाई-फ़ाई पर इंस्टॉल करें।</string>
+    <string name="review">खुला</string>
+    <string name="install_question">वाई-फ़ाई पर अपडेट तैयार करें?</string>
+    <string name="verifying">डाउनलोड और जाँच जारी है…</string>
+    <string name="no_new">नया वर्शन पहले से है।</string>
+    <string name="update_error">वाई-फ़ाई और अपडेट जाँचें।</string>
+    <string name="install_permission">Aeri से इंस्टॉल करने की अनुमति दें।</string>
+    <string name="checking">वाई-फ़ाई पर अपडेट खोज रहे हैं…</string>
+    <string name="offline">इंटरनेट से जुड़ें</string>
+    <string name="wifi_saver">डेटा सेवर · Wi-Fi</string>
+    <string name="cell_saver">डेटा सेवर · मोबाइल डेटा</string>
+    <string name="normal_playback">वीडियो दिखाएँ</string>
+</resources>

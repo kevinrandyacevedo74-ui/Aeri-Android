@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Oszczędzanie danych</string>
+    <string name="saver_details">Dźwięk, teksty i okładki bez filmów, także przez Wi-Fi.</string>
+    <string name="enable">Włącz</string>
+    <string name="mobile_download">Pobrać przez sieć komórkową?</string>
+    <string name="download_question">%1$s · Pobrać przez sieć komórkową?</string>
+    <string name="download">Pobierz</string>
+    <string name="voice_prompt">Podaj tytuł lub wykonawcę</string>
+    <string name="voice_unavailable">Mikrofon niedostępny</string>
+    <string name="voice_empty">Nie wykryto mowy</string>
+    <string name="mic_denied">Zezwól na dostęp do mikrofonu, aby rozpoznawać muzykę.</string>
+    <string name="internal">Pamięć wewnętrzna</string>
+    <string name="folder">Nazwa folderu</string>
+    <string name="folder_help">Użyj / dla podfolderów. Wcześniejsze utwory pozostaną na miejscu.</string>
+    <string name="folder_error">Wybierz folder z prawem zapisu</string>
+    <string name="folder_empty">Pusty folder</string>
+    <string name="updates">Aktualizacje · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Aktualizacja gotowa. Zainstaluj przez Wi-Fi.</string>
+    <string name="review">Otwórz</string>
+    <string name="install_question">Przygotować aktualizację przez Wi-Fi?</string>
+    <string name="verifying">Pobieranie i weryfikacja…</string>
+    <string name="no_new">Aeri jest aktualne.</string>
+    <string name="update_error">Sprawdź Wi-Fi i aktualizację.</string>
+    <string name="install_permission">Zezwól na instalowanie z Aeri.</string>
+    <string name="checking">Szukanie aktualizacji przez Wi-Fi…</string>
+    <string name="offline">Połącz się z internetem</string>
+    <string name="wifi_saver">Oszczędzanie danych · Wi-Fi</string>
+    <string name="cell_saver">Oszczędzanie danych · Dane komórkowe</string>
+    <string name="normal_playback">Zezwól na wideo</string>
+</resources>

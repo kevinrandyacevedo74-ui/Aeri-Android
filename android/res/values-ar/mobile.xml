@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">توفير البيانات</string>
+    <string name="saver_details">الصوت والكلمات والأغلفة فقط دون فيديو حتى عبر شبكة Wi-Fi.</string>
+    <string name="enable">تفعيل</string>
+    <string name="mobile_download">تنزيل عبر بيانات الهاتف؟</string>
+    <string name="download_question">%1$s · تنزيل عبر بيانات الهاتف؟</string>
+    <string name="download">تنزيل</string>
+    <string name="voice_prompt">قل اسم الأغنية أو الفنان</string>
+    <string name="voice_unavailable">الميكروفون غير متاح</string>
+    <string name="voice_empty">لم يتم اكتشاف كلام</string>
+    <string name="mic_denied">اسمح باستخدام الميكروفون للتعرف على الموسيقى.</string>
+    <string name="internal">التخزين الداخلي</string>
+    <string name="folder">اسم المجلد</string>
+    <string name="folder_help">استخدم / للمجلدات الفرعية. تبقى الأغاني السابقة في مكانها.</string>
+    <string name="folder_error">اختر مجلدًا يقبل الكتابة</string>
+    <string name="folder_empty">مجلد فارغ</string>
+    <string name="updates">التحديثات · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">التحديث جاهز. ثبّته عبر Wi-Fi.</string>
+    <string name="review">فتح</string>
+    <string name="install_question">تجهيز التحديث عبر Wi-Fi؟</string>
+    <string name="verifying">جارٍ التنزيل والتحقق…</string>
+    <string name="no_new">لديك أحدث إصدار.</string>
+    <string name="update_error">تحقق من Wi-Fi والتحديث.</string>
+    <string name="install_permission">اسمح بالتثبيت من Aeri.</string>
+    <string name="checking">جارٍ البحث عن تحديثات عبر Wi-Fi…</string>
+    <string name="offline">اتصل بالإنترنت</string>
+    <string name="wifi_saver">توفير البيانات · Wi-Fi</string>
+    <string name="cell_saver">توفير البيانات · بيانات الهاتف</string>
+    <string name="normal_playback">السماح بالفيديو</string>
+</resources>

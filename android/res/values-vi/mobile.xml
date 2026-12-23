@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Tiết kiệm dữ liệu</string>
+    <string name="saver_details">Chỉ tải âm thanh, lời bài hát và ảnh bìa, không tải video kể cả qua Wi-Fi.</string>
+    <string name="enable">Bật</string>
+    <string name="mobile_download">Tải qua dữ liệu di động?</string>
+    <string name="download_question">%1$s · Tải qua dữ liệu di động?</string>
+    <string name="download">Tải xuống</string>
+    <string name="voice_prompt">Nói tên bài hát hoặc nghệ sĩ</string>
+    <string name="voice_unavailable">Micrô không khả dụng</string>
+    <string name="voice_empty">Không phát hiện giọng nói</string>
+    <string name="mic_denied">Cho phép dùng micrô để nhận diện nhạc.</string>
+    <string name="internal">Bộ nhớ trong</string>
+    <string name="folder">Tên thư mục</string>
+    <string name="folder_help">Dùng / cho thư mục con. Bài hát cũ vẫn ở vị trí ban đầu.</string>
+    <string name="folder_error">Chọn thư mục có quyền ghi</string>
+    <string name="folder_empty">Thư mục trống</string>
+    <string name="updates">Cập nhật · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Bản cập nhật đã sẵn sàng. Cài qua Wi-Fi.</string>
+    <string name="review">Mở</string>
+    <string name="install_question">Chuẩn bị cập nhật qua Wi-Fi?</string>
+    <string name="verifying">Đang tải và xác minh…</string>
+    <string name="no_new">Đã có phiên bản mới nhất.</string>
+    <string name="update_error">Kiểm tra Wi-Fi và bản cập nhật.</string>
+    <string name="install_permission">Cho phép cài đặt từ Aeri.</string>
+    <string name="checking">Đang tìm bản cập nhật qua Wi-Fi…</string>
+    <string name="offline">Hãy kết nối Internet</string>
+    <string name="wifi_saver">Tiết kiệm dữ liệu · Wi-Fi</string>
+    <string name="cell_saver">Tiết kiệm dữ liệu · Dữ liệu di động</string>
+    <string name="normal_playback">Cho phép video</string>
+</resources>

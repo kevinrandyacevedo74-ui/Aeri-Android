@@ -595,3 +595,7 @@ settings-downloads-and-counting = { $count ->
    *[other] Déjà { $shown } téléchargements
 }
 settings-counting-downloads = Comptage des téléchargements…
+
+settings-android-icon = Modifier l’icône sur l’écran d’accueil et dans la liste des applications.
+
+settings-android-icon-error = Impossible de modifier l’icône.

@@ -589,3 +589,7 @@ settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrum
 # { $shown } is { $count } written with its thousands separators.
 settings-downloads-and-counting = ดาวน์โหลดแล้ว { $shown } ครั้ง
 settings-counting-downloads = กำลังนับการดาวน์โหลด...
+
+settings-android-icon = เปลี่ยนไอคอนบนหน้าจอหลักและในรายการแอป
+
+settings-android-icon-error = เปลี่ยนไอคอนไม่ได้

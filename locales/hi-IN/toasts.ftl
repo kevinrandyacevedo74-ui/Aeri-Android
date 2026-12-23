@@ -55,3 +55,25 @@ recognize-play = चलाएँ
 recognize-playlist = प्लेलिस्ट में जोड़ें
 recognize-cancel = रद्द करें
 recognize-dismiss = ख़ारिज करें
+
+recognize-android-permission = संगीत पहचानने के लिए माइक्रोफ़ोन की अनुमति दें।
+
+recognize-android-wait = संगीत के करीब जाएँ
+
+recognize-android-device = माइक्रोफ़ोन उपलब्ध नहीं है
+
+recognize-android-quiet = संगीत नहीं मिला। फिर कोशिश करें।
+
+android-pip-unavailable = पिक्चर-इन-पिक्चर उपलब्ध नहीं है।
+
+android-data-saver = डेटा सेवर
+
+android-data-desc = सिर्फ़ ऑडियो, बोल और कवर। वाई-फ़ाई पर भी वीडियो नहीं।
+
+android-download-network = मोबाइल डेटा चालू है। पुष्टि के लिए डाउनलोड फिर शुरू करें।
+
+android-original = सबसे अच्छी मूल गुणवत्ता
+
+android-voice = बोलकर खोजें
+
+android-weekly = GitHub से अपने आप अपडेट सिर्फ़ वाई-फ़ाई पर होंगे। Android पुष्टि माँग सकता है।

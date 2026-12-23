@@ -57,3 +57,25 @@ recognize-cancel = キャンセル
 recognize-dismiss = 閉じる
 toast-lyrics-saved = 歌詞を保存しました
 toast-lyrics-reset-failed = 歌詞の自動取得に戻せませんでした
+
+recognize-android-permission = 楽曲を認識するにはマイクの使用を許可してください。
+
+recognize-android-wait = 音源に近づいてください
+
+recognize-android-device = マイクを使用できません
+
+recognize-android-quiet = 音楽を検出できませんでした。もう一度お試しください。
+
+android-pip-unavailable = ピクチャー イン ピクチャーは利用できません。
+
+android-data-saver = データセーバー
+
+android-data-desc = Wi-Fi でも動画を読み込まず、音声、歌詞、ジャケットのみを表示します。
+
+android-download-network = モバイル通信に切り替わりました。ダウンロードを再開して確認してください。
+
+android-original = 最高のオリジナル音質
+
+android-voice = 音声検索
+
+android-weekly = Wi-Fi 接続時のみ GitHub から自動更新します。Android が確認を求める場合があります。

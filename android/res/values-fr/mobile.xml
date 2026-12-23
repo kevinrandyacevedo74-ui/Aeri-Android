@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Économiseur de données</string>
+    <string name="saver_details">Audio, paroles et pochettes sans vidéo, même en Wi-Fi.</string>
+    <string name="enable">Activer</string>
+    <string name="mobile_download">Télécharger via les données mobiles ?</string>
+    <string name="download_question">%1$s · Télécharger via les données mobiles ?</string>
+    <string name="download">Télécharger</string>
+    <string name="voice_prompt">Dites le titre ou le nom d’un artiste</string>
+    <string name="voice_unavailable">Micro indisponible</string>
+    <string name="voice_empty">Aucune voix détectée</string>
+    <string name="mic_denied">Autorisez le micro pour reconnaître la musique.</string>
+    <string name="internal">Stockage interne</string>
+    <string name="folder">Nom du dossier</string>
+    <string name="folder_help">Utilisez / pour les sous-dossiers. Les anciens titres restent en place.</string>
+    <string name="folder_error">Choisissez un dossier accessible en écriture</string>
+    <string name="folder_empty">Dossier vide</string>
+    <string name="updates">Mises à jour · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Mise à jour prête. Installez-la en Wi-Fi.</string>
+    <string name="review">Ouvrir</string>
+    <string name="install_question">Préparer la mise à jour en Wi-Fi ?</string>
+    <string name="verifying">Téléchargement et vérification…</string>
+    <string name="no_new">Aeri est à jour.</string>
+    <string name="update_error">Vérifiez le Wi-Fi et la mise à jour.</string>
+    <string name="install_permission">Autorisez l’installation depuis Aeri.</string>
+    <string name="checking">Recherche de mises à jour en Wi-Fi…</string>
+    <string name="offline">Connexion Internet requise</string>
+    <string name="wifi_saver">Économiseur de données · Wi-Fi</string>
+    <string name="cell_saver">Économiseur de données · Données mobiles</string>
+    <string name="normal_playback">Autoriser les vidéos</string>
+</resources>

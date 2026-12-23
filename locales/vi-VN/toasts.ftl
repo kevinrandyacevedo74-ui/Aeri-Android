@@ -55,3 +55,25 @@ recognize-play = Phát
 recognize-playlist = Thêm vào danh sách phát
 recognize-cancel = Hủy
 recognize-dismiss = Đóng
+
+recognize-android-permission = Cho phép dùng micrô để nhận diện nhạc.
+
+recognize-android-wait = Đến gần nguồn nhạc hơn
+
+recognize-android-device = Micrô không khả dụng
+
+recognize-android-quiet = Không phát hiện nhạc. Hãy thử lại.
+
+android-pip-unavailable = Không hỗ trợ hình trong hình.
+
+android-data-saver = Tiết kiệm dữ liệu
+
+android-data-desc = Chỉ tải âm thanh, lời bài hát và ảnh bìa, không tải video kể cả qua Wi-Fi.
+
+android-download-network = Đã chuyển sang dữ liệu di động. Hãy tải lại để xác nhận.
+
+android-original = Chất lượng gốc tốt nhất
+
+android-voice = Tìm kiếm bằng giọng nói
+
+android-weekly = Chỉ tự động cập nhật từ GitHub qua Wi-Fi. Android có thể yêu cầu xác nhận.

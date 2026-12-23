@@ -2428,6 +2428,8 @@ pub(super) fn set_video_quality(app: &mut App, height: u32) {
 /// The video's latest frame in a texture. Keeps the player, and the glow's colours, in
 /// step with what's playing.
 pub(super) fn video_frame(app: &mut App, ctx: &egui::Context, track: &crate::model::Track) -> Option<egui::TextureHandle> {
+    #[cfg(target_os = "android")]
+    if crate::android::network::saving() { return None; }
     // Nothing to show it on: `logic` has stopped the decoder and it stays stopped.
     if app.window_hidden || (app.mini.busy() && !super::mini::video_active()) {
         return None;

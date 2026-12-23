@@ -63,3 +63,25 @@ recognize-play = הפעלה
 recognize-playlist = הוספה לפלייליסט
 recognize-cancel = ביטול
 recognize-dismiss = סגירה
+
+recognize-android-permission = יש לאפשר גישה למיקרופון לזיהוי מוזיקה.
+
+recognize-android-wait = יש להתקרב למקור המוזיקה
+
+recognize-android-device = המיקרופון אינו זמין
+
+recognize-android-quiet = לא זוהתה מוזיקה. נסו שוב.
+
+android-pip-unavailable = תמונה בתוך תמונה אינה זמינה.
+
+android-data-saver = חיסכון בנתונים
+
+android-data-desc = שמע, מילים ועטיפות ללא וידאו גם בחיבור Wi-Fi.
+
+android-download-network = החיבור עבר לנתונים סלולריים. יש להפעיל מחדש את ההורדה לאישור.
+
+android-original = האיכות המקורית הטובה ביותר
+
+android-voice = חיפוש קולי
+
+android-weekly = עדכונים אוטומטיים מ-GitHub דרך Wi-Fi בלבד. ייתכן שיידרש אישור של Android.

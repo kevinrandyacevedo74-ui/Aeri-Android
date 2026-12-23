@@ -1,6 +1,6 @@
 <resources>
-    <string name="saver">Ahorro de datos móviles</string>
-    <string name="saver_details">Estás usando datos móviles. ¿Quieres reproducir solo audio y conservar las letras y las carátulas? Puedes cambiarlo en Ajustes de reproducción.</string>
+    <string name="saver">Ahorro de datos</string>
+    <string name="saver_details">¿Quieres activar el ahorro de datos? Podrás escuchar música y ver las letras y las carátulas sin cargar vídeos en ninguna red. Puedes cambiarlo en Ajustes → Reproducción.</string>
     <string name="enable">Activar</string>
     <string name="mobile_download">¿Descargar con datos móviles?</string>
     <string name="download_question">La descarga de «%1$s» consumirá datos móviles. ¿Quieres continuar?</string>
@@ -16,13 +16,16 @@
     <string name="folder_empty">Carpeta vacía</string>
     <string name="updates">Actualizaciones de Aeri</string>
     <string name="update_title">Aeri %1$s disponible</string>
-    <string name="update_message">Revisa la actualización y descárgala por Wi-Fi.</string>
+    <string name="update_message">La actualización está lista. Revisa la instalación con Wi-Fi.</string>
     <string name="review">Revisar</string>
-    <string name="install_question">¿Descargar la última versión por Wi-Fi? Aeri comprobará el archivo y Android te pedirá confirmar la instalación.</string>
+    <string name="install_question">¿Preparar la actualización por Wi-Fi? Aeri comprobará el archivo antes de abrir el instalador.</string>
     <string name="verifying">Descargando y verificando Aeri…</string>
     <string name="no_new">Ya tienes la última versión.</string>
     <string name="update_error">No se pudo descargar o verificar una actualización compatible. Revisa la conexión Wi-Fi y vuelve a intentarlo.</string>
     <string name="install_permission">Permite que Android instale actualizaciones desde Aeri para continuar. Puedes retirar este permiso después.</string>
     <string name="checking">Buscando actualizaciones por Wi-Fi…</string>
     <string name="offline">Conéctate a una red y vuelve a intentarlo.</string>
+    <string name="wifi_saver">Ahorro de datos · Wi-Fi</string>
+    <string name="cell_saver">Ahorro de datos · Red móvil</string>
+    <string name="normal_playback">Seguir con vídeos</string>
 </resources>

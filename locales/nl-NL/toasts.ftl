@@ -61,3 +61,25 @@ recognize-play = Afspelen
 recognize-playlist = Toevoegen aan afspeellijst
 recognize-cancel = Annuleren
 recognize-dismiss = Sluiten
+
+recognize-android-permission = Sta microfoontoegang toe voor muziekherkenning.
+
+recognize-android-wait = Ga dichter bij de muziek staan
+
+recognize-android-device = Microfoon niet beschikbaar
+
+recognize-android-quiet = Geen muziek gehoord. Probeer opnieuw.
+
+android-pip-unavailable = Beeld-in-beeld niet beschikbaar.
+
+android-data-saver = Databesparing
+
+android-data-desc = Audio, songteksten en covers zonder video, ook via wifi.
+
+android-download-network = Mobiele data actief. Start de download opnieuw om te bevestigen.
+
+android-original = Beste originele kwaliteit
+
+android-voice = Gesproken zoekopdracht
+
+android-weekly = Automatische updates van GitHub alleen via wifi. Android kan om bevestiging vragen.

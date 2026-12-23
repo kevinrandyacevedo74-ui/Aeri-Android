@@ -714,3 +714,6 @@ fn playlist_long_press_copies_unicode_and_focus_never_leaks_to_next_page() {
     assert_eq!(copied, ["A 🎧 Ñ", "🎧"]);
     ctx.run_ui(RawInput::default(), |_| assert!(!android_layout::playlist_editing(&ctx))).textures_delta.clear();
 }
+
+#[path = "../../../src/android/video_cache.rs"]
+mod video_cache;

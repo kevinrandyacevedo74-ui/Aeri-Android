@@ -95,3 +95,39 @@ ui-recent = Recientes
 
 ui-rewind-ten = Retroceder 10 segundos
 ui-forward-ten = Adelantar 10 segundos
+
+ui-play-all = Reproducir todo
+ui-resume = Reanudar
+ui-resume-from = Continuar desde { $title }
+ui-audio-quality = Audio
+ui-audio-kbps = { $kbps } kbps
+ui-audio-bits = { $bits } bits
+ui-audio-khz = { $khz } kHz
+ui-audio-origin-stream = Audio de YouTube Music
+ui-audio-origin-premium = Audio Premium
+ui-audio-origin-downloaded = Descarga (.{ $ext })
+ui-audio-origin-podcast = Pódcast
+ui-audio-origin-cached = Audio de YouTube Music en caché
+ui-audio-origin-cached-premium = Audio Premium en caché
+ui-audio-origin-source = De { $name }
+ui-audio-more = Toca para ver la información de la canción
+ui-duration-seconds = { $seconds } s
+ui-duration-minutes = { $minutes } min
+ui-duration-minutes-seconds = { $minutes } min y { $seconds } s
+ui-duration-hours = { $hours } h
+ui-duration-hours-minutes = { $hours } h y { $minutes } min
+ui-duration-days = { $days ->
+    [one] 1 día
+   *[other] { $days } días
+}
+ui-duration-days-hours = { $days ->
+    [one] 1 día
+   *[other] { $days } días
+}, { $hours } h
+ui-suggested-songs = Canciones sugeridas
+ui-suggested-refresh = Actualizar
+ui-suggested-add = Añadir a esta lista
+ui-hide-song = Ocultar canción
+ui-unhide-song = Volver a mostrar la canción
+ui-export-playlist = Exportar
+ui-preview-album-cover = Ver portada del álbum

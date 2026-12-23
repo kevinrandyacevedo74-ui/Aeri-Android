@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">חיסכון בנתונים</string>
+    <string name="saver_details">שמע, מילים ועטיפות ללא וידאו גם בחיבור Wi-Fi.</string>
+    <string name="enable">הפעלה</string>
+    <string name="mobile_download">להוריד דרך הרשת הסלולרית?</string>
+    <string name="download_question">%1$s · להוריד דרך הרשת הסלולרית?</string>
+    <string name="download">הורדה</string>
+    <string name="voice_prompt">אמרו שם שיר או אמן</string>
+    <string name="voice_unavailable">המיקרופון אינו זמין</string>
+    <string name="voice_empty">לא זוהה דיבור</string>
+    <string name="mic_denied">יש לאפשר גישה למיקרופון לזיהוי מוזיקה.</string>
+    <string name="internal">אחסון פנימי</string>
+    <string name="folder">שם התיקייה</string>
+    <string name="folder_help">השתמשו בסימן / לתיקיות משנה. שירים קודמים יישארו במקומם.</string>
+    <string name="folder_error">בחרו תיקייה עם הרשאת כתיבה</string>
+    <string name="folder_empty">תיקייה ריקה</string>
+    <string name="updates">עדכונים · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">העדכון מוכן. התקינו דרך Wi-Fi.</string>
+    <string name="review">פתיחה</string>
+    <string name="install_question">להכין עדכון דרך Wi-Fi?</string>
+    <string name="verifying">הורדה ואימות…</string>
+    <string name="no_new">הגרסה עדכנית.</string>
+    <string name="update_error">בדקו את חיבור ה-Wi-Fi ואת העדכון.</string>
+    <string name="install_permission">אפשרו התקנה דרך Aeri.</string>
+    <string name="checking">חיפוש עדכונים דרך Wi-Fi…</string>
+    <string name="offline">נדרש חיבור לאינטרנט</string>
+    <string name="wifi_saver">חיסכון בנתונים · Wi-Fi</string>
+    <string name="cell_saver">חיסכון בנתונים · נתונים סלולריים</string>
+    <string name="normal_playback">אפשר וידאו</string>
+</resources>

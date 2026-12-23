@@ -4,8 +4,8 @@ use std::sync::{LazyLock, atomic::{AtomicBool, AtomicU64, Ordering}};
 use tokio::sync::watch;
 use super::policy;
 
-static STATE: AtomicU64 = AtomicU64::new(0);
-static CHANGES: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0).0);
+static STATE: AtomicU64 = AtomicU64::new(2);
+static CHANGES: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(2).0);
 pub static RECONNECTED: AtomicBool = AtomicBool::new(false);
 pub static VOICE: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
@@ -19,6 +19,7 @@ pub fn update(value: u64) {
     super::wake();
 }
 
+pub fn route() -> u64 { STATE.load(Ordering::Acquire) & !2 }
 pub fn mobile() -> bool { policy::cellular(STATE.load(Ordering::Acquire)) }
 pub fn enabled() -> bool { STATE.load(Ordering::Acquire) & 2 != 0 }
 pub fn saving() -> bool { policy::audio_only(STATE.load(Ordering::Acquire)) }

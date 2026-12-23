@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">节省流量</string>
+    <string name="saver_details">仅加载音频、歌词和封面，即使使用 Wi-Fi 也不加载视频。</string>
+    <string name="enable">启用</string>
+    <string name="mobile_download">使用移动数据下载吗？</string>
+    <string name="download_question">%1$s · 使用移动数据下载吗？</string>
+    <string name="download">下载</string>
+    <string name="voice_prompt">请说出歌曲或歌手名称</string>
+    <string name="voice_unavailable">麦克风不可用</string>
+    <string name="voice_empty">未检测到语音</string>
+    <string name="mic_denied">请允许使用麦克风来识别音乐。</string>
+    <string name="internal">内部存储</string>
+    <string name="folder">文件夹名称</string>
+    <string name="folder_help">用 / 创建子文件夹。已有歌曲不会移动。</string>
+    <string name="folder_error">请选择可写文件夹</string>
+    <string name="folder_empty">空文件夹</string>
+    <string name="updates">更新 · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">更新已就绪，请通过 Wi-Fi 安装。</string>
+    <string name="review">打开</string>
+    <string name="install_question">通过 Wi-Fi 准备更新吗？</string>
+    <string name="verifying">正在下载并验证…</string>
+    <string name="no_new">已是最新版本。</string>
+    <string name="update_error">请检查 Wi-Fi 连接和更新。</string>
+    <string name="install_permission">请允许从 Aeri 安装应用。</string>
+    <string name="checking">正在通过 Wi-Fi 检查更新…</string>
+    <string name="offline">请连接互联网</string>
+    <string name="wifi_saver">节省流量 · Wi-Fi</string>
+    <string name="cell_saver">节省流量 · 移动数据</string>
+    <string name="normal_playback">允许视频</string>
+</resources>

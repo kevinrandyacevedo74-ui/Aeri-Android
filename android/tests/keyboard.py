@@ -86,10 +86,84 @@ stubs = {
             public boolean performContextMenuAction(int id) { return false; }
             public boolean sendKeyEvent(android.view.KeyEvent key) { return false; }
         }""",
+    "android/text/Editable": "public interface Editable extends CharSequence {}",
+    "android/text/TextWatcher": """
+        public interface TextWatcher {
+            void beforeTextChanged(CharSequence s, int start, int count, int after);
+            void onTextChanged(CharSequence s, int start, int before, int count);
+            void afterTextChanged(Editable s);
+        }""",
+    "android/graphics/Color": """
+        public class Color {
+            public static int rgb(int... values) { return 0; }
+            public static int argb(int... values) { return 0; }
+        }""",
+    "android/util/TypedValue": "public class TypedValue { public static int COMPLEX_UNIT_PX=0; }",
+    "android/view/Gravity": "public class Gravity { public static int START=1, CENTER_VERTICAL=2; }",
+    "android/view/ViewGroup": """
+        public class ViewGroup { public static class LayoutParams { public int width, height; } }""",
+    "android/widget/EditText": """
+        import android.content.Context;
+        import android.text.*;
+        import android.view.*;
+        public class EditText implements Editable {
+            protected static final int GONE=8, VISIBLE=0, IMPORTANT_FOR_AUTOFILL_NO=2;
+            public interface Action { boolean run(EditText v, int action, KeyEvent event); }
+            public Action submit;
+            public int selection, requests, writes;
+            private Context context;
+            private TextWatcher watcher;
+            private boolean focused;
+            private String text="";
+            private final ViewGroup.LayoutParams bounds=new ViewGroup.LayoutParams();
+            public EditText(Context c) { context=c; }
+            public Context getContext() { return context; }
+            public boolean requestFocus() { requests++; return focused=true; }
+            public void clearFocus() { focused=false; }
+            public boolean hasFocus() { return focused; }
+            public Object getWindowToken() { return this; }
+            public void post(Runnable r) { r.run(); }
+            public void addTextChangedListener(TextWatcher w) { watcher=w; }
+            public void setOnEditorActionListener(Action a) { submit=a; }
+            public void setText(String s) { writes++; text=s; watcher.afterTextChanged(this); }
+            public void setSelection(int i) { selection=i; }
+            public String toString() { return text; }
+            public int length() { return text.length(); }
+            public char charAt(int i) { return text.charAt(i); }
+            public CharSequence subSequence(int a,int b) { return text.subSequence(a,b); }
+            public ViewGroup.LayoutParams getLayoutParams() { return bounds; }
+            public void setLayoutParams(ViewGroup.LayoutParams lp) {}
+            public void setVisibility(int i) {}
+            public void setSingleLine(boolean b) {}
+            public void setSaveEnabled(boolean b) {}
+            public void setBackground(Object b) {}
+            public void setPadding(int... p) {}
+            public void setGravity(int g) {}
+            public void setIncludeFontPadding(boolean b) {}
+            public void setImportantForAutofill(int i) {}
+            public void setImeOptions(int i) {}
+            public void setHint(String s) {}
+            public void setTextColor(int i) {}
+            public void setHintTextColor(int i) {}
+            public void setTextSize(int type, int size) {}
+            public void setTranslationX(float x) {}
+            public void setTranslationY(float y) {}
+        }""",
+    "org/json/JSONException": "public class JSONException extends RuntimeException { private static final long serialVersionUID=1; }",
+    "org/json/JSONArray": """
+        public class JSONArray {
+            private final String state;
+            public JSONArray(String s) { state=s; }
+            public String getString(int i) { return i==0 ? (state.equals("other") ? "2" : "1") : ""; }
+            public JSONArray getJSONArray(int i) { return this; }
+            public int getInt(int i) { return i==4 ? 15 : state.equals("clipped") ? 0 : 80; }
+            public boolean getBoolean(int i) { return state.equals("clear"); }
+        }""",
     "app/aerimusic/android/KeyboardTest": r"""
         import android.view.inputmethod.*;
         import android.view.KeyEvent;
         class AeriActivity {
+            static void command(String cmd, long val) { events += cmd + "|"; }
             static String events = "";
             static void edit(int type, String value) { events += type + value + "|"; }
         }
@@ -136,6 +210,25 @@ stubs = {
                 assert AeriActivity.events.equals("1Àlbum|2Àlbum|10|7|8|9Canción|4|");
                 keyboard.show("0");
                 assert !list.performContextMenuAction(android.R.id.paste);
+                AeriActivity.events="";
+                PlaylistEditor field = new PlaylistEditor(new android.content.Context());
+                field.place("open");
+                field.setText("Tú: canción");
+                field.setSelection(2);
+                field.place("clipped");
+                assert field.getLayoutParams().height == 1 && field.hasFocus();
+                field.place("visible");
+                assert field.getLayoutParams().height == 80 && field.hasFocus();
+                assert field.selection == 2 && field.requests == 1 && field.writes == 2;
+                assert field.toString().equals("Tú: canción");
+                field.place("clear");
+                assert field.length() == 0 && field.hasFocus();
+                field.place("other");
+                field.setText("新曲");
+                assert AeriActivity.events.equals("111:Tú: canción|112:新曲|");
+                assert field.submit.run(field, EditorInfo.IME_ACTION_SEARCH, null);
+                assert !field.hasFocus() && AeriActivity.events.endsWith("keyboard-closed|");
+                System.out.println("Playlist editor movement and selection simulation OK");
                 System.out.println("Keyboard simulation OK");
             }
         }"""
@@ -145,6 +238,7 @@ stubs = {
 def verify(compiler):
     with TemporaryDirectory() as root:
         sources = [Path(__file__).resolve().parents[1] / "java/app/aerimusic/android/Keyboard.java"]
+        sources.append(sources[0].with_name("PlaylistEditor.java"))
         for name, body in stubs.items():
             path = Path(root) / (name + ".java")
             path.parent.mkdir(exist_ok=True, parents=True)

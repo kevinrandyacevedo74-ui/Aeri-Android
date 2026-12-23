@@ -28,9 +28,15 @@ final class Updates {
         if (connection != null) new Thread(connection::disconnect, "aeri-update-close").start();
     }
 
-    private void check() throws IOException {
-        if (stopped || wifi == null || !wifi.equals(cm.getActiveNetwork())
-                || !Route.updateAllowed(Connections.flags(cm.getNetworkCapabilities(wifi), false)))
+    static boolean online(Context context) {
+        ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
+        Network current = cm.getActiveNetwork();
+        return current != null && Route.updateAllowed(Connections.flags(cm.getNetworkCapabilities(current), false));
+    }
+
+    void check() throws IOException {
+        if (wifi == null || !Route.continueUpdate(stopped, wifi.equals(cm.getActiveNetwork()),
+                Connections.flags(cm.getNetworkCapabilities(wifi), false)))
             throw new IOException("Wi-Fi unavailable");
     }
 
@@ -97,7 +103,18 @@ final class Updates {
 
     static File file(Context ctx) { return new File(ctx.getCacheDir(), "verified-update.apk"); }
 
+    // The manual and scheduled checks share one private APK in :updates.
+    // Always verify a cached copy against the fresh GitHub digest.
     void download(Context ctx, Release r) throws Exception {
+        synchronized (Updates.class) {
+            check();
+            if (r.cached(file(ctx), () -> stopped)) verify(ctx, file(ctx), r);
+            else fetch(ctx, r);
+            check();
+        }
+    }
+
+    private void fetch(Context ctx, Release r) throws Exception {
         File temp = File.createTempFile("release-", ".apk", ctx.getCacheDir());
         try {
             MessageDigest sha = MessageDigest.getInstance("SHA-256");
@@ -106,6 +123,13 @@ final class Updates {
                 if (!r.matches(sha.digest(), n)) throw new SecurityException();
                 out.getFD().sync();
             }
+            verify(ctx, temp, r);
+            check();
+            if (!temp.renameTo(file(ctx))) throw new IOException();
+        } finally { temp.delete(); }
+    }
+
+    private void verify(Context ctx, File temp, Release r) throws Exception {
             PackageInfo base = installed(ctx);
             PackageInfo apk = ctx.getPackageManager().getPackageArchiveInfo(temp.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);
             if (apk == null || apk.applicationInfo == null || apk.signingInfo == null || base.signingInfo == null)
@@ -118,7 +142,47 @@ final class Updates {
                     apk.versionName, Build.VERSION.SDK_INT, apk.applicationInfo.minSdkVersion,
                     arm64, a != null && a.length == 1 && Arrays.equals(a, b))) throw new SecurityException();
             }
-            if (stopped || !temp.renameTo(file(ctx))) throw new IOException();
-        } finally { temp.delete(); }
+    }
+
+    // The OS ultimately decides whether a self-update can proceed unattended.
+    boolean automatic(Context c, Release release) throws Exception {
+        if (Build.VERSION.SDK_INT < 31 || !c.getPackageManager().canRequestPackageInstalls()) return false;
+        synchronized (Updates.class) {
+            check();
+            if (!release.cached(file(c), () -> stopped)) return false;
+            PackageInstaller installer = c.getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(c.getPackageName());
+            params.setSize(release.size);
+            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            int id = installer.createSession(params);
+            boolean committed = false;
+            try (PackageInstaller.Session session = installer.openSession(id)) {
+                try (InputStream input = new FileInputStream(file(c));
+                     OutputStream output = session.openWrite("base.apk", 0, release.size)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    long count = 0;
+                    while ((n = input.read(buf)) != -1) {
+                        if (count % 1048576 == 0) check();
+                        output.write(buf, 0, n);
+                        count += n;
+                    }
+                    if (count != release.size) throw new IOException();
+                    session.fsync(output);
+                }
+                android.content.Intent result = new android.content.Intent(c, InstallResult.class)
+                    .putExtra("tag", release.tag).putExtra("code", release.code);
+                android.app.PendingIntent reply = android.app.PendingIntent.getBroadcast(c, id, result,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE);
+                check();
+                session.commit(reply.getIntentSender());
+                committed = true;
+                return true;
+            } finally {
+                if (!committed) installer.abandonSession(id);
+            }
+        }
     }
 }

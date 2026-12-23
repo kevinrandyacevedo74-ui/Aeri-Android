@@ -14,5 +14,9 @@ final class Route {
         return (flags & (WIFI | CELL | VALID)) == (WIFI | VALID);
     }
 
+    static boolean continueUpdate(boolean cancelled, boolean sameNetwork, int currentFlags) {
+        return !cancelled && sameNetwork && updateAllowed(currentFlags);
+    }
+
     static boolean requiresConsent(int flags) { return (flags & CELL) != 0; }
 }

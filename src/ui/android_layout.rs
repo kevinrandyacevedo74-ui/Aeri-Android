@@ -249,7 +249,7 @@ pub fn playlist_editing(ctx: &egui::Context) -> bool {
 }
 
 pub fn reveal_playlist_filter(ui: &Ui, field: egui::Rect, edit: &egui::Response) {
-    if !edit.has_focus() { return; }
+    if !ui.memory(|m| m.has_focus(edit.id)) { return; }
     let clip = ui.clip_rect().intersect(ui.ctx().content_rect());
     let pass = ui.ctx().cumulative_pass_nr();
     let key = edit.id.with("visible-list");

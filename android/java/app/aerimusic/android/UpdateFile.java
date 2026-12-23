@@ -14,7 +14,7 @@ public final class UpdateFile extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     @Override public String getType(Uri uri) { return URI.equals(uri) ? TYPE : null; }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!URI.equals(uri) || !"r".equals(mode)) throw new FileNotFoundException();
+        if (!URI.equals(uri) || !"r".equals(mode) || !Updates.online(getContext())) throw new FileNotFoundException();
         return ParcelFileDescriptor.open(Updates.file(getContext()), ParcelFileDescriptor.MODE_READ_ONLY);
     }
     @Override public Cursor query(Uri uri, String[] columns, String s, String[] args, String sort) {

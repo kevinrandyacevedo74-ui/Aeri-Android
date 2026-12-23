@@ -58,3 +58,14 @@ palette-actions = Acciones
 palette-title = Paleta de comandos
 palette-search = Busca páginas, ajustes, listas y acciones
 palette-search-for = Buscar «{ $query }»
+
+ui-loud = Alto
+window-mac-settings = Ajustes…
+window-mac-window = Ventana
+window-mac-close = Cerrar
+window-startup-error-title = No se pudo abrir Aeri
+window-startup-error-log = Se guardaron los detalles en { $path }.
+widget-hide-from-sidebar = Ocultar en la barra lateral
+widget-show-in-sidebar = Mostrar en la barra lateral
+widget-pin-speed-dial = Fijar en Volver a escuchar
+widget-unpin-speed-dial = Dejar de fijar en Volver a escuchar

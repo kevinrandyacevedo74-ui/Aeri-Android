@@ -816,7 +816,16 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
     };
     // The header and the index after it, in one request: the file's first bytes, which
     // even a network that refuses the rest of it gets.
-    let (mut track, mut fragments) = match download(0, stream.index.1).all().and_then(|start| file_track(&start, stream)) {
+    // After this network has already refused file streams, try the working
+    // HLS route immediately. Fall back to the file if the playlist fails.
+    #[cfg(target_os = "android")]
+    let direct_hls = stream.hls.as_deref().filter(|_| hls_first.load(Ordering::Relaxed))
+        .and_then(|master| load_hls(master).ok());
+    #[cfg(not(target_os = "android"))]
+    let direct_hls: Option<(Vec<Fragment>, Vec<String>)> = None;
+    let (mut track, mut fragments) = if direct_hls.is_some() {
+        (Track { params: Vec::new(), nal_len: 4, timescale: 90_000, default_duration: 0, start: 0, colors: Colors::default() }, Vec::new())
+    } else { match download(0, stream.index.1).all().and_then(|start| file_track(&start, stream)) {
         Ok(found) => found,
         Err(e) if stream.hls.is_some() && !shared.stop.load(Ordering::Relaxed) => {
             // The segments carry their own setup, before each picture everything after starts from.
@@ -824,7 +833,7 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
             (Track { params: Vec::new(), nal_len: 4, timescale: 90_000, default_duration: 0, start: 0, colors: Colors::default() }, Vec::new())
         }
         Err(e) => return Err(e),
-    };
+    }};
     let header = !fragments.is_empty();
     if header {
         log::info!("video: {}x{}, {} fragments", stream.width, stream.height, fragments.len());
@@ -837,8 +846,10 @@ fn run(stream: &VideoStream, http: reqwest::Client, status: &AudioStatus, shared
     // And should their clock not start at 0 as the playlist's does, how far off it is.
     let mut shift = None;
     let mut colors_known = header;
-    if let Some(master) = stream.hls.as_deref()
-        && (!header || hls_first.load(Ordering::Relaxed))
+    if let Some((f, urls)) = direct_hls {
+        (fragments, hls) = (f, Some(urls));
+    } else if let Some(master) = stream.hls.as_deref()
+        && (!header || (!cfg!(target_os = "android") && hls_first.load(Ordering::Relaxed)))
     {
         // (A playlist that reads has segments: `hls::media_playlist`.)
         match load_hls(master) {

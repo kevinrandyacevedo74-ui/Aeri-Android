@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Datensparmodus</string>
+    <string name="saver_details">Nur Audio, Liedtexte und Cover. Keine Videos, auch nicht im WLAN.</string>
+    <string name="enable">Aktivieren</string>
+    <string name="mobile_download">Über Mobilfunk herunterladen?</string>
+    <string name="download_question">%1$s · Über Mobilfunk herunterladen?</string>
+    <string name="download">Herunterladen</string>
+    <string name="voice_prompt">Sag einen Titel oder Interpreten</string>
+    <string name="voice_unavailable">Mikrofon nicht verfügbar</string>
+    <string name="voice_empty">Keine Sprache erkannt</string>
+    <string name="mic_denied">Mikrofon für die Musikerkennung erlauben.</string>
+    <string name="internal">Interner Speicher</string>
+    <string name="folder">Ordnername</string>
+    <string name="folder_help">Unterordner mit / erstellen. Vorhandene Titel bleiben am bisherigen Ort.</string>
+    <string name="folder_error">Schreibbaren Ordner wählen</string>
+    <string name="folder_empty">Ordner leer</string>
+    <string name="updates">Updates · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Update bereit. Über WLAN installieren.</string>
+    <string name="review">Öffnen</string>
+    <string name="install_question">Update über WLAN vorbereiten?</string>
+    <string name="verifying">Wird geladen und geprüft…</string>
+    <string name="no_new">Aeri ist aktuell.</string>
+    <string name="update_error">WLAN und Update prüfen.</string>
+    <string name="install_permission">Installationen durch Aeri zulassen.</string>
+    <string name="checking">WLAN-Suche nach Updates…</string>
+    <string name="offline">Internetverbindung erforderlich</string>
+    <string name="wifi_saver">Datensparmodus · Wi-Fi</string>
+    <string name="cell_saver">Datensparmodus · Mobilfunk</string>
+    <string name="normal_playback">Videos erlauben</string>
+</resources>

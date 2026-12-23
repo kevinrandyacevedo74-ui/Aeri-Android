@@ -589,3 +589,7 @@ settings-about-fonts-credit = Inter、DM Sans、Google Sans Flex、Figtree、Ins
 # { $shown } is { $count } written with its thousands separators.
 settings-downloads-and-counting = 已下載 { $shown } 首，還在計算。
 settings-counting-downloads = 正在數下載量…
+
+settings-android-icon = 變更主畫面和應用程式清單中的圖示。
+
+settings-android-icon-error = 無法變更圖示。

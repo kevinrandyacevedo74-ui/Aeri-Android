@@ -1,6 +1,6 @@
 //! Lower four bits from Route.java, upper bits identify one connection.
 pub fn cellular(snapshot: u64) -> bool { snapshot & 1 != 0 }
-pub fn audio_only(snapshot: u64) -> bool { snapshot & 3 == 3 }
+pub fn audio_only(snapshot: u64) -> bool { snapshot & 2 != 0 }
 pub fn permitted(snapshot: u64, permit: u64) -> bool {
     !cellular(snapshot) || (permit != 0 && snapshot >> 4 == permit)
 }
@@ -14,7 +14,7 @@ fn saver_and_consent_are_independent() {
         for bits in 0..16 {
             let s = (epoch << 4) | bits;
             assert_eq!(cellular(s), bits & 1 != 0);
-            assert_eq!(audio_only(s), bits & 1 != 0 && bits & 2 != 0);
+            assert_eq!(audio_only(s), bits & 2 != 0);
             assert!(permitted(s, epoch));
             assert_eq!(permitted(s, 0), !cellular(s));
             assert_eq!(permitted(s, epoch + 1), !cellular(s));

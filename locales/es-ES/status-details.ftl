@@ -64,3 +64,33 @@ status-downloads-moved-but = { $count ->
    *[other] No se pudieron mover { $count } archivos, que siguen en la carpeta antigua
 }
 status-downloads-not-moved = No se pudo mover tu música. Sigue en la carpeta antigua.
+
+status-added-playlists = { $count ->
+    [one] Se añadió a la lista
+   *[other] Se añadió a { $count } listas
+}
+status-removed-playlists = { $count ->
+    [one] Se eliminó de la lista
+   *[other] Se eliminó de { $count } listas
+}
+status-playlists-updated = Listas actualizadas
+status-speed-dial-pinned = Se fijó en Volver a escuchar
+status-speed-dial-unpinned = Se dejó de fijar en Volver a escuchar
+status-hidden-from-sidebar = Se ocultó en la barra lateral. Puedes volver a mostrarla desde su menú en Biblioteca → Listas.
+status-upload-premium = Por ahora se necesita YouTube Music Premium para reproducir canciones subidas en esta aplicación.
+status-monthly-audience = { $count ->
+    [one] { $shown } oyente mensual
+   *[other] { $shown } oyentes mensuales
+}
+status-kept-cleaned-up = { $count ->
+    [one] Se eliminó una canción que salió de una lista sincronizada
+   *[other] Se eliminaron { $count } canciones que salieron de listas sincronizadas
+}
+status-settings-exported = Ajustes exportados
+status-settings-export-failed = No se pudieron exportar los ajustes. { $error }
+status-settings-imported = Ajustes importados. Reiniciando…
+status-settings-not-a-settings-file = El archivo está dañado o no contiene ajustes de Aeri. No se ha cambiado nada.
+status-settings-from-newer-app = El archivo requiere una versión más reciente de Aeri. Actualiza la aplicación. No se ha cambiado nada.
+status-settings-file-empty = El archivo no contiene ajustes. No se ha cambiado nada.
+status-settings-file-unreadable = No se pudo leer el archivo. No se ha cambiado nada.
+status-settings-bad-value = El valor de «{ $setting }» no es compatible. No se ha cambiado nada.

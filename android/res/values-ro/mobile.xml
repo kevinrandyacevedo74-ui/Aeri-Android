@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Economisirea datelor</string>
+    <string name="saver_details">Audio, versuri și coperți fără videoclipuri, inclusiv prin Wi-Fi.</string>
+    <string name="enable">Activează</string>
+    <string name="mobile_download">Descarci prin date mobile?</string>
+    <string name="download_question">%1$s · Descarci prin date mobile?</string>
+    <string name="download">Descarcă</string>
+    <string name="voice_prompt">Spune titlul sau artistul</string>
+    <string name="voice_unavailable">Microfon indisponibil</string>
+    <string name="voice_empty">Voce nedetectată</string>
+    <string name="mic_denied">Permite accesul la microfon pentru recunoașterea muzicii.</string>
+    <string name="internal">Stocare internă</string>
+    <string name="folder">Numele folderului</string>
+    <string name="folder_help">Folosește / pentru subfoldere. Melodiile anterioare rămân pe loc.</string>
+    <string name="folder_error">Alege un folder cu drept de scriere</string>
+    <string name="folder_empty">Folder gol</string>
+    <string name="updates">Actualizări · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Actualizare pregătită. Instalează prin Wi-Fi.</string>
+    <string name="review">Deschide</string>
+    <string name="install_question">Pregătești actualizarea prin Wi-Fi?</string>
+    <string name="verifying">Descărcare și verificare…</string>
+    <string name="no_new">Aeri este la zi.</string>
+    <string name="update_error">Verifică rețeaua Wi-Fi și actualizarea.</string>
+    <string name="install_permission">Permite instalarea din Aeri.</string>
+    <string name="checking">Căutare actualizări prin Wi-Fi…</string>
+    <string name="offline">Conectează-te la internet</string>
+    <string name="wifi_saver">Economisirea datelor · Wi-Fi</string>
+    <string name="cell_saver">Economisirea datelor · Date mobile</string>
+    <string name="normal_playback">Permite videoclipuri</string>
+</resources>

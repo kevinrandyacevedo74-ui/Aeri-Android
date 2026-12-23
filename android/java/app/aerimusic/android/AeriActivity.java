@@ -18,6 +18,7 @@ public final class AeriActivity extends NativeActivity {
     static native String label(String action);
     static native void edit(int action, String text);
     private Keyboard keyboard;
+    private PlaylistEditor filter;
     private Connections connections;
     private static final int VOICE = 169, VOICE_PERMISSION = 170;
     private boolean voicePending, voiceAfterResume;
@@ -141,6 +142,7 @@ public final class AeriActivity extends NativeActivity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        AppLanguage.restore(this);
         connections = new Connections(this);
         try { UpdateJob.schedule(this); }
         catch (RuntimeException e) { android.util.Log.w("Aeri", "JobScheduler unavailable"); }
@@ -151,6 +153,8 @@ public final class AeriActivity extends NativeActivity {
             if (isInPictureInPictureMode() && (r-l != or-ol || b-t != ob-ot))
                 command("pip", 1);
         });
+        filter = new PlaylistEditor(this);
+        addContentView(filter, new android.widget.FrameLayout.LayoutParams(1, 1, Gravity.TOP | Gravity.LEFT));
         keyboard = new Keyboard(this);
         addContentView(keyboard, new ViewGroup.LayoutParams(1, 1));
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -162,7 +166,7 @@ public final class AeriActivity extends NativeActivity {
         // Navigation mode may have changed while the system settings were open.
         if (focused && edges != null) {
             edges.refresh();
-            if (foreground && !isInPictureInPictureMode() && !askingMic && !voicePending)
+            if (foreground && connections.decided() && !isInPictureInPictureMode() && !askingMic && !voicePending)
                 UpdateJob.reminder(this);
         }
     }
@@ -230,6 +234,7 @@ public final class AeriActivity extends NativeActivity {
     // JNI calls arrive on Rust threads. Browser and document requests wait on workers only.
     public String request(String op, String arg) throws Exception {
         switch (op) {
+            case "system-languages": return android.content.res.Resources.getSystem().getConfiguration().getLocales().toLanguageTags();
             case "download-permit": return connections == null ? "" : connections.permit(arg);
             case "launcher": return Launcher.select(this, arg);
             case "mic-access":
@@ -285,9 +290,15 @@ public final class AeriActivity extends NativeActivity {
                 case "pip-ratio":
                     if (isInPictureInPictureMode()) setPictureInPictureParams(pipParams(arg));
                     break;
+                case "locale":
+                    AppLanguage.save(this, arg);
+                    connections.ready();
+                    break;
                 case "data-saver": connections.saver("1".equals(arg)); break;
                 case "voice": voice(); break;
                 case "updates": startActivity(new Intent(this, UpdateActivity.class)); break;
+                case "playlist-field": filter.place(arg); break;
+                case "playlist-close": filter.close(); break;
                 case "keyboard": keyboard.show(arg); break;
                 case "fullscreen": fullscreen(arg.equals("1")); break;
                 case "awake":

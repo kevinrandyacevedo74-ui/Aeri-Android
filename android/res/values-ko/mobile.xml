@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">데이터 절약</string>
+    <string name="saver_details">Wi-Fi에서도 동영상 없이 오디오, 가사, 표지만 불러옵니다.</string>
+    <string name="enable">사용</string>
+    <string name="mobile_download">모바일 데이터로 다운로드할까요?</string>
+    <string name="download_question">%1$s · 모바일 데이터로 다운로드할까요?</string>
+    <string name="download">다운로드</string>
+    <string name="voice_prompt">곡명이나 아티스트를 말하세요</string>
+    <string name="voice_unavailable">마이크를 사용할 수 없습니다</string>
+    <string name="voice_empty">음성이 감지되지 않음</string>
+    <string name="mic_denied">음악 인식을 위해 마이크를 허용하세요.</string>
+    <string name="internal">내부 저장소</string>
+    <string name="folder">폴더 이름</string>
+    <string name="folder_help">하위 폴더는 /로 구분합니다. 기존 곡은 이동하지 않습니다.</string>
+    <string name="folder_error">쓰기 가능한 폴더를 선택하세요</string>
+    <string name="folder_empty">빈 폴더</string>
+    <string name="updates">업데이트 · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">업데이트 준비 완료. Wi-Fi에서 설치하세요.</string>
+    <string name="review">열려 있는</string>
+    <string name="install_question">Wi-Fi로 업데이트를 준비할까요?</string>
+    <string name="verifying">다운로드 및 확인 중…</string>
+    <string name="no_new">최신 버전입니다.</string>
+    <string name="update_error">Wi-Fi 및 업데이트를 확인하세요.</string>
+    <string name="install_permission">Aeri를 통한 설치를 허용하세요.</string>
+    <string name="checking">Wi-Fi로 업데이트 확인 중…</string>
+    <string name="offline">인터넷에 연결하세요</string>
+    <string name="wifi_saver">데이터 절약 · Wi-Fi</string>
+    <string name="cell_saver">데이터 절약 · 모바일 데이터</string>
+    <string name="normal_playback">동영상 허용</string>
+</resources>

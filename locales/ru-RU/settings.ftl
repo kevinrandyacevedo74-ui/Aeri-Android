@@ -599,3 +599,7 @@ settings-downloads-and-counting = { $count ->
    *[other] Уже { $shown } скачивания
 }
 settings-counting-downloads = Подсчёт загрузок…
+
+settings-android-icon = Изменить значок на главном экране и в списке приложений.
+
+settings-android-icon-error = Не удалось изменить значок.

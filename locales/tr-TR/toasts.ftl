@@ -55,3 +55,25 @@ recognize-play = Oynat
 recognize-playlist = Çalma listesine ekle
 recognize-cancel = İptal
 recognize-dismiss = Kapat
+
+recognize-android-permission = Müzik tanıma için mikrofona izin verin.
+
+recognize-android-wait = Müziğe yaklaşın
+
+recognize-android-device = Mikrofon kullanılamıyor
+
+recognize-android-quiet = Müzik algılanmadı. Tekrar deneyin.
+
+android-pip-unavailable = Resim içinde resim kullanılamıyor.
+
+android-data-saver = Veri tasarrufu
+
+android-data-desc = Wi-Fi dahil yalnızca ses, şarkı sözleri ve kapaklar. Video yüklenmez.
+
+android-download-network = Mobil veri etkin. Onaylamak için indirmeyi tekrar başlatın.
+
+android-original = En iyi özgün kalite
+
+android-voice = Sesli arama
+
+android-weekly = GitHub güncellemeleri yalnızca Wi-Fi üzerinden otomatik yapılır. Android onay isteyebilir.

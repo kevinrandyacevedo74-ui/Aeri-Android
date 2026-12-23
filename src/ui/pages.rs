@@ -2720,7 +2720,7 @@ const SETTINGS_MAX: Vec2 = vec2(1180.0, 860.0);
 const SETTINGS_NAV: f32 = 236.0;
 const SETTINGS_HEAD: f32 = 56.0;
 const SETTINGS_COLUMN: f32 = 760.0;
-const SETTINGS_SEARCH_H: f32 = 34.0;
+const SETTINGS_SEARCH_H: f32 = if cfg!(target_os = "android") { 44.0 } else { 34.0 };
 
 /// Settings, as a sheet over the app: its categories down the side and the one picked
 /// beside them. `region`: the window above the player bar, which stays usable under it.
@@ -2737,7 +2737,8 @@ pub(super) fn settings_sheet(app: &mut App, ctx: &egui::Context, region: Rect) {
     let narrow = region.width() < SETTINGS_NARROW;
     // Clear of the window's own buttons, which stay over it.
     let top = if super::titlebar::custom() || cfg!(target_os = "macos") { 44.0 } else { 16.0 };
-    let sheet = if narrow {
+    let mobile = cfg!(target_os = "android");
+    let sheet = if mobile { region } else if narrow {
         region.with_min_y(region.top() + top)
     } else {
         let room = Rect::from_min_max(pos2(region.left() + 32.0, region.top() + top), pos2(region.right() - 32.0, region.bottom() - 20.0));
@@ -2749,18 +2750,27 @@ pub(super) fn settings_sheet(app: &mut App, ctx: &egui::Context, region: Rect) {
     ctx.move_to_top(layer);
     // The sheet stops above the player bar so the bar stays usable, but its scrim covers the
     // whole window so the bar does not remain visually bright under Settings.
-    ctx.layer_painter(layer).rect_filled(ctx.content_rect(), 0.0, theme::shade(0.45 * e));
+    if !mobile {
+        ctx.layer_painter(layer).rect_filled(ctx.content_rect(), 0.0, theme::shade(0.45 * e));
+    }
     egui::Area::new(egui::Id::unique("settings-sheet")).order(egui::Order::Middle).fixed_pos(region.min).constrain(false).show(ctx, |ui| {
         ui.set_clip_rect(region);
         // The app shows through, dimmed, and a click on it closes Settings.
         let scrim = ui.allocate_rect(region, Sense::click());
-        super::titlebar::drag_area(ui, Rect::from_min_size(region.min, vec2(region.width(), top)), "settings-scrim");
+        if !mobile {
+            super::titlebar::drag_area(ui, Rect::from_min_size(region.min, vec2(region.width(), top)), "settings-scrim");
+        }
         ui.multiply_opacity(e);
         let frame = super::notes::surface();
         let [r, g, b, _] = frame.fill.to_srgba_unmultiplied();
         let radius = if narrow { egui::CornerRadius { nw: frame.corner_radius.nw, ne: frame.corner_radius.ne, sw: 0, se: 0 } } else { frame.corner_radius };
         let frame = frame.fill(Color32::from_rgb(r, g, b)).corner_radius(radius);
-        ui.painter().add(if narrow { frame.shadow(egui::epaint::Shadow::NONE) } else { frame }.paint(sheet));
+        if mobile {
+            ui.painter().rect_filled(sheet, 0., theme::bg());
+            ui.painter().rect_filled(sheet, 0., app.accent_color().gamma_multiply(0.045));
+        } else {
+            ui.painter().add(if narrow { frame.shadow(egui::epaint::Shadow::NONE) } else { frame }.paint(sheet));
+        }
         // Clicks on the sheet are its own.
         ui.interact(sheet, ui.scope_id().with("sheet"), Sense::click());
         let line = egui::Stroke::new(1.0, theme::glass(0.07));
@@ -3056,18 +3066,20 @@ fn settings_nav(app: &mut App, ui: &mut Ui, chevrons: bool) {
 }
 
 fn settings_nav_row(ui: &mut Ui, tab: SettingsTab, selected: bool, chevron: bool, accent: Color32) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if chevron { 44.0 } else { 32.0 }), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), if cfg!(target_os = "android") { 48.0 } else if chevron { 44.0 } else { 32.0 }), Sense::click());
     let resp = named(resp, tab.label()).on_hover_cursor(egui::CursorIcon::PointingHand);
     // Too long for the column, it ends in "…", in full on hover.
     let room = rect.width() - 40.0 - if chevron { 32.0 } else { 10.0 };
-    let text = widgets::galley_based(ui, tab.label(), theme::semibold(13.5), Color32::PLACEHOLDER, room, widgets::ui_base());
+    let text = widgets::galley_based(ui, tab.label(), theme::semibold(if cfg!(target_os = "android") { 15.0 } else { 13.5 }), Color32::PLACEHOLDER, room, widgets::ui_base());
     let resp = if widgets::is_elided(&text, tab.label()) { resp.on_hover_text(tab.label()) } else { resp };
     let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.12);
     let s = theme::anim_bool(ui.ctx(), resp.id.with("s"), selected, 0.15);
     if h + s > 0.0 {
         ui.painter().rect_filled(rect, theme::corner(8.0), theme::glass(0.05 * h + 0.09 * s));
     }
-    let color = theme::lerp_color(theme::text_dim(), theme::text(), h.max(s));
+    let color = if cfg!(target_os = "android") {
+        if selected { accent } else { theme::text() }
+    } else { theme::lerp_color(theme::text_dim(), theme::text(), h.max(s)) };
     tab.paint_icon(ui, pos2(rect.left() + 20.0, rect.center().y), 16.0, theme::lerp_color(color, accent, s));
     ui.painter().galley(pos2(rect.left() + 40.0, rect.center().y - text.size().y / 2.0), text, color);
     if chevron {
@@ -3079,7 +3091,7 @@ fn settings_nav_row(ui: &mut Ui, tab: SettingsTab, selected: bool, chevron: bool
 fn settings_search(app: &mut App, ui: &mut Ui) {
     let (rect, field) = ui.allocate_exact_size(vec2(ui.available_width(), SETTINGS_SEARCH_H), Sense::click());
     let field = field.on_hover_cursor(egui::CursorIcon::Text);
-    ui.painter().rect_filled(rect, theme::corner(9.0), theme::glass(0.07));
+    ui.painter().rect_filled(rect, theme::corner(if cfg!(target_os = "android") { 22.0 } else { 9.0 }), theme::glass(0.07));
     widgets::icon_at(ui, pos2(rect.left() + 16.0, rect.center().y), icon::SEARCH, 14.0, theme::text_dim());
     let clearable = !app.settings_query.is_empty();
     let end = rect.right() - if clearable { 32.0 } else { 34.0 };
@@ -4417,6 +4429,12 @@ fn settings_language(app: &mut App, ui: &mut Ui) {
             let current = app.language.as_deref().map_or_else(|| system.clone(), i18n::name);
             if let Some(pick) = language_picker(ui, &current, tr!("settings-language"), app.language.as_deref(), Some(&system), |lang| lang.locale) {
                 app.language = pick.map(str::to_owned);
+                #[cfg(target_os = "android")]
+                {
+                    i18n::select_android(app.language.as_deref());
+                    crate::android::SAVE_NOW.store(true, std::sync::atomic::Ordering::Release);
+                    ui.ctx().request_repaint();
+                }
             }
         });
     });
@@ -5171,7 +5189,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "2.0.0".to_owned();
+        let version = "3.0.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

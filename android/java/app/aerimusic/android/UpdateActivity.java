@@ -14,6 +14,7 @@ public final class UpdateActivity extends Activity {
     private Release release;
 
     @Override protected void onCreate(Bundle state) {
+        AppLanguage.restore(this);
         super.onCreate(state);
         setFinishOnTouchOutside(false);
         progress = new AlertDialog.Builder(this).setMessage(R.string.checking)
@@ -43,8 +44,7 @@ public final class UpdateActivity extends Activity {
         progress = new AlertDialog.Builder(this).setMessage(R.string.verifying)
             .setNegativeButton(android.R.string.cancel, (d,i) -> finish())
             .setOnCancelListener(d -> finish()).show();
-        Updates run = new Updates(this);
-        transfer = run;
+        Updates run = transfer;
         new Thread(() -> {
             try {
                 run.download(this, release);
@@ -73,6 +73,7 @@ public final class UpdateActivity extends Activity {
     }
 
     private void install() {
+        if (!Updates.online(this)) { message(R.string.update_error); return; }
         if (!getPackageManager().canRequestPackageInstalls()) { finish(); return; }
         try {
             startActivity(new Intent(Intent.ACTION_VIEW)

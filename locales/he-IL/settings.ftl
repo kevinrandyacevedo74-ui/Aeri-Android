@@ -624,3 +624,7 @@ settings-downloads-and-counting = { $count ->
    *[other] { $shown } הורדות ועוד נספרות
 }
 settings-counting-downloads = סופר הורדות…
+
+settings-android-icon = שינוי הסמל במסך הבית וברשימת האפליקציות.
+
+settings-android-icon-error = לא ניתן לשנות את הסמל.

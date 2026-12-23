@@ -62,3 +62,44 @@ dialog-move-downloads-to = Carpeta nueva
 dialog-move-downloads = Mover a Aeri
 dialog-move-downloads-keep = Mantener la carpeta antigua
 dialog-move-downloads-moving = Moviendo tu música…
+
+dialog-clear-history-title = ¿Borrar el historial de reproducción?
+dialog-clear-history-body = Se eliminarán todas las reproducciones registradas en este dispositivo para todas las cuentas. Esta acción es irreversible.
+dialog-add-source-title = ¿Añadir esta fuente?
+dialog-add-source = Añadir fuente
+dialog-theme-link-title = ¿Instalar este tema?
+dialog-theme-link-body = Aeri descargará el tema { $id } de la galería y lo aplicará.
+dialog-theme-link-replace = Reemplazará tu tema { $name } porque tiene el mismo identificador.
+dialog-theme-link-install = Instalar tema
+dialog-theme-switch-title = ¿Cambiar de tema?
+dialog-theme-switch-body = ¿Usar el tema integrado { $name }?
+dialog-theme-switch = Cambiar
+dialog-add-source-body = { $name } ({ $host }) recibirá el título y el artista de las canciones que reproduzcas y de las siguientes en la cola. Si activas las descargas desde fuentes, también recibirá esa información de las canciones que descargues. Podrá ver tu dirección IP o la del proxy. Aeri no proporciona ni verifica fuentes. Añade solo fuentes fiables que tengas derecho a usar.
+dialog-lyrics-title = Buscar letras
+dialog-lyrics-field-title = Título
+dialog-lyrics-hint-title = Título de la canción
+dialog-lyrics-field-artist = Artista
+dialog-lyrics-hint-artist = Nombre del artista
+dialog-lyrics-field-album = Álbum
+dialog-lyrics-hint-album = Opcional
+dialog-lyrics-field-duration = Duración
+dialog-lyrics-hint-duration = Ejemplo 3:45
+dialog-lyrics-search = Buscar
+dialog-lyrics-import = Importar archivo…
+dialog-lyrics-searching = Buscando…
+dialog-lyrics-no-results = No se encontraron letras. Prueba con otro título o artista, o importa un archivo.
+dialog-lyrics-import-empty = El archivo no contiene letras válidas.
+dialog-lyrics-import-failed = No se pudo leer el archivo. { $error }
+dialog-lyrics-import-too-large = El archivo supera el límite de { $limit } MB para las letras.
+dialog-lyrics-import-not-utf8 = El archivo de letras debe estar codificado en UTF-8 o UTF-16.
+dialog-lyrics-search-failed = No se pudo contactar con los servicios de letras. Revisa la conexión e inténtalo de nuevo.
+dialog-lyrics-file-filter = Letra
+lyrics-source-local-file = Archivo local
+dialog-lyrics-lines = { $count ->
+    [one] { $count } línea
+   *[other] { $count } líneas
+}
+dialog-export-playlist = Exportar lista
+dialog-export-csv = Guardar como CSV…
+dialog-export-json = Guardar como JSON…
+dialog-export-extension = Usa la extensión .{ $extension } para este formato.

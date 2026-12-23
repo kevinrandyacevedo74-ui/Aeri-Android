@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Veri tasarrufu</string>
+    <string name="saver_details">Wi-Fi dahil yalnızca ses, şarkı sözleri ve kapaklar. Video yüklenmez.</string>
+    <string name="enable">Etkinleştir</string>
+    <string name="mobile_download">Mobil veriyle indirilsin mi?</string>
+    <string name="download_question">%1$s · Mobil veriyle indirilsin mi?</string>
+    <string name="download">İndir</string>
+    <string name="voice_prompt">Şarkı veya sanatçı adı söyleyin</string>
+    <string name="voice_unavailable">Mikrofon kullanılamıyor</string>
+    <string name="voice_empty">Ses algılanmadı</string>
+    <string name="mic_denied">Müzik tanıma için mikrofona izin verin.</string>
+    <string name="internal">Dahili depolama</string>
+    <string name="folder">Klasör adı</string>
+    <string name="folder_help">Alt klasörler için / kullanın. Önceki şarkılar yerinde kalır.</string>
+    <string name="folder_error">Yazılabilir bir klasör seçin</string>
+    <string name="folder_empty">Klasör boş</string>
+    <string name="updates">Güncellemeler · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Güncelleme hazır. Wi-Fi üzerinden yükleyin.</string>
+    <string name="review">Aç</string>
+    <string name="install_question">Güncelleme Wi-Fi üzerinden hazırlansın mı?</string>
+    <string name="verifying">İndiriliyor ve doğrulanıyor…</string>
+    <string name="no_new">Aeri güncel.</string>
+    <string name="update_error">Wi-Fi bağlantısını ve güncellemeyi kontrol edin.</string>
+    <string name="install_permission">Aeri üzerinden yüklemeye izin verin.</string>
+    <string name="checking">Wi-Fi üzerinden güncelleme aranıyor…</string>
+    <string name="offline">İnternete bağlanın</string>
+    <string name="wifi_saver">Veri tasarrufu · Wi-Fi</string>
+    <string name="cell_saver">Veri tasarrufu · Mobil veri</string>
+    <string name="normal_playback">Videolara izin ver</string>
+</resources>

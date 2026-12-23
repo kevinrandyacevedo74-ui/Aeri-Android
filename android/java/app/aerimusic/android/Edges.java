@@ -10,6 +10,7 @@ final class Edges {
         View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
     private int[] last;
     private boolean imeVisible;
+    private int keyboardEpoch;
     private final AeriActivity activity;
 
     Edges(AeriActivity activity) {
@@ -77,9 +78,16 @@ final class Edges {
         }
         boolean visible = Build.VERSION.SDK_INT >= 30 ? wi.isVisible(WindowInsets.Type.ime())
             : bars[3] > wi.getStableInsetBottom() + 80 * activity.getResources().getDisplayMetrics().density;
-        if (imeVisible && !visible && activity.hasWindowFocus() && !activity.isInPictureInPictureMode())
-            AeriActivity.command("keyboard-closed", 0);
-        imeVisible = visible;
+        if (visible != imeVisible) {
+            imeVisible = visible;
+            int epoch = ++keyboardEpoch;
+            // Changing input clients and rotating can briefly report an empty inset.
+            if (!visible) activity.getWindow().getDecorView().postDelayed(() -> {
+                if (epoch == keyboardEpoch && !imeVisible && activity.hasWindowFocus()
+                        && !activity.isDestroyed() && !activity.isInPictureInPictureMode())
+                    AeriActivity.command("keyboard-closed", 0);
+            }, 220);
+        }
         DisplayCutout cutout = wi.getDisplayCutout();
         if (cutout != null) {
             camera[0] = Math.max(camera[0], cutout.getSafeInsetLeft());

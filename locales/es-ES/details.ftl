@@ -38,3 +38,10 @@ backend-channel-not-saved = No se pudo guardar la elección de canal
 status-another-channel = otro canal
 audio-no-device = Ningún dispositivo de salida de audio
 audio-seek-failed = No se pudo cambiar la posición: { $error }
+
+login-menu-edit = Editar
+backend-tool-downloading = { $name } sigue descargándose. Inténtalo en un momento.
+backend-tool-failed = No se pudo descargar { $name }
+backend-region = YouTube Music no está disponible en el país desde el que te conectas.
+backend-bot-check = Google solicita una verificación para descartar que seas un robot. Por ahora, YouTube Music no responderá a Aeri. Inténtalo más tarde o desde otra red.
+backend-cookie-no-sapisid = Estas cookies no incluyen SAPISID y no corresponden a una sesión activa. Inicia sesión de nuevo.

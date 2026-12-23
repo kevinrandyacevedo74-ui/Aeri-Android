@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">節省流量</string>
+    <string name="saver_details">只載入音訊、歌詞和封面，即使用 Wi-Fi 也不載入影片。</string>
+    <string name="enable">啟用</string>
+    <string name="mobile_download">使用行動數據下載嗎？</string>
+    <string name="download_question">%1$s · 使用行動數據下載嗎？</string>
+    <string name="download">下載</string>
+    <string name="voice_prompt">請說出歌曲或歌手名稱</string>
+    <string name="voice_unavailable">無法使用麥克風</string>
+    <string name="voice_empty">未偵測到語音</string>
+    <string name="mic_denied">請允許使用麥克風來辨識音樂。</string>
+    <string name="internal">內部儲存空間</string>
+    <string name="folder">資料夾名稱</string>
+    <string name="folder_help">用 / 建立子資料夾。現有歌曲不會移動。</string>
+    <string name="folder_error">請選擇可寫入的資料夾</string>
+    <string name="folder_empty">空資料夾</string>
+    <string name="updates">更新 · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">更新已就緒，請透過 Wi-Fi 安裝。</string>
+    <string name="review">開啟</string>
+    <string name="install_question">透過 Wi-Fi 準備更新嗎？</string>
+    <string name="verifying">正在下載並驗證…</string>
+    <string name="no_new">已是最新版本。</string>
+    <string name="update_error">請檢查 Wi-Fi 連線和更新。</string>
+    <string name="install_permission">請允許從 Aeri 安裝應用程式。</string>
+    <string name="checking">正在透過 Wi-Fi 檢查更新…</string>
+    <string name="offline">請連線至網際網路</string>
+    <string name="wifi_saver">節省流量 · Wi-Fi</string>
+    <string name="cell_saver">節省流量 · 行動數據</string>
+    <string name="normal_playback">允許影片</string>
+</resources>

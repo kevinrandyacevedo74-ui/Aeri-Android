@@ -57,3 +57,25 @@ recognize-play = Putar
 recognize-playlist = Tambah ke playlist
 recognize-cancel = Batal
 recognize-dismiss = Tutup
+
+recognize-android-permission = Izinkan mikrofon untuk mengenali musik.
+
+recognize-android-wait = Dekati sumber musik
+
+recognize-android-device = Mikrofon tidak tersedia
+
+recognize-android-quiet = Musik tidak terdeteksi. Coba lagi.
+
+android-pip-unavailable = Gambar dalam gambar tidak tersedia.
+
+android-data-saver = Penghemat data
+
+android-data-desc = Audio, lirik, dan sampul tanpa video, termasuk saat memakai Wi-Fi.
+
+android-download-network = Data seluler aktif. Mulai ulang unduhan untuk mengonfirmasi.
+
+android-original = Kualitas asli terbaik
+
+android-voice = Penelusuran suara
+
+android-weekly = Pembaruan otomatis dari GitHub hanya melalui Wi-Fi. Android mungkin meminta konfirmasi.

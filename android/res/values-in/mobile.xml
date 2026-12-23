@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Penghemat data</string>
+    <string name="saver_details">Audio, lirik, dan sampul tanpa video, termasuk saat memakai Wi-Fi.</string>
+    <string name="enable">Aktifkan</string>
+    <string name="mobile_download">Unduh dengan data seluler?</string>
+    <string name="download_question">%1$s · Unduh dengan data seluler?</string>
+    <string name="download">Unduh</string>
+    <string name="voice_prompt">Sebutkan judul atau artis</string>
+    <string name="voice_unavailable">Mikrofon tidak tersedia</string>
+    <string name="voice_empty">Suara tidak terdeteksi</string>
+    <string name="mic_denied">Izinkan mikrofon untuk mengenali musik.</string>
+    <string name="internal">Penyimpanan internal</string>
+    <string name="folder">Nama folder</string>
+    <string name="folder_help">Gunakan / untuk subfolder. Lagu sebelumnya tetap di tempatnya.</string>
+    <string name="folder_error">Pilih folder yang dapat ditulisi</string>
+    <string name="folder_empty">Folder kosong</string>
+    <string name="updates">Pembaruan · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Pembaruan siap. Instal melalui Wi-Fi.</string>
+    <string name="review">Buka</string>
+    <string name="install_question">Siapkan pembaruan melalui Wi-Fi?</string>
+    <string name="verifying">Mengunduh dan memverifikasi…</string>
+    <string name="no_new">Versi sudah terbaru.</string>
+    <string name="update_error">Periksa Wi-Fi dan pembaruan.</string>
+    <string name="install_permission">Izinkan penginstalan dari Aeri.</string>
+    <string name="checking">Mencari pembaruan melalui Wi-Fi…</string>
+    <string name="offline">Hubungkan ke internet</string>
+    <string name="wifi_saver">Penghemat data · Wi-Fi</string>
+    <string name="cell_saver">Penghemat data · Data seluler</string>
+    <string name="normal_playback">Izinkan video</string>
+</resources>

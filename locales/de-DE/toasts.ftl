@@ -61,3 +61,25 @@ recognize-play = Abspielen
 recognize-playlist = Zu Playlist hinzufügen
 recognize-cancel = Abbrechen
 recognize-dismiss = Ausblenden
+
+recognize-android-permission = Mikrofon für die Musikerkennung erlauben.
+
+recognize-android-wait = Geh näher an die Musik heran
+
+recognize-android-device = Mikrofon nicht verfügbar
+
+recognize-android-quiet = Keine Musik erkannt. Erneut versuchen.
+
+android-pip-unavailable = Bild im Bild nicht verfügbar.
+
+android-data-saver = Datensparmodus
+
+android-data-desc = Nur Audio, Liedtexte und Cover. Keine Videos, auch nicht im WLAN.
+
+android-download-network = Mobilfunk aktiv. Zum Bestätigen Download erneut starten.
+
+android-original = Beste Originalqualität
+
+android-voice = Sprachsuche
+
+android-weekly = Automatische Updates von GitHub nur über WLAN. Android kann eine Bestätigung verlangen.

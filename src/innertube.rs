@@ -113,7 +113,21 @@ pub async fn album_queue(http: &reqwest::Client, playlist_id: &str) -> anyhow::R
 
 /// Opus (itag 251, about 130-160 kbps) when the song has it and `want` takes it, else AAC.
 pub async fn audio_stream(http: &reqwest::Client, video_id: &str, visitor_data: &str, want: Want) -> anyhow::Result<Stream> {
+    #[cfg(target_os = "android")]
+    let route = crate::android::network::route();
     let resp = player_with(http, video_id, visitor_data, &VISIONOS).await?;
+    #[cfg(target_os = "android")]
+    if !crate::android::network::saving() && route == crate::android::network::route()
+        && let Some(formats) = resp["streamingData"]["adaptiveFormats"].as_array()
+    {
+        let videos: Vec<_> = formats.iter().filter(|v| v["mimeType"].as_str()
+            .is_some_and(|s| s.starts_with("video/mp4") && s.contains("avc1"))).collect();
+        if !videos.is_empty() {
+            let data = json!({"adaptiveFormats": videos, "hlsManifestUrl": resp["streamingData"]["hlsManifestUrl"]});
+            VIDEO_ANSWERS.lock().unwrap().offer((video_id.to_owned(), visitor_data.to_owned(), route,
+                crate::proxy::circuit()), std::time::Instant::now(), data);
+        }
+    }
     pick_audio(&resp, video_id, want, "visionOS")
 }
 
@@ -251,7 +265,23 @@ fn pick_video(formats: &[Value], max_height: u64) -> Option<VideoStream> {
         })
 }
 
+#[cfg(target_os = "android")]
+static VIDEO_ANSWERS: std::sync::Mutex<crate::android::video_cache::Answers<Value>> =
+    std::sync::Mutex::new(crate::android::video_cache::Answers::new());
+
 pub async fn video_stream(http: &reqwest::Client, video_id: &str, visitor_data: &str, max_height: u64) -> anyhow::Result<VideoStream> {
+    #[cfg(target_os = "android")]
+    {
+        anyhow::ensure!(!crate::android::network::saving(), "data saver");
+        let key = (video_id.to_owned(), visitor_data.to_owned(), crate::android::network::route(), crate::proxy::circuit());
+        let cached = VIDEO_ANSWERS.lock().unwrap().take(&key, std::time::Instant::now());
+        if let Some(data) = cached && let Some(formats) = data["adaptiveFormats"].as_array()
+            && let Some(mut stream) = pick_video(formats, max_height)
+        {
+            stream.hls = data["hlsManifestUrl"].as_str().map(str::to_owned);
+            return Ok(stream);
+        }
+    }
     // Its errors go to the log, which no URL of a video's does.
     let resp = player(http, video_id, visitor_data).await.map_err(|e| match e.downcast::<reqwest::Error>() {
         Ok(e) => e.without_url().into(),

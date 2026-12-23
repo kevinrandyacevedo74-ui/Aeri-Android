@@ -591,3 +591,7 @@ settings-downloads-and-counting = { $count ->
    *[other] { $shown } unduhan dan terus bertambah
 }
 settings-counting-downloads = Menghitung jumlah unduhan…
+
+settings-android-icon = Ubah ikon di layar utama dan daftar aplikasi.
+
+settings-android-icon-error = Ikon tidak dapat diubah.

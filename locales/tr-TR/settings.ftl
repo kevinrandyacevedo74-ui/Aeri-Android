@@ -589,3 +589,7 @@ settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrum
 # { $shown } is { $count } written with its thousands separators.
 settings-downloads-and-counting = Şu ana kadar { $shown } indirme
 settings-counting-downloads = İndirmeler sayılıyor…
+
+settings-android-icon = Ana ekrandaki ve uygulama listesindeki simgeyi değiştir.
+
+settings-android-icon-error = Simge değiştirilemedi.

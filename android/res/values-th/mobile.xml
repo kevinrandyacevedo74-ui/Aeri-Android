@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">ประหยัดอินเทอร์เน็ต</string>
+    <string name="saver_details">เล่นเสียง แสดงเนื้อเพลงและปกโดยไม่โหลดวิดีโอแม้ใช้ Wi-Fi</string>
+    <string name="enable">เปิดใช้</string>
+    <string name="mobile_download">ดาวน์โหลดผ่านเน็ตมือถือไหม</string>
+    <string name="download_question">%1$s · ดาวน์โหลดผ่านเน็ตมือถือไหม</string>
+    <string name="download">ดาวน์โหลด</string>
+    <string name="voice_prompt">พูดชื่อเพลงหรือศิลปิน</string>
+    <string name="voice_unavailable">ไมโครโฟนไม่พร้อมใช้งาน</string>
+    <string name="voice_empty">ไม่พบเสียงพูด</string>
+    <string name="mic_denied">อนุญาตให้ใช้ไมโครโฟนเพื่อระบุเพลง</string>
+    <string name="internal">ที่เก็บข้อมูลภายใน</string>
+    <string name="folder">ชื่อโฟลเดอร์</string>
+    <string name="folder_help">ใช้ / สำหรับโฟลเดอร์ย่อย เพลงเดิมจะอยู่ที่เดิม</string>
+    <string name="folder_error">เลือกโฟลเดอร์ที่เขียนได้</string>
+    <string name="folder_empty">โฟลเดอร์ว่าง</string>
+    <string name="updates">อัปเดต · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">อัปเดตพร้อมแล้ว ติดตั้งผ่าน Wi-Fi</string>
+    <string name="review">เปิด</string>
+    <string name="install_question">เตรียมอัปเดตผ่าน Wi-Fi ไหม</string>
+    <string name="verifying">กำลังดาวน์โหลดและตรวจสอบ…</string>
+    <string name="no_new">เป็นเวอร์ชันล่าสุดแล้ว</string>
+    <string name="update_error">ตรวจสอบ Wi-Fi และการอัปเดต</string>
+    <string name="install_permission">อนุญาตให้ติดตั้งจาก Aeri</string>
+    <string name="checking">กำลังค้นหาอัปเดตผ่าน Wi-Fi…</string>
+    <string name="offline">เชื่อมต่ออินเทอร์เน็ต</string>
+    <string name="wifi_saver">ประหยัดอินเทอร์เน็ต · Wi-Fi</string>
+    <string name="cell_saver">ประหยัดอินเทอร์เน็ต · ข้อมูลมือถือ</string>
+    <string name="normal_playback">อนุญาตวิดีโอ</string>
+</resources>

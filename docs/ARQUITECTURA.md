@@ -33,7 +33,7 @@ flowchart TD
 
 [El filtro](../src/ui/find.rs) identifica al editor por la playlist. Al cambiar el área visible, [la capa de distribución](../src/ui/android_layout.rs) pide al contenedor que desplace el campo hacia la zona útil. El ajuste es inmediato mientras se edita para evitar que dos movimientos sucesivos desplacen el buscador fuera de la pantalla. El desplazamiento táctil conserva su inercia.
 
-[El puente de entrada](../src/android/mod.rs) mantiene la conexión con [el teclado](../android/java/app/aerimusic/android/Keyboard.java) durante el fotograma en el que el editor se encuentra fuera del área visible. Solo el editor activo en el pase actual puede solicitarlo. La selección pertenece a egui y el portapapeles se lee únicamente al pegar.
+[El puente de entrada](../src/android/mod.rs) envía la posición visible y el identificador del filtro al [editor nativo](../android/java/app/aerimusic/android/PlaylistEditor.java). El mismo EditText conserva la composición y la selección al moverse. Cuando el filtro sale del área visible, el editor queda temporalmente fuera de pantalla y conserva el foco. El campo se reinicializa al cambiar de lista o pulsar el botón de borrar.
 
 ## Integraciones con Android
 
@@ -60,7 +60,7 @@ Los directorios de escritorio, servicios auxiliares y sitio web forman parte de 
 
 ## Redes, reproducción y descargas
 
-[Connections](../android/java/app/aerimusic/android/Connections.java) observa la red predeterminada y comunica transporte, preferencia de ahorro, validación y generación a [Rust](../src/android/network.rs). Al cambiar de red caduca el permiso de descarga anterior. La confirmación se espera fuera del hilo de interfaz. Cuando se activa el ahorro con datos móviles, el reproductor cancela solicitudes de vídeo y portadas animadas. El audio conserva su cola y sus controles.
+[Connections](../android/java/app/aerimusic/android/Connections.java) observa la red predeterminada y comunica transporte, preferencia de ahorro, validación y generación a [Rust](../src/android/network.rs). Al cambiar de red caduca el permiso de descarga anterior. La confirmación se espera fuera del hilo de interfaz. Hasta que se responda al aviso inicial y mientras el ahorro esté activo en cualquier red, el reproductor cancela solicitudes de vídeo y portadas animadas. El audio conserva su cola y sus controles.
 
 Las carátulas de la notificación y de la interfaz comparten caché y coordinan lecturas simultáneas. La comprobación de letras guardadas evita buscar una duración remota cuando ya hay letra. La última búsqueda completa con datos se reutiliza hasta 60 segundos para la misma sesión, idioma y filtros. En datos móviles se limita la concurrencia de imágenes y bloques de audio y se conserva la preparación de la transición entre canciones.
 
@@ -70,4 +70,12 @@ Las carátulas de la notificación y de la interfaz comparten caché y coordinan
 
 [UpdateJob](../android/java/app/aerimusic/android/UpdateJob.java) se ejecuta en un proceso independiente del motor de audio. La tarea periódica persiste tras reiniciar el dispositivo y requiere Wi-Fi. La consulta comprueba además que Android haya validado el acceso a Internet. Si se deniegan las notificaciones, el aviso se puede mostrar al volver a la aplicación.
 
-[Updates](../android/java/app/aerimusic/android/Updates.java) consulta la última publicación estable de este repositorio. Las solicitudes y redirecciones HTTPS quedan ligadas a la misma red. Tras la decisión del usuario comprueba el tamaño, el SHA-256 de GitHub, el nombre del paquete, el código creciente de versión, la etiqueta, el SDK mínimo, la biblioteca ARM64 y la coincidencia del certificado con la instalación actual. Un proveedor privado comparte únicamente el APK verificado en lectura con el instalador de Android. Las instalaciones hechas con otra clave no son intercambiables.
+[Updates](../android/java/app/aerimusic/android/Updates.java) consulta la última publicación estable de este repositorio. Las solicitudes y redirecciones HTTPS quedan ligadas a la misma red. Antes de entregar el APK al sistema, comprueba el tamaño, el SHA-256 de GitHub, el nombre del paquete, el código creciente de versión, la etiqueta, el SDK mínimo, la biblioteca ARM64 y la coincidencia del certificado con la instalación actual. Un proveedor privado comparte únicamente el APK verificado en lectura con el instalador de Android. Las instalaciones hechas con otra clave no son intercambiables.
+
+La tarea se programa cada seis horas. Si cambia la red, Aeri cancela la transferencia. Vuelve a verificar la copia privada antes de reutilizarla. En Android 12 o superior, si Aeri cuenta con permiso, solicita una instalación sin intervención a PackageInstaller. Si el sistema exige confirmación, se conserva el APK y se ofrece el flujo manual. Aeri verifica el Wi-Fi al iniciar la entrega. Android controla la fase posterior.
+
+## Vídeo e idioma
+
+La [caché de vídeo](../src/android/video_cache.rs) permite reutilizar una vez los formatos H.264 presentes en la respuesta de audio durante 90 segundos. Guarda hasta dos respuestas en memoria y distingue canción, visitante, conexión y proxy. Cuando falla la vía directa y funciona HLS, se da prioridad a los segmentos en los siguientes intentos.
+
+El idioma de la interfaz se comparte con los diálogos nativos y el proceso de actualización mediante [AppLanguage](../android/java/app/aerimusic/android/AppLanguage.java). El contenido recibido de YouTube Music puede venir en otro idioma.

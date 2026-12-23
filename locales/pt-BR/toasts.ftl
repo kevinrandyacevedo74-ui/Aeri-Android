@@ -61,3 +61,25 @@ recognize-play = Tocar
 recognize-playlist = Adicionar à playlist
 recognize-cancel = Cancelar
 recognize-dismiss = Fechar
+
+recognize-android-permission = Permita o uso do microfone para reconhecer músicas.
+
+recognize-android-wait = Aproxime-se da música
+
+recognize-android-device = Microfone indisponível
+
+recognize-android-quiet = Nenhuma música detectada. Tente novamente.
+
+android-pip-unavailable = Vídeo em janela indisponível.
+
+android-data-saver = Economia de dados
+
+android-data-desc = Áudio, letras e capas sem vídeos, mesmo no Wi-Fi.
+
+android-download-network = Dados móveis ativos. Reinicie o download para confirmar.
+
+android-original = Melhor qualidade original
+
+android-voice = Pesquisa por voz
+
+android-weekly = Atualizações automáticas do GitHub apenas por Wi-Fi. O Android pode pedir confirmação.

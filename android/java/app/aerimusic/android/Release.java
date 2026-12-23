@@ -1,5 +1,8 @@
 package app.aerimusic.android;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.util.function.BooleanSupplier;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Arrays;
@@ -34,6 +37,21 @@ final class Release {
         for (int i = 0; i < 32; i++)
             expected[i] = (byte) Integer.parseInt(digest.substring(7+2*i, 9+2*i), 16);
         return length == size && MessageDigest.isEqual(sha, expected);
+    }
+
+    boolean cached(File apk, BooleanSupplier stopped) throws Exception {
+        if (!apk.isFile() || apk.length() != size) return false;
+        MessageDigest sha = MessageDigest.getInstance("SHA-256");
+        long total = 0;
+        try (FileInputStream input = new FileInputStream(apk)) {
+            byte[] block = new byte[65536];
+            int n;
+            while ((n = input.read(block)) != -1) {
+                if (stopped.getAsBoolean() || (total += n) > size) return false;
+                sha.update(block, 0, n);
+            }
+        }
+        return matches(sha.digest(), total);
     }
 
     boolean compatible(String installed, String candidate, long current, long next,

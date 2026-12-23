@@ -1,6 +1,7 @@
 //! JNI boundary. Never wait for a picker or a browser on the native event loop.
 pub mod files;
 pub mod network;
+pub mod video_cache;
 mod policy;
 
 pub static SAVE_NOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -201,6 +202,29 @@ pub fn input(raw: &mut egui::RawInput, scale: f32) {
     raw.events.append(&mut INPUT.lock().unwrap());
 }
 
+// The real Android editor owns the composing span and selection. Rust
+// receives complete values, including autocorrect, paste and replacement.
+static LIST_TEXT: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+pub fn playlist_change(id: egui::Id) -> Option<String> {
+    let (owner, text) = LIST_TEXT.lock().unwrap().take()?;
+    (owner == id.value().to_string()).then_some(text)
+}
+
+pub fn playlist_field(ui: &egui::Ui, edit: &egui::Response, rect: egui::Rect, text: &str, clear: bool) {
+    let scale = ui.ctx().pixels_per_point();
+    let area = rect.intersect(ui.clip_rect()).intersect(ui.ctx().content_rect());
+    let px = |n: f32| (n * scale).round() as i32;
+    let bounds = [px(area.left()), px(area.top()), px(area.width().max(0.)), px(area.height().max(0.)), px(14.)];
+    let tint = crate::theme::text().to_array();
+    let key = egui::Id::unique("playlist-native-position");
+    let state = (edit.id, bounds, tint);
+    if !clear && ui.data(|d| d.get_temp::<(egui::Id, [i32; 5], [u8; 4])>(key)) == Some(state) { return; }
+    ui.data_mut(|d| d.insert_temp(key, state));
+    send("playlist-field", &serde_json::json!([edit.id.value().to_string(), bounds, tint, text,
+        crate::tr!("ui-find-list"), clear]).to_string());
+}
+
 pub fn output(ctx: &egui::Context) {
     let ime = ctx.output_mut(|output| {
         output.commands.retain(|cmd| match cmd {
@@ -214,12 +238,17 @@ pub fn output(ctx: &egui::Context) {
         // PlatformOutput makes winit also try to focus the NativeActivity.
         output.ime.take().is_some()
     });
-    let mode = if crate::ui::android_layout::playlist_editing(ctx) { 3u8 }
-        else if !ime { 0 } else if ctx.memory(|m| m.has_focus(crate::ui::android_layout::search_id())) { 2 } else { 1 };
+    let list = crate::ui::android_layout::playlist_editing(ctx);
+    let main = ctx.memory(|m| m.has_focus(crate::ui::android_layout::search_id()));
+    let mode = if list { 3u8 } else if main { 2 } else if ime { 1 } else { 0 };
     let id = egui::Id::unique("android-keyboard");
     let old = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<u8>(id), mode));
-    if old != mode || (ime && ctx.input(|i| i.pointer.any_click())) {
-        send("keyboard", match mode { 3 => "playlist", 2 => "search", 1 => "1", _ => "0" });
+    if old == 3 && !list {
+        ctx.data_mut(|d| d.remove::<(egui::Id, [i32; 5], [u8; 4])>(egui::Id::unique("playlist-native-position")));
+        send("playlist-close", "");
+    }
+    if !list && (old != mode || (ime && ctx.input(|i| i.pointer.any_click()))) {
+        send("keyboard", match mode { 2 => "search", 1 => "1", _ => "0" });
     }
 }
 
@@ -230,6 +259,13 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_edit(
     use egui::{Event, ImeEvent, Key};
     let Ok(text) = env.get_string(&value) else { return };
     let text = String::from(text);
+    if action == 11 {
+        if let Some((owner, value)) = text.split_once(':') {
+            *LIST_TEXT.lock().unwrap() = Some((owner.to_owned(), value.to_owned()));
+            wake();
+        }
+        return;
+    }
     if action == 6 {
         *network::VOICE.lock().unwrap() = Some(text);
         wake();

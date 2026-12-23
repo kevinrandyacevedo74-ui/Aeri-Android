@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Poupança de dados</string>
+    <string name="saver_details">Áudio, letras e capas sem vídeos, mesmo por Wi-Fi.</string>
+    <string name="enable">Ativar</string>
+    <string name="mobile_download">Transferir com dados móveis?</string>
+    <string name="download_question">%1$s · Transferir com dados móveis?</string>
+    <string name="download">Transferir</string>
+    <string name="voice_prompt">Diga o título ou o artista</string>
+    <string name="voice_unavailable">Microfone indisponível</string>
+    <string name="voice_empty">Nenhuma voz detetada</string>
+    <string name="mic_denied">Permita o acesso ao microfone para reconhecer músicas.</string>
+    <string name="internal">Armazenamento interno</string>
+    <string name="folder">Nome da pasta</string>
+    <string name="folder_help">Use / para subpastas. As músicas anteriores permanecem no mesmo local.</string>
+    <string name="folder_error">Escolha uma pasta com permissão de escrita</string>
+    <string name="folder_empty">Pasta vazia</string>
+    <string name="updates">Atualizações · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Atualização pronta. Instale por Wi-Fi.</string>
+    <string name="review">Abrir</string>
+    <string name="install_question">Preparar a atualização por Wi-Fi?</string>
+    <string name="verifying">A transferir e verificar…</string>
+    <string name="no_new">Aeri está atualizado.</string>
+    <string name="update_error">Verifique o Wi-Fi e a atualização.</string>
+    <string name="install_permission">Permita instalações a partir do Aeri.</string>
+    <string name="checking">A procurar atualizações por Wi-Fi…</string>
+    <string name="offline">Ligue-se à Internet</string>
+    <string name="wifi_saver">Poupança de dados · Wi-Fi</string>
+    <string name="cell_saver">Poupança de dados · Dados móveis</string>
+    <string name="normal_playback">Permitir vídeos</string>
+</resources>

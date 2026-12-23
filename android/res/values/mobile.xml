@@ -1,6 +1,6 @@
 <resources>
-    <string name="saver">Mobile data saver</string>
-    <string name="saver_details">You are on mobile data. Play audio only and keep artwork and lyrics? You can change this in Playback settings.</string>
+    <string name="saver">Data saver</string>
+    <string name="saver_details">Enable data saver? Listen to music and see lyrics and artwork without loading videos on any network. Change this in Settings → Playback.</string>
     <string name="enable">Enable</string>
     <string name="mobile_download">Download using mobile data?</string>
     <string name="download_question">%1$s will use your mobile plan. Download now?</string>
@@ -16,13 +16,16 @@
     <string name="folder_empty">Empty folder</string>
     <string name="updates">Aeri updates</string>
     <string name="update_title">Aeri %1$s is available</string>
-    <string name="update_message">Review the update and download it over Wi-Fi.</string>
+    <string name="update_message">Your update is ready. Review installation on Wi-Fi.</string>
     <string name="review">Review</string>
-    <string name="install_question">Download the latest version over Wi-Fi? Aeri will verify the app and Android will ask you to install it.</string>
+    <string name="install_question">Prepare this update over Wi-Fi? Aeri will check the file before opening the installer.</string>
     <string name="verifying">Downloading and verifying Aeri…</string>
     <string name="no_new">You already have the latest version.</string>
     <string name="update_error">Unable to download or verify a compatible update. Check your Wi-Fi connection and try again.</string>
     <string name="install_permission">Allow Android to install updates from Aeri to continue. You can revoke this permission afterward.</string>
     <string name="checking">Checking for updates over Wi-Fi…</string>
     <string name="offline">Connect to a network and try again.</string>
+    <string name="wifi_saver">Data saver · Wi-Fi</string>
+    <string name="cell_saver">Data saver · Mobile network</string>
+    <string name="normal_playback">Allow videos</string>
 </resources>

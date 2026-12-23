@@ -592,3 +592,7 @@ settings-about-fonts-credit = Inter, DM Sans, Google सैन्स फ्ल�
 # { $shown } is { $count } written with its thousands separators.
 settings-downloads-and-counting = अब तक { $shown } डाउनलोड
 settings-counting-downloads = डाउनलोड की गिनती हो रही है...
+
+settings-android-icon = होम स्क्रीन और ऐप सूची में आइकन बदलें।
+
+settings-android-icon-error = आइकन नहीं बदला जा सका।

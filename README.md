@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión 2.0.0" src="https://img.shields.io/badge/versión-2.0.0-9B5DE5?style=flat-square">
+    <img alt="Versión 3.0.0" src="https://img.shields.io/badge/versión-3.0.0-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,21 +26,21 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Aeri Android 2
+## Aeri Android 3.0.0
 
-**Buscar en una playlist.** Toca el campo de búsqueda de la lista. Si el teclado cubre el campo o queda demasiado cerca, la lista se desplaza para que puedas seguir escribiendo y ver las primeras coincidencias. Mantén pulsado el campo para copiar el texto seleccionado o, si no hay selección, la consulta completa.
+- **Playlists.** El filtro usa el editor de Android. Mantén pulsado el texto para seleccionar, copiar, cortar o pegar. El mismo campo acompaña el desplazamiento de la lista mientras escribes.
+- **Ajustes.** El fondo, los colores y la navegación siguen el tema de Aeri. Las filas tienen más espacio táctil y las tablets conservan la distribución amplia.
+- **Vídeo.** Aeri reutiliza la información de vídeo que ya recibió al preparar el audio y prioriza la reproducción por segmentos cuando la conexión lo requiere.
+- **Ahorro de datos.** Al iniciar Aeri con conexión, elige **Activar** para escuchar música con letras y carátulas sin cargar vídeos, incluso por Wi-Fi. Elige **Seguir con vídeos** para mantener la reproducción habitual. Puedes cambiarlo en **Ajustes → Reproducción**.
+- **Idiomas.** El idioma elegido se aplica al momento. Se completó el catálogo en español y se tradujeron los diálogos y mensajes específicos de Android a los 23 idiomas. Algunas cadenas heredadas de escritorio en otros idiomas aún aparecen en inglés.
 
-[Versión 2 · Descarga e instalación](#instalación) · [Versión 1 · Lanzamiento inicial](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v1.0.0-android.9)
-
-## Funciones de la versión inicial
+## Uso de la aplicación
 
 - En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
 - En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
 - Con datos móviles se pide permiso para cada descarga o lote. Si cambia la conexión a datos durante una descarga sin autorización, vuelve a iniciarla para confirmarla. Por Wi-Fi se mantiene únicamente el aviso habitual de listas muy grandes.
-- En **Ajustes → Reproducción**, el ahorro de datos móviles mantiene audio, letras y portadas estáticas. Al volver al Wi-Fi, reaparecen los controles de vídeo según la configuración anterior.
 - Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
-- **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Android programa una consulta cada siete días con Wi-Fi e Internet. Aeri avisa de las versiones posteriores y solicita confirmación antes de descargar e instalar.
 
 ## Cómo moverte por Aeri
 
@@ -66,11 +66,11 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Si ya tienes Aeri con la misma firma, instala la versión 2 encima y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
+Si ya tienes Aeri con la misma firma, instala la versión 3 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **2.0.0** y su código interno es 10.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **3.0.0** y su código interno es 11.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir la versión inicial en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
@@ -80,11 +80,9 @@ Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Lo
 
 ### Actualizaciones por Wi-Fi
 
-1. Conéctate a una red Wi-Fi con Internet. Abre **Ajustes → Acerca de → Actualizaciones → Comprobar ahora** o espera el aviso semanal. Android puede posponer la tarea si faltan conexión o batería.
-2. Si hay una versión posterior, pulsa **Descargar**. Aeri comprueba el tamaño, SHA-256, paquete, versión, compatibilidad y certificado del APK.
-3. Si Android lo solicita, permite **Instalar aplicaciones desconocidas** para Aeri. Vuelve al instalador y pulsa **Actualizar**. Puedes retirar el permiso después.
+Desde la versión 3, Aeri programa una consulta a GitHub cada seis horas. Android puede retrasarla. Aeri solo descarga el APK e inicia la instalación con Wi-Fi validada. Comprueba el SHA-256, la versión, la compatibilidad y la firma. En Android 12 o posterior intenta completar la instalación automáticamente si tiene permiso y el sistema lo admite. En los demás casos aparece un aviso para que confirmes la instalación.
 
-Si no hay una publicación más reciente, Aeri indica que ya tienes la última versión. El aviso requiere permiso de notificaciones. Si lo deniegas, puedes consultar la versión dentro de la aplicación.
+Para comprobarla ahora, abre **Ajustes → Acerca de → Actualizaciones → Comprobar ahora**. Android puede pedirte el permiso **Instalar aplicaciones desconocidas** para Aeri. Solo concédelo si confías en el origen. Puedes retirarlo en los ajustes del sistema. Si deniegas las notificaciones, Aeri podrá avisarte dentro de la aplicación.
 
 ### Compilar desde el código
 
@@ -112,7 +110,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 
 ## Pruebas y rendimiento
 
-Para esta entrega se ejecutan **106 pruebas de Rust** y comprobaciones Java de red, actualizaciones, carpetas, teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
+Para esta entrega se ejecutan **107 pruebas de Rust** y comprobaciones Java de red, actualizaciones, carpetas, teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
 
 - [Resultados y alcance de las pruebas](docs/VALIDACION.md)
 - [Pruebas para teléfonos y tablets](android/README.md#validación-pendiente-en-dispositivo)

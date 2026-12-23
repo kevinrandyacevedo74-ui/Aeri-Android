@@ -710,3 +710,7 @@ settings-sing-none = 未ダウンロード
 settings-sing-remove = 削除
 settings-sing-removed = Sing のダウンロードデータを削除しました
 settings-sing-remove-failed = Sing のダウンロードデータの一部を削除できませんでした：{ $error }
+
+settings-android-icon = ホーム画面とアプリ一覧のアイコンを変更します。
+
+settings-android-icon-error = アイコンを変更できませんでした。

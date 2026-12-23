@@ -630,3 +630,7 @@ settings-downloads-and-counting = { $count ->
    *[other] { $shown } تنزيل والعدد في ازدياد
 }
 settings-counting-downloads = جارٍ حساب التنزيلات…
+
+settings-android-icon = تغيير الرمز على الشاشة الرئيسية وفي قائمة التطبيقات.
+
+settings-android-icon-error = تعذر تغيير الرمز.

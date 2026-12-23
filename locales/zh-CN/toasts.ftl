@@ -55,3 +55,25 @@ recognize-play = 播放
 recognize-playlist = 添加到播放列表
 recognize-cancel = 取消
 recognize-dismiss = 关闭
+
+recognize-android-permission = 请允许使用麦克风来识别音乐。
+
+recognize-android-wait = 请靠近音乐来源
+
+recognize-android-device = 麦克风不可用
+
+recognize-android-quiet = 未检测到音乐，请重试。
+
+android-pip-unavailable = 此设备不支持画中画。
+
+android-data-saver = 节省流量
+
+android-data-desc = 仅加载音频、歌词和封面，即使使用 Wi-Fi 也不加载视频。
+
+android-download-network = 已切换到移动数据，请重新开始下载以确认。
+
+android-original = 最佳原始音质
+
+android-voice = 语音搜索
+
+android-weekly = 仅通过 Wi-Fi 从 GitHub 自动更新。Android 可能要求确认。

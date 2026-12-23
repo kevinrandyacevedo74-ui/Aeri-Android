@@ -116,11 +116,43 @@ pub fn init(picked: Option<&str>) {
     let lang = resolve(picked);
     log::info!("language: {lang}");
     let _ = ACTIVE.set(Active { lang, pseudo: std::env::var_os(PSEUDO).is_some() });
+    #[cfg(target_os = "android")]
+    select_android(picked);
 }
 
 /// The language a start with `picked` shows (see [`init`]).
 pub fn resolve(picked: Option<&str>) -> &'static str {
+    #[cfg(target_os = "android")]
+    {
+        // Avoid looking up the platform locales on every settings frame.
+        static SYSTEM: OnceLock<Vec<String>> = OnceLock::new();
+        let system = SYSTEM.get_or_init(|| crate::android::call("system-languages", "")
+            .ok().filter(|s| !s.is_empty()).map(|s| s.split(',').map(str::to_owned).collect())
+            .unwrap_or_else(|| sys_locale::get_locales().collect()));
+        choose(picked, system)
+    }
+    #[cfg(not(target_os = "android"))]
     choose(picked, &sys_locale::get_locales().collect::<Vec<_>>())
+}
+
+#[cfg(target_os = "android")]
+static CHOSEN: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(usize::MAX);
+
+#[cfg(target_os = "android")]
+pub fn select_android(picked: Option<&str>) {
+    let lang = resolve(picked);
+    if let Some(i) = LANGUAGES.iter().position(|entry| entry.locale == lang) {
+        CHOSEN.store(i, std::sync::atomic::Ordering::Release);
+        crate::android::send("locale", lang);
+    }
+}
+
+fn language_now() -> &'static str {
+    #[cfg(target_os = "android")]
+    if let Some(entry) = LANGUAGES.get(CHOSEN.load(std::sync::atomic::Ordering::Acquire)) {
+        return entry.locale;
+    }
+    active().lang
 }
 
 fn active() -> &'static Active {
@@ -129,7 +161,7 @@ fn active() -> &'static Active {
 
 /// The language this run shows (one of [`LANGUAGES`]).
 pub fn current() -> String {
-    active().lang.to_owned()
+    language_now().to_owned()
 }
 
 /// Whether this run's language reads right to left: its sentences do, even one that
@@ -180,7 +212,7 @@ fn count_units(locale: &str) -> &'static [(f64, &'static str)] {
 
 /// `n` shortened as this run's language writes it: "1.3K", "1,3 Mio.", "55 jt", "37億".
 pub fn count(n: u64) -> String {
-    count_in(active().lang, n)
+    count_in(language_now(), n)
 }
 
 fn count_in(locale: &str, n: u64) -> String {
@@ -222,7 +254,7 @@ fn full_in(language: &str, n: u64) -> String {
 
 /// This run's language without its region: "de" for "de-DE".
 fn primary() -> &'static str {
-    active().lang.split('-').next().unwrap_or_default()
+    language_now().split('-').next().unwrap_or_default()
 }
 
 fn decimal_in(language: &str, n: &str) -> String {
@@ -278,30 +310,31 @@ pub fn lyrics_name(code: &str) -> Cow<'_, str> {
 
 /// Names in the Song info pickers, in the interface language.
 pub fn content_language_name(code: &str) -> String {
-    shown(lookup(active().lang, &format!("content-language-{}", code.to_ascii_lowercase()), None))
+    shown(lookup(language_now(), &format!("content-language-{}", code.to_ascii_lowercase()), None))
 }
 
 pub fn country_name(code: &str) -> String {
-    shown(lookup(active().lang, &format!("content-country-{}", code.to_ascii_lowercase()), None))
+    shown(lookup(language_now(), &format!("content-country-{}", code.to_ascii_lowercase()), None))
 }
 
 /// The message `id`. Each is looked up once a run and kept, so it's cheap every frame.
 pub fn text(id: &'static str) -> &'static str {
-    static KEPT: Mutex<Option<HashMap<&'static str, &'static str>>> = Mutex::new(None);
+    static KEPT: Mutex<Option<HashMap<(&'static str, &'static str), &'static str>>> = Mutex::new(None);
     let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
     let kept = kept.get_or_insert_with(HashMap::new);
-    if let Some(t) = kept.get(id) {
+    let lang = language_now();
+    if let Some(t) = kept.get(&(lang, id)) {
         return t;
     }
-    let t: &'static str = Box::leak(shown(lookup(active().lang, id, None)).into_boxed_str());
-    kept.insert(id, t);
+    let t: &'static str = Box::leak(shown(lookup(lang, id, None)).into_boxed_str());
+    kept.insert((lang, id), t);
     t
 }
 
 /// The message `id` with its variables filled in.
 pub fn format(id: &'static str, args: &[(&'static str, FluentValue<'_>)]) -> String {
     let args: FluentArgs = args.iter().map(|(k, v)| (*k, v.clone())).collect();
-    shown(lookup(active().lang, id, Some(&args)))
+    shown(lookup(language_now(), id, Some(&args)))
 }
 
 /// For `tr!`: a variable's value.

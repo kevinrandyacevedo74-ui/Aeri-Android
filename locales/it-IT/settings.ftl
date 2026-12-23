@@ -594,3 +594,7 @@ settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrum
 # { $shown } is { $count } written with its thousands separators.
 settings-downloads-and-counting = Già { $shown } download
 settings-counting-downloads = Conteggio dei download…
+
+settings-android-icon = Cambia l’icona nella schermata iniziale e nell’elenco delle app.
+
+settings-android-icon-error = Impossibile cambiare icona.

@@ -55,3 +55,25 @@ recognize-play = เล่น
 recognize-playlist = เพิ่มไปยังเพลย์ลิสต์
 recognize-cancel = ยกเลิก
 recognize-dismiss = ปิด
+
+recognize-android-permission = อนุญาตให้ใช้ไมโครโฟนเพื่อระบุเพลง
+
+recognize-android-wait = เข้าใกล้แหล่งเสียงเพลง
+
+recognize-android-device = ไมโครโฟนไม่พร้อมใช้งาน
+
+recognize-android-quiet = ไม่พบเพลง โปรดลองอีกครั้ง
+
+android-pip-unavailable = ไม่รองรับภาพซ้อนภาพ
+
+android-data-saver = ประหยัดอินเทอร์เน็ต
+
+android-data-desc = เล่นเสียง แสดงเนื้อเพลงและปกโดยไม่โหลดวิดีโอแม้ใช้ Wi-Fi
+
+android-download-network = เปลี่ยนเป็นเน็ตมือถือแล้ว เริ่มดาวน์โหลดใหม่เพื่อยืนยัน
+
+android-original = คุณภาพต้นฉบับที่ดีที่สุด
+
+android-voice = ค้นหาด้วยเสียง
+
+android-weekly = อัปเดตจาก GitHub อัตโนมัติผ่าน Wi-Fi เท่านั้น Android อาจขอการยืนยัน

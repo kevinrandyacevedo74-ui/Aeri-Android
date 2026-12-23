@@ -1,20 +1,20 @@
-# Aeri para Android · Versión 2
+# Aeri para Android · Versión 3
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Versión 2 · Búsqueda dentro de una playlist
+## Versión 3 · Búsqueda dentro de una playlist
 
-El editor se identifica por playlist y conserva su conexión con el teclado durante el ajuste del área visible. Al buscar, Aeri reserva margen bajo el campo dentro de la lista cuando es posible. La pulsación prolongada copia la selección o la consulta. Las acciones del portapapeles del teclado se envían al editor de egui.
+El editor se identifica por playlist y conserva su conexión con el teclado durante el ajuste del área visible. Al buscar, Aeri reserva margen bajo el campo dentro de la lista cuando es posible. Un EditText nativo gestiona la composición, la selección y el menú del portapapeles. El puente entrega la consulta completa al filtro de egui.
 
 ## Versión inicial
 
 - En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
 - En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
 - Con datos móviles se pide permiso para cada descarga o lote. Si cambia la conexión a datos durante una descarga sin autorización, vuelve a iniciarla para confirmarla. Por Wi-Fi se mantiene únicamente el aviso habitual de listas muy grandes.
-- En **Ajustes → Reproducción**, el ahorro de datos móviles mantiene audio, letras y portadas estáticas. Al volver al Wi-Fi, reaparecen los controles de vídeo según la configuración anterior.
+- En **Ajustes → Reproducción**, el ahorro de datos mantiene audio, letras y portadas estáticas tanto con Wi-Fi como con datos móviles. Desactívalo para recuperar los controles de vídeo.
 - Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
-- **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Android programa una consulta cada siete días con Wi-Fi e Internet. Aeri avisa de las versiones posteriores y solicita confirmación antes de descargar e instalar.
+- **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Desde la versión 3, Aeri programa una consulta a GitHub cada seis horas. Android puede retrasarla. Aeri solo descarga el APK e inicia la instalación con Wi-Fi validada. Comprueba el SHA-256, la versión, la compatibilidad y la firma. En Android 12 o posterior intenta completar la instalación automáticamente si tiene permiso y el sistema lo admite. En los demás casos aparece un aviso para que confirmes la instalación.
 
 ## Numeración
 
@@ -22,6 +22,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | --- | --- | --- |
 | 1.0.0 | `1.0.0-android.9` | 9 |
 | 2.0.0 | `2.0.0-android.10` | 10 |
+| 3.0.0 | `3.0.0-android.11` | 11 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
@@ -75,7 +76,7 @@ El verificador también ejecuta las pruebas originales del modelo, la cola y el 
 
 ## Comprobación del teclado
 
-1. Instala la versión 2 sobre la 1. Abre una playlist con al menos 12 canciones visibles y coloca su buscador cerca del borde inferior.
+1. Instala la versión 3 sobre la 1 o la 2. Abre una playlist con al menos 12 canciones visibles y coloca su buscador cerca del borde inferior.
 2. En vertical y horizontal, toca el filtro con un teclado alto y con uno compacto. Comprueba que mantiene el foco, que la consulta sigue visible y que los resultados se filtran al escribir.
 3. Mantén pulsada la consulta, pégala de nuevo y comprueba los acentos. Prueba también las acciones del portapapeles desde el teclado si este las ofrece.
 4. Cierra el teclado, desplázate por los resultados y abre otra playlist. Comprueba que la consulta y el foco no pasan a la siguiente lista.

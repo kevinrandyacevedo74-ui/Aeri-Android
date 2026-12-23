@@ -595,3 +595,7 @@ settings-downloads-and-counting = { $count ->
    *[other] Al { $shown } downloads
 }
 settings-counting-downloads = Downloads tellen…
+
+settings-android-icon = Wijzig het pictogram op het startscherm en in de app-lijst.
+
+settings-android-icon-error = Pictogram wijzigen mislukt.

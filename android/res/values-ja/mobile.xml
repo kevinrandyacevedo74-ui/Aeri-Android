@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">データセーバー</string>
+    <string name="saver_details">Wi-Fi でも動画を読み込まず、音声、歌詞、ジャケットのみを表示します。</string>
+    <string name="enable">有効にする</string>
+    <string name="mobile_download">モバイル通信でダウンロードしますか？</string>
+    <string name="download_question">%1$s · モバイル通信でダウンロードしますか？</string>
+    <string name="download">ダウンロード</string>
+    <string name="voice_prompt">曲名またはアーティスト名を話してください</string>
+    <string name="voice_unavailable">マイクを使用できません</string>
+    <string name="voice_empty">音声が検出されませんでした</string>
+    <string name="mic_denied">楽曲を認識するにはマイクの使用を許可してください。</string>
+    <string name="internal">内部ストレージ</string>
+    <string name="folder">フォルダ名</string>
+    <string name="folder_help">サブフォルダは / で区切ります。既存の曲は移動しません。</string>
+    <string name="folder_error">書き込み可能なフォルダを選んでください</string>
+    <string name="folder_empty">空のフォルダ</string>
+    <string name="updates">アップデート · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">更新の準備ができました。Wi-Fi でインストールしてください。</string>
+    <string name="review">開く</string>
+    <string name="install_question">Wi-Fi で更新を準備しますか？</string>
+    <string name="verifying">ダウンロードして確認中…</string>
+    <string name="no_new">最新バージョンです。</string>
+    <string name="update_error">Wi-Fi と更新を確認してください。</string>
+    <string name="install_permission">Aeri からのインストールを許可してください。</string>
+    <string name="checking">Wi-Fi で更新を確認中…</string>
+    <string name="offline">インターネットに接続してください</string>
+    <string name="wifi_saver">データセーバー · Wi-Fi</string>
+    <string name="cell_saver">データセーバー · モバイル通信</string>
+    <string name="normal_playback">動画を許可</string>
+</resources>

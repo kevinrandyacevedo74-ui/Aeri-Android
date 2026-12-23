@@ -599,3 +599,7 @@ settings-downloads-and-counting = { $count ->
    *[other] Już { $shown } pobrania
 }
 settings-counting-downloads = Zliczanie pobrań…
+
+settings-android-icon = Zmień ikonę na ekranie głównym i liście aplikacji.
+
+settings-android-icon-error = Nie udało się zmienić ikony.

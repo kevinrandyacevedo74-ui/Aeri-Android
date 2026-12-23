@@ -65,3 +65,25 @@ recognize-cancel = Anulează
 recognize-dismiss = Închide
 toast-lyrics-saved = Versuri salvate
 toast-lyrics-reset-failed = Nu s-au putut reseta versurile
+
+recognize-android-permission = Permite accesul la microfon pentru recunoașterea muzicii.
+
+recognize-android-wait = Apropie-te de muzică
+
+recognize-android-device = Microfon indisponibil
+
+recognize-android-quiet = Nu s-a detectat muzică. Încearcă din nou.
+
+android-pip-unavailable = Imagine în imagine indisponibilă.
+
+android-data-saver = Economisirea datelor
+
+android-data-desc = Audio, versuri și coperți fără videoclipuri, inclusiv prin Wi-Fi.
+
+android-download-network = Date mobile active. Reia descărcarea pentru confirmare.
+
+android-original = Cea mai bună calitate originală
+
+android-voice = Căutare vocală
+
+android-weekly = Actualizări automate din GitHub doar prin Wi-Fi. Android poate cere confirmare.

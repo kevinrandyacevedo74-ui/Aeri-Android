@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Databesparing</string>
+    <string name="saver_details">Audio, songteksten en covers zonder video, ook via wifi.</string>
+    <string name="enable">Inschakelen</string>
+    <string name="mobile_download">Downloaden via mobiele data?</string>
+    <string name="download_question">%1$s · Downloaden via mobiele data?</string>
+    <string name="download">Downloaden</string>
+    <string name="voice_prompt">Zeg een titel of artiest</string>
+    <string name="voice_unavailable">Microfoon niet beschikbaar</string>
+    <string name="voice_empty">Geen spraak herkend</string>
+    <string name="mic_denied">Sta microfoontoegang toe voor muziekherkenning.</string>
+    <string name="internal">Interne opslag</string>
+    <string name="folder">Mapnaam</string>
+    <string name="folder_help">Gebruik / voor submappen. Eerdere nummers blijven staan.</string>
+    <string name="folder_error">Kies een schrijfbare map</string>
+    <string name="folder_empty">Lege map</string>
+    <string name="updates">Updates · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Update gereed. Installeer via wifi.</string>
+    <string name="review">Openen</string>
+    <string name="install_question">Update voorbereiden via wifi?</string>
+    <string name="verifying">Downloaden en controleren…</string>
+    <string name="no_new">Aeri is bijgewerkt.</string>
+    <string name="update_error">Controleer wifi en de update.</string>
+    <string name="install_permission">Sta installaties vanuit Aeri toe.</string>
+    <string name="checking">Updates zoeken via wifi…</string>
+    <string name="offline">Internetverbinding vereist</string>
+    <string name="wifi_saver">Databesparing · Wi-Fi</string>
+    <string name="cell_saver">Databesparing · Mobiele data</string>
+    <string name="normal_playback">Video’s toestaan</string>
+</resources>

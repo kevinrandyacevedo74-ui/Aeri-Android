@@ -65,3 +65,25 @@ recognize-play = Відтворити
 recognize-playlist = Додати до списку відтворення
 recognize-cancel = Скасувати
 recognize-dismiss = Закрити
+
+recognize-android-permission = Дозвольте доступ до мікрофона для розпізнавання музики.
+
+recognize-android-wait = Підійдіть ближче до музики
+
+recognize-android-device = Мікрофон недоступний
+
+recognize-android-quiet = Музику не виявлено. Спробуйте ще раз.
+
+android-pip-unavailable = Режим «Зображення в зображенні» недоступний.
+
+android-data-saver = Економія трафіку
+
+android-data-desc = Звук, тексти й обкладинки без відео навіть через Wi-Fi.
+
+android-download-network = Увімкнено мобільні дані. Почніть завантаження ще раз для підтвердження.
+
+android-original = Найкраща вихідна якість
+
+android-voice = Голосовий пошук
+
+android-weekly = Автооновлення з GitHub лише через Wi-Fi. Android може запитати підтвердження.

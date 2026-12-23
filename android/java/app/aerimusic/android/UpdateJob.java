@@ -10,20 +10,22 @@ import java.util.concurrent.TimeUnit;
 public final class UpdateJob extends JobService {
     private static final int ID = 908;
     private static final String CHANNEL = "updates";
-    private static final long WEEK = TimeUnit.DAYS.toMillis(7);
+    private static final long INTERVAL = TimeUnit.HOURS.toMillis(6);
     private volatile Updates running;
 
     static void schedule(Activity a) {
         JobScheduler jobs = a.getSystemService(JobScheduler.class);
-        if (jobs.getPendingJob(ID) != null) return;
+        JobInfo old = jobs.getPendingJob(ID);
+        if (old != null && old.getIntervalMillis() == INTERVAL) return;
         NetworkRequest wifi = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build();
         jobs.schedule(new JobInfo.Builder(ID, new ComponentName(a, UpdateJob.class))
-            .setRequiredNetwork(wifi).setPersisted(true).setPeriodic(WEEK)
+            .setRequiredNetwork(wifi).setPersisted(true).setPeriodic(INTERVAL)
             .setBackoffCriteria(TimeUnit.HOURS.toMillis(1), JobInfo.BACKOFF_POLICY_EXPONENTIAL).build());
     }
 
     @Override public boolean onStartJob(JobParameters params) {
+        AppLanguage.restore(this);
         Updates run = new Updates(this);
         running = run;
         Handler main = new Handler(getMainLooper());
@@ -32,13 +34,22 @@ public final class UpdateJob extends JobService {
             try {
                 Release r = run.latest();
                 long code = Updates.installed(this).getLongVersionCode();
-                if (r != null && r.code > code && running == run) notifyRelease(r);
+                if (r != null && r.code > code && running == run) {
+                    run.download(this, r);
+                    run.check();
+                    boolean sent = false;
+                    if (running == run) {
+                        try { sent = run.automatic(this, r); }
+                        catch (Exception requiresUser) { run.check(); }
+                    }
+                    if (!sent && running == run) notifyRelease(this, r.tag, r.code);
+                }
             } catch (Exception offline) { retry = true; }
             boolean reschedule = retry;
             main.post(() -> {
                 if (running == run) { running = null; jobFinished(params, reschedule); }
             });
-        }, "aeri-weekly-check").start();
+        }, "aeri-wifi-update").start();
         return true;
     }
 
@@ -48,21 +59,22 @@ public final class UpdateJob extends JobService {
         return true;
     }
 
-    private void notifyRelease(Release r) throws Exception {
+    static void notifyRelease(Context ctx, String tag, long code) throws Exception {
+        if (code <= Updates.installed(ctx).getLongVersionCode()) return;
         // Keep a private reminder for the next launch if notifications are disabled.
-        try (java.io.DataOutputStream marker = new java.io.DataOutputStream(openFileOutput("release-ready", MODE_PRIVATE))) {
-            marker.writeUTF(r.tag);
-            marker.writeLong(r.code);
+        try (java.io.DataOutputStream marker = new java.io.DataOutputStream(ctx.openFileOutput("release-ready", MODE_PRIVATE))) {
+            marker.writeUTF(tag);
+            marker.writeLong(code);
         }
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.updates), NotificationManager.IMPORTANCE_DEFAULT));
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, ctx.getString(R.string.updates), NotificationManager.IMPORTANCE_DEFAULT));
         if (!nm.areNotificationsEnabled()) return;
-        PendingIntent open = PendingIntent.getActivity(this, ID, new Intent(this, UpdateActivity.class),
+        PendingIntent open = PendingIntent.getActivity(ctx, ID, new Intent(ctx, UpdateActivity.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        nm.notify(ID, new Notification.Builder(this, CHANNEL)
+        nm.notify(ID, new Notification.Builder(ctx, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(getString(R.string.update_title, r.tag))
-            .setContentText(getString(R.string.update_message))
+            .setContentTitle(ctx.getString(R.string.update_title, tag))
+            .setContentText(ctx.getString(R.string.update_message))
             .setContentIntent(open).setAutoCancel(true).build());
     }
 
@@ -82,6 +94,7 @@ public final class UpdateJob extends JobService {
             }
             return;
         }
+        if (!Updates.online(a)) return;
         try (java.io.DataInputStream in = new java.io.DataInputStream(a.openFileInput("release-ready"))) {
             String tag = in.readUTF();
             long next = in.readLong();

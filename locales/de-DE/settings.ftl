@@ -595,3 +595,7 @@ settings-downloads-and-counting = { $count ->
    *[other] Schon { $shown } Downloads
 }
 settings-counting-downloads = Downloads werden gezählt…
+
+settings-android-icon = App-Symbol auf dem Startbildschirm und in der App-Liste ändern.
+
+settings-android-icon-error = Symbol konnte nicht geändert werden.

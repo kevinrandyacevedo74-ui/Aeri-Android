@@ -186,6 +186,13 @@ impl ListFind {
         if total < MIN_SONGS && self.query.is_empty() {
             return false;
         }
+        #[cfg(target_os = "android")]
+        let native_changed = if let Page::Playlist(id) = page
+            && let Some(value) = crate::android::playlist_change(super::android_layout::playlist_id(id))
+        {
+            self.query = value;
+            true
+        } else { false };
         let w = ui.available_width().min(BOX_W);
         let (rect, field) = ui.allocate_exact_size(vec2(w, BOX_H), Sense::click());
         let field = field.on_hover_cursor(egui::CursorIcon::Text);
@@ -202,6 +209,11 @@ impl ListFind {
         }
         // In a child, so what comes after the box (the Sort button) isn't drawn over it.
         let mut child = ui.new_child(egui::UiBuilder::new().id_salt("find-field").max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        #[cfg(target_os = "android")]
+        if let Page::Playlist(id) = page
+            && ui.memory(|m| m.has_focus(super::android_layout::playlist_id(id))) {
+            child.set_opacity(0.);
+        }
         let editor = egui::TextEdit::singleline(&mut self.query);
         #[cfg(target_os = "android")]
         let editor = match page {
@@ -217,6 +229,10 @@ impl ListFind {
                 .show(&mut child);
         let edit = output.response;
         let mut changed = edit.changed();
+        #[cfg(target_os = "android")]
+        let mut cleared = false;
+        #[cfg(target_os = "android")]
+        if native_changed { changed = true; }
         if clearable {
             let x = Rect::from_center_size(pos2(rect.right() - 19.0, rect.center().y), Vec2::splat(26.0));
             let resp = named(ui.interact(x, ui.scope_id().with("find-clear"), Sense::click()), crate::tr!("settings-clear")).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -227,6 +243,8 @@ impl ListFind {
             icon_at(ui, x.center(), icon::X, 14.0, theme::lerp_color(theme::text_dim(), theme::text(), h));
             if resp.clicked() {
                 self.query.clear();
+                #[cfg(target_os = "android")]
+                { cleared = true; }
                 changed = true;
                 edit.request_focus();
             }
@@ -240,7 +258,13 @@ impl ListFind {
                 super::android_layout::copy_playlist_text(ui.ctx(), &self.query, output.cursor_range);
                 edit.request_focus();
             }
+            if changed {
+                ui.data_mut(|d| d.remove::<egui::Rect>(edit.id.with("visible-list")));
+            }
             super::android_layout::reveal_playlist_filter(ui, rect, &edit);
+            if edit.has_focus() {
+                crate::android::playlist_field(ui, &edit, inner, &self.query, cleared);
+            }
         }
         changed
     }

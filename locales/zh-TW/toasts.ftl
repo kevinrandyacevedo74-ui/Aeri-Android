@@ -55,3 +55,25 @@ recognize-play = 播放
 recognize-playlist = 加入播放清單
 recognize-cancel = 取消
 recognize-dismiss = 關閉
+
+recognize-android-permission = 請允許使用麥克風來辨識音樂。
+
+recognize-android-wait = 請靠近音樂來源
+
+recognize-android-device = 無法使用麥克風
+
+recognize-android-quiet = 未偵測到音樂，請重試。
+
+android-pip-unavailable = 此裝置不支援子母畫面。
+
+android-data-saver = 節省流量
+
+android-data-desc = 只載入音訊、歌詞和封面，即使用 Wi-Fi 也不載入影片。
+
+android-download-network = 已切換至行動數據，請重新開始下載以確認。
+
+android-original = 最佳原始音質
+
+android-voice = 語音搜尋
+
+android-weekly = 僅透過 Wi-Fi 從 GitHub 自動更新。Android 可能要求確認。

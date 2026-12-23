@@ -16,7 +16,7 @@ final class Connections extends ConnectivityManager.NetworkCallback {
     private Network route;
     private int flags = -1;
     private long epoch;
-    private boolean resumed, closed, asked, registered;
+    private boolean resumed, closed, asked, registered, localized;
     private AlertDialog dialog;
     private final ArrayDeque<Request> pending = new ArrayDeque<>();
 
@@ -54,6 +54,9 @@ final class Connections extends ConnectivityManager.NetworkCallback {
         if (active) refresh();
     }
 
+    boolean decided() { return asked; }
+    void ready() { localized = true; refresh(); }
+
     void saver(boolean enabled) {
         asked = true;
         prefs.edit().putBoolean("saver", enabled).apply();
@@ -63,13 +66,11 @@ final class Connections extends ConnectivityManager.NetworkCallback {
     private void refresh() {
         if (closed) return;
         Network active = manager.getActiveNetwork();
-        int next = flags(active == null ? null : manager.getNetworkCapabilities(active), prefs.getBoolean("saver", false));
+        int next = flags(active == null ? null : manager.getNetworkCapabilities(active), !asked || prefs.getBoolean("saver", false));
         boolean changed = !java.util.Objects.equals(route, active) || ((flags ^ next) & (Route.CELL | Route.WIFI)) != 0;
         if (changed) {
             route = active;
             ++epoch;
-            if (!Route.requiresConsent(next)) asked = false;
-            else if (dialog != null && pending.isEmpty()) asked = false;
         }
         if (changed || flags != next) {
             flags = next;
@@ -95,6 +96,18 @@ final class Connections extends ConnectivityManager.NetworkCallback {
 
     private void advance() {
         if (closed || dialog != null || host.isFinishing()) return;
+        if (!asked && route != null) {
+            if (!localized || !resumed || host.isInPictureInPictureMode()) return;
+            boolean saved = prefs.getBoolean("saver", false);
+            int title = (flags & Route.WIFI) != 0 ? R.string.wifi_saver
+                : (flags & Route.CELL) != 0 ? R.string.cell_saver : R.string.saver;
+            dialog = new AlertDialog.Builder(host).setTitle(title).setMessage(R.string.saver_details)
+                .setPositiveButton(R.string.enable, (d, i) -> saver(true))
+                .setNegativeButton(R.string.normal_playback, (d, i) -> saver(false))
+                .setOnCancelListener(d -> saver(saved)).create();
+            showDialog();
+            return;
+        }
         if (!Route.requiresConsent(flags)) {
             if (route == null && !pending.isEmpty() && resumed)
                 android.widget.Toast.makeText(host, R.string.offline, android.widget.Toast.LENGTH_SHORT).show();
@@ -102,12 +115,7 @@ final class Connections extends ConnectivityManager.NetworkCallback {
             return;
         }
         if (!resumed || host.isInPictureInPictureMode()) return;
-        if (!asked && (flags & Route.SAVER) == 0) {
-            asked = true;
-            dialog = new AlertDialog.Builder(host).setTitle(R.string.saver).setMessage(R.string.saver_details)
-                .setPositiveButton(R.string.enable, (d, i) -> saver(true))
-                .setNegativeButton(android.R.string.cancel, null).create();
-        } else if (!pending.isEmpty()) {
+        if (!pending.isEmpty()) {
             Request r = pending.element();
             long approved = epoch;
             dialog = new AlertDialog.Builder(host).setTitle(R.string.mobile_download)
@@ -118,6 +126,10 @@ final class Connections extends ConnectivityManager.NetworkCallback {
                 .setNegativeButton(android.R.string.cancel, (d,i) -> reject(r))
                 .setOnCancelListener(d -> reject(r)).create();
         } else return;
+        showDialog();
+    }
+
+    private void showDialog() {
         dialog.setOnDismissListener(d -> {
             if (dialog == d) { dialog = null; main.post(this::advance); }
         });

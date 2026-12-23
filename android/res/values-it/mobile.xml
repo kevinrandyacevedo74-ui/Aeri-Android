@@ -1,0 +1,31 @@
+<resources>
+    <string name="saver">Risparmio dati</string>
+    <string name="saver_details">Audio, testi e copertine senza video, anche in Wi-Fi.</string>
+    <string name="enable">Attiva</string>
+    <string name="mobile_download">Scaricare con i dati mobili?</string>
+    <string name="download_question">%1$s · Scaricare con i dati mobili?</string>
+    <string name="download">Scarica</string>
+    <string name="voice_prompt">Di’ un titolo o un artista</string>
+    <string name="voice_unavailable">Microfono non disponibile</string>
+    <string name="voice_empty">Nessuna voce rilevata</string>
+    <string name="mic_denied">Consenti il microfono per riconoscere i brani.</string>
+    <string name="internal">Memoria interna</string>
+    <string name="folder">Nome cartella</string>
+    <string name="folder_help">Usa / per le sottocartelle. I brani precedenti restano al loro posto.</string>
+    <string name="folder_error">Scegli una cartella scrivibile</string>
+    <string name="folder_empty">Cartella vuota</string>
+    <string name="updates">Aggiornamenti · Aeri</string>
+    <string name="update_title">Aeri %1$s</string>
+    <string name="update_message">Aggiornamento pronto. Installalo tramite Wi-Fi.</string>
+    <string name="review">Apri</string>
+    <string name="install_question">Preparare l’aggiornamento tramite Wi-Fi?</string>
+    <string name="verifying">Download e verifica…</string>
+    <string name="no_new">Aeri è aggiornato.</string>
+    <string name="update_error">Verifica Wi-Fi e aggiornamento.</string>
+    <string name="install_permission">Consenti le installazioni da Aeri.</string>
+    <string name="checking">Ricerca aggiornamenti tramite Wi-Fi…</string>
+    <string name="offline">Connessione Internet necessaria</string>
+    <string name="wifi_saver">Risparmio dati · Wi-Fi</string>
+    <string name="cell_saver">Risparmio dati · Dati mobili</string>
+    <string name="normal_playback">Consenti video</string>
+</resources>
