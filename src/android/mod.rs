@@ -214,11 +214,12 @@ pub fn output(ctx: &egui::Context) {
         // PlatformOutput makes winit also try to focus the NativeActivity.
         output.ime.take().is_some()
     });
-    let mode = if !ime { 0u8 } else if ctx.memory(|m| m.has_focus(crate::ui::android_layout::search_id())) { 2 } else { 1 };
+    let mode = if crate::ui::android_layout::playlist_editing(ctx) { 3u8 }
+        else if !ime { 0 } else if ctx.memory(|m| m.has_focus(crate::ui::android_layout::search_id())) { 2 } else { 1 };
     let id = egui::Id::unique("android-keyboard");
     let old = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<u8>(id), mode));
     if old != mode || (ime && ctx.input(|i| i.pointer.any_click())) {
-        send("keyboard", match mode { 2 => "search", 1 => "1", _ => "0" });
+        send("keyboard", match mode { 3 => "playlist", 2 => "search", 1 => "1", _ => "0" });
     }
 }
 
@@ -237,6 +238,16 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_edit(
     let mut queue = INPUT.lock().unwrap();
     match action {
         0 => queue.push(Event::Text(text)),
+        7 => queue.push(Event::Copy),
+        8 => queue.push(Event::Cut),
+        9 => queue.push(Event::Paste(text)),
+        10 => {
+            for pressed in [true, false] {
+                queue.push(Event::Key {
+                    key: Key::A, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::COMMAND,
+                });
+            }
+        }
         1 => queue.push(Event::Ime(ImeEvent::Preedit { text, active_range_chars: None })),
         2 => queue.push(Event::Ime(ImeEvent::Commit(text))),
         3..=5 => {

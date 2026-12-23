@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión 1.0.0" src="https://img.shields.io/badge/versión-1.0.0-9B5DE5?style=flat-square">
+    <img alt="Versión 2.0.0" src="https://img.shields.io/badge/versión-2.0.0-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,9 +26,13 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Aeri Android 1
+## Aeri Android 2
 
-Primera versión de la aplicación para teléfonos y tablets. [Descarga e instalación](#instalación).
+**Buscar en una playlist.** Toca el campo de búsqueda de la lista. Si el teclado cubre el campo o queda demasiado cerca, la lista se desplaza para que puedas seguir escribiendo y ver las primeras coincidencias. Mantén pulsado el campo para copiar el texto seleccionado o, si no hay selección, la consulta completa.
+
+[Versión 2 · Descarga e instalación](#instalación) · [Versión 1 · Lanzamiento inicial](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v1.0.0-android.9)
+
+## Funciones de la versión inicial
 
 - En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
 - En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
@@ -62,13 +66,13 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Conserva tu instalación si Android ofrece **Actualizar**. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
+Si ya tienes Aeri con la misma firma, instala la versión 2 encima y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. El código de versión de esta entrega es 9.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **2.0.0** y su código interno es 10.
 
-1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir una entrega anterior en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
+1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir la versión inicial en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
 3. Pulsa **Instalar** o **Actualizar**. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
 
@@ -108,7 +112,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 
 ## Pruebas y rendimiento
 
-Para esta entrega se ejecutan **104 pruebas de Rust** y comprobaciones Java de red, actualizaciones, carpetas, teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
+Para esta entrega se ejecutan **106 pruebas de Rust** y comprobaciones Java de red, actualizaciones, carpetas, teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
 
 - [Resultados y alcance de las pruebas](docs/VALIDACION.md)
 - [Pruebas para teléfonos y tablets](android/README.md#validación-pendiente-en-dispositivo)

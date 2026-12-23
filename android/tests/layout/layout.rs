@@ -634,3 +634,83 @@ fn offscreen_cards_preserve_row_width_and_widget_ids() {
 
 #[path = "../../../src/android/policy.rs"]
 mod policy;
+
+#[test]
+fn playlist_filter_survives_keyboard_overlap_and_keeps_selection() {
+    use egui::{Event, ImeEvent, Key, Modifiers};
+    for (w, h, scale, y, ime) in [
+        (720., 1600., 2., 550., 740.),  // fully covered
+        (720., 1600., 2., 355., 740.),  // bottom edge
+        (1600., 720., 2., 240., 360.),  // landscape
+        (1600., 2560., 2., 245., 880.), // tablet
+    ] {
+        let ctx = Context::default();
+        let id = android_layout::playlist_id("first");
+        let mut query = String::new();
+        let mut copied = false;
+        for frame in 0..9 {
+            let mut raw = input(w, h, scale, [0., 60., 0., if frame == 0 { 42. } else { ime }]);
+            raw.events = match frame {
+                2 => vec![Event::Ime(ImeEvent::Preedit { text: "Mú".into(), active_range_chars: None })],
+                3 => vec![Event::Ime(ImeEvent::Commit("Música 🎵".into()))],
+                4 => vec![Event::Key { key: Key::A, pressed: true, physical_key: None, repeat: false,
+                                       modifiers: Modifiers::COMMAND }, Event::Copy],
+                5 => vec![Event::Paste("Álbum".into())],
+                7 => vec![Event::Key { key: Key::Enter, pressed: true, physical_key: None, repeat: false,
+                                       modifiers: Modifiers::NONE }],
+                _ => vec![],
+            };
+            let mut out = ctx.run_ui(raw, |root| {
+                let mut ui = android_layout::content(root);
+                if frame == 0 { ctx.memory_mut(|m| m.request_focus(id)); }
+                let area = egui::ScrollArea::vertical().id_salt("playlist");
+                android_layout::playlist_scroll(area, &ctx, "first").show(&mut ui, |ui| {
+                    ui.add_space(y);
+                    if frame != 0 { ui.allocate_space(vec2(1., 1.)); }
+                    let editor = egui::TextEdit::singleline(&mut query).id(id).show(ui);
+                    let edit = editor.response;
+                    let field = edit.rect.expand2(vec2(0., 6.));
+                    android_layout::reveal_playlist_filter(ui, field, &edit);
+                    assert_eq!(android_layout::playlist_editing(&ctx), frame < 7);
+                    if (3..7).contains(&frame) {
+                        let clip = ui.clip_rect().intersect(ctx.content_rect());
+                        assert!(field.bottom() <= clip.bottom() - 9., "{field:?} in {clip:?}");
+                        assert!(field.top() >= clip.top(), "{field:?} in {clip:?}");
+                    }
+                    ui.add_space(800.);
+                });
+            });
+            out.textures_delta.clear();
+            if frame == 4 {
+                copied = out.platform_output.commands.iter()
+                    .any(|c| matches!(c, egui::OutputCommand::CopyText(text) if text == "Música 🎵"));
+            }
+        }
+        assert!(copied);
+        assert_eq!(query, "Álbum");
+    }
+}
+
+#[test]
+fn playlist_long_press_copies_unicode_and_focus_never_leaks_to_next_page() {
+    use egui::text::{CCursor, CCursorRange};
+    let ctx = Context::default();
+    let id = android_layout::playlist_id("A");
+    assert_ne!(id, android_layout::playlist_id("B"));
+    let mut out = ctx.run_ui(RawInput::default(), |ui| {
+        let mut query = "A 🎧 Ñ".to_owned();
+        ctx.memory_mut(|m| m.request_focus(id));
+        let edit = ui.add(egui::TextEdit::singleline(&mut query).id(id));
+        android_layout::reveal_playlist_filter(ui, edit.rect, &edit);
+        assert!(android_layout::playlist_editing(&ctx));
+        android_layout::copy_playlist_text(&ctx, &query, None);
+        android_layout::copy_playlist_text(&ctx, &query, Some(CCursorRange::two(CCursor::new(2), CCursor::new(3))));
+    });
+    out.textures_delta.clear();
+    let copied: Vec<_> = out.platform_output.commands.iter().filter_map(|cmd| match cmd {
+        egui::OutputCommand::CopyText(text) => Some(text.as_str()),
+        _ => None,
+    }).collect();
+    assert_eq!(copied, ["A 🎧 Ñ", "🎧"]);
+    ctx.run_ui(RawInput::default(), |_| assert!(!android_layout::playlist_editing(&ctx))).textures_delta.clear();
+}

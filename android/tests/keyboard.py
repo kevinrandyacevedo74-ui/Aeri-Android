@@ -4,9 +4,26 @@ import subprocess as sp
 from tempfile import TemporaryDirectory
 
 stubs = {
+    "android/R": """
+        public class R {
+            public static class id {
+                public static final int copy=1, cut=2, paste=3, pasteAsPlainText=4, selectAll=5;
+            }
+        }""",
+    "android/content/ClipboardManager": """
+        public class ClipboardManager {
+            public ClipData getPrimaryClip() { return new ClipData(); }
+        }""",
+    "android/content/ClipData": """
+        public class ClipData {
+            public int getItemCount() { return 1; }
+            public ClipData getItemAt(int i) { return this; }
+            public CharSequence getText() { return "Canción"; }
+        }""",
     "android/content/Context": """
         public class Context {
             public <T> T getSystemService(Class<T> service) {
+                if (service == ClipboardManager.class) return service.cast(new ClipboardManager());
                 return service.cast(new android.view.inputmethod.InputMethodManager());
             }
         }""",
@@ -61,10 +78,12 @@ stubs = {
             boolean deleteSurroundingText(int before, int after);
             boolean sendKeyEvent(android.view.KeyEvent key);
             boolean performEditorAction(int action);
+            boolean performContextMenuAction(int id);
         }""",
     "android/view/inputmethod/BaseInputConnection": """
         public abstract class BaseInputConnection implements InputConnection {
             public BaseInputConnection(Object view, boolean editor) {}
+            public boolean performContextMenuAction(int id) { return false; }
             public boolean sendKeyEvent(android.view.KeyEvent key) { return false; }
         }""",
     "app/aerimusic/android/KeyboardTest": r"""
@@ -103,6 +122,20 @@ stubs = {
                 keyboard.show("1");
                 keyboard.onCreateInputConnection(info);
                 assert (info.imeOptions & 255) == EditorInfo.IME_ACTION_DONE;
+                keyboard.show("playlist");
+                InputConnection list = keyboard.onCreateInputConnection(info);
+                assert (info.imeOptions & 255) == EditorInfo.IME_ACTION_SEARCH;
+                AeriActivity.events = "";
+                assert list.setComposingText("Àlbum", 1);
+                keyboard.show("playlist");
+                assert list.performContextMenuAction(android.R.id.selectAll);
+                assert list.performContextMenuAction(android.R.id.copy);
+                assert list.performContextMenuAction(android.R.id.cut);
+                assert list.performContextMenuAction(android.R.id.paste);
+                assert list.performEditorAction(EditorInfo.IME_ACTION_SEARCH);
+                assert AeriActivity.events.equals("1Àlbum|2Àlbum|10|7|8|9Canción|4|");
+                keyboard.show("0");
+                assert !list.performContextMenuAction(android.R.id.paste);
                 System.out.println("Keyboard simulation OK");
             }
         }"""

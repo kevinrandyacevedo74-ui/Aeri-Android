@@ -29,6 +29,12 @@ flowchart TD
 
 [android_bar.rs](../src/ui/android_bar.rs) utiliza los mismos destinos, acciones de reproducción y carátulas que [shell.rs](../src/ui/shell.rs). La estructura `Dock` de [android_layout.rs](../src/ui/android_layout.rs) determina el espacio reservado por el panel inferior y las zonas táctiles. La barra compacta comparte el control de reproducción, la posición y el gesto vertical con la vista completa. Al expandirla, se recuperan las herramientas del reproductor original. La distribución se recalcula con las dimensiones útiles de la ventana en cada orientación.
 
+## Filtro de playlists
+
+[El filtro](../src/ui/find.rs) identifica al editor por la playlist. Al cambiar el área visible, [la capa de distribución](../src/ui/android_layout.rs) pide al contenedor que desplace el campo hacia la zona útil. El ajuste es inmediato mientras se edita para evitar que dos movimientos sucesivos desplacen el buscador fuera de la pantalla. El desplazamiento táctil conserva su inercia.
+
+[El puente de entrada](../src/android/mod.rs) mantiene la conexión con [el teclado](../android/java/app/aerimusic/android/Keyboard.java) durante el fotograma en el que el editor se encuentra fuera del área visible. Solo el editor activo en el pase actual puede solicitarlo. La selección pertenece a egui y el portapapeles se lee únicamente al pegar.
+
 ## Integraciones con Android
 
 - [Launcher](../android/java/app/aerimusic/android/Launcher.java) cambia los alias que apuntan a la misma actividad. Desde Android 13 aplica los cambios juntos. En versiones anteriores habilita primero el nuevo.

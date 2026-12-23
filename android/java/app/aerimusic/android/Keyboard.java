@@ -15,7 +15,7 @@ final class Keyboard extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    private boolean search;
+    private boolean search, playlist;
     private int generation;
 
     void show(String mode) {
@@ -26,8 +26,11 @@ final class Keyboard extends View {
             clearFocus();
             return;
         }
-        boolean changed = search != "search".equals(mode);
-        search = "search".equals(mode);
+        boolean list = "playlist".equals(mode);
+        boolean find = list || "search".equals(mode);
+        boolean changed = playlist != list || search != find;
+        playlist = list;
+        search = find;
         if (hasFocus()) {
             if (changed) ime.restartInput(this);
         } else if (!requestFocus()) return;
@@ -82,6 +85,29 @@ final class Keyboard extends View {
                 if (key == KeyEvent.KEYCODE_DEL) return deleteSurroundingText(1, 0);
                 if (key == KeyEvent.KEYCODE_FORWARD_DEL) return deleteSurroundingText(0, 1);
                 return performEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            }
+            // BaseInputConnection has an empty Editable. The actual selection
+            // belongs to the playlist TextEdit, including during IME resizing.
+            @Override public boolean performContextMenuAction(int id) {
+                if (!active()) return false;
+                if (!playlist) return super.performContextMenuAction(id);
+                if (!finishComposingText()) return false;
+                switch (id) {
+                    case android.R.id.copy: AeriActivity.edit(7, ""); break;
+                    case android.R.id.cut: AeriActivity.edit(8, ""); break;
+                    case android.R.id.paste:
+                    case android.R.id.pasteAsPlainText:
+                        android.content.ClipData clip = getContext().getSystemService(
+                            android.content.ClipboardManager.class).getPrimaryClip();
+                        if (clip == null || clip.getItemCount() == 0) return false;
+                        CharSequence text = clip.getItemAt(0).getText();
+                        if (text == null) return false;
+                        AeriActivity.edit(9, text.toString());
+                        break;
+                    case android.R.id.selectAll: AeriActivity.edit(10, ""); break;
+                    default: return super.performContextMenuAction(id);
+                }
+                return true;
             }
             @Override public boolean performEditorAction(int id) {
                 if (!finishComposingText()) return false;

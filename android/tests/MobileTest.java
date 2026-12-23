@@ -36,13 +36,13 @@ public class MobileTest {
 
     private static void release() throws Exception {
         String digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        Release r = new Release("v0.5.0-android.10", digest, 3);
+        Release r = new Release("v2.0.0-android.10", digest, 3);
         byte[] sha = MessageDigest.getInstance("SHA-256").digest("abc".getBytes("UTF-8"));
         check(r.matches(sha, 3));
         check(!r.matches(sha, 2));
         sha[1] ^= 1;
         check(!r.matches(sha, 3));
-        for (String tag : new String[]{"android.10", "../", "v0.5.0-android.10/beta", "v0.5.0-android.0"}) {
+        for (String tag : new String[]{"android.10", "../", "v2.0.0-android.10/beta", "v2.0.0-android.0"}) {
             try { new Release(tag, digest, 3); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
@@ -54,7 +54,7 @@ public class MobileTest {
             try { new Release(r.tag, digest, size); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
-        String n = "0.5.0-android.10";
+        String n = "2.0.0-android.10";
         check(r.compatible("a","a",9,10,n,28,28,true,true));
         check(!r.compatible("a","a",10,10,n,28,28,true,true));
         check(!r.compatible("a","a",11,10,n,28,28,true,true));

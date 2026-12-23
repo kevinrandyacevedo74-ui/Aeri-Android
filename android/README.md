@@ -1,6 +1,10 @@
-# Aeri para Android · Versión 1
+# Aeri para Android · Versión 2
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+
+## Versión 2 · Búsqueda dentro de una playlist
+
+El editor se identifica por playlist y conserva su conexión con el teclado durante el ajuste del área visible. Al buscar, Aeri reserva margen bajo el campo dentro de la lista cuando es posible. La pulsación prolongada copia la selección o la consulta. Las acciones del portapapeles del teclado se envían al editor de egui.
 
 ## Versión inicial
 
@@ -14,7 +18,12 @@ Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/t
 
 ## Numeración
 
-En Aeri se muestra **1.0.0**. El manifiesto lleva el nombre `1.0.0-android.9` y el código interno 9. La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
+| Versión visible | Nombre del manifiesto | Código interno |
+| --- | --- | --- |
+| 1.0.0 | `1.0.0-android.9` | 9 |
+| 2.0.0 | `2.0.0-android.10` | 10 |
+
+La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
 ## Arquitectura y alcance
 
@@ -63,6 +72,13 @@ El verificador examina la firma, la alineación, el manifiesto, las clases DEX, 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
 El verificador también ejecuta las pruebas originales del modelo, la cola y el orden aleatorio con tipos auxiliares mínimos para la interfaz y Jam. Simula eventos sucesivos de reproducción en el bucle nativo sin fotogramas y comprueba el estado del servicio al cambiar de pista durante el arranque, adelantar en pausa y reanudar. En una página de prueba de 80 secciones, tras la medición inicial, se recalcularon 4 a mitad del recorrido manteniendo una altura de 21 236 puntos. Este resultado mide llamadas de distribución en una prueba de egui. Los tiempos de fotograma y el consumo de batería requieren un dispositivo real.
+
+## Comprobación del teclado
+
+1. Instala la versión 2 sobre la 1. Abre una playlist con al menos 12 canciones visibles y coloca su buscador cerca del borde inferior.
+2. En vertical y horizontal, toca el filtro con un teclado alto y con uno compacto. Comprueba que mantiene el foco, que la consulta sigue visible y que los resultados se filtran al escribir.
+3. Mantén pulsada la consulta, pégala de nuevo y comprueba los acentos. Prueba también las acciones del portapapeles desde el teclado si este las ofrece.
+4. Cierra el teclado, desplázate por los resultados y abre otra playlist. Comprueba que la consulta y el foco no pasan a la siguiente lista.
 
 ## Validación pendiente en dispositivo
 

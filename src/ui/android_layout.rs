@@ -223,3 +223,57 @@ pub fn video_controls(area: egui::Rect) -> VideoControls {
     });
     VideoControls { buttons, seek }
 }
+
+/// A playlist may switch between the inline and wrapped toolbars while the
+/// IME animates. Its editor belongs to the playlist, not to either toolbar.
+pub fn playlist_id(playlist: &str) -> egui::Id {
+    egui::Id::unique("playlist-filter").with(playlist)
+}
+
+/// Applying a second scroll target before the first one lands can overshoot
+/// in landscape. Only IME corrections are immediate. Touch inertia is unchanged.
+pub fn playlist_scroll(area: egui::ScrollArea, ctx: &egui::Context, list: &str) -> egui::ScrollArea {
+    area.animated(!ctx.memory(|m| m.has_focus(playlist_id(list))))
+}
+
+fn playlist_marker() -> egui::Id {
+    egui::Id::unique("playlist-ime-owner")
+}
+
+/// TextEdit only emits IME output when visible. Keep the same connection
+/// while the scroll area catches up, but never carry it to a different page.
+pub fn playlist_editing(ctx: &egui::Context) -> bool {
+    let pass = ctx.cumulative_pass_nr();
+    let marker = ctx.data(|d| d.get_temp::<(u64, egui::Id)>(playlist_marker()));
+    marker.is_some_and(|(frame, id)| frame == pass && ctx.memory(|m| m.has_focus(id)))
+}
+
+pub fn reveal_playlist_filter(ui: &Ui, field: egui::Rect, edit: &egui::Response) {
+    if !edit.has_focus() { return; }
+    let clip = ui.clip_rect().intersect(ui.ctx().content_rect());
+    let pass = ui.ctx().cumulative_pass_nr();
+    let key = edit.id.with("visible-list");
+    let resized = ui.data_mut(|d| {
+        d.insert_temp(playlist_marker(), (pass, edit.id));
+        let previous = d.get_temp::<egui::Rect>(key);
+        d.insert_temp(key, clip);
+        previous != Some(clip)
+    });
+    if !resized && !edit.gained_focus() && !edit.changed() && !edit.clicked() { return; }
+    // Reserve some space below the box for the first match. Do not fight
+    // deliberate scrolling while the user browses the results.
+    let spare = (clip.height() - field.height()).max(0.);
+    let gap = (spare / 3.).min(12.);
+    let mut target = field;
+    target.min.y -= gap;
+    target.max.y += (spare - 2. * gap).min(84.);
+    if target.bottom() > clip.bottom() || target.top() < clip.top() {
+        ui.scroll_to_rect_animation(target, None, egui::style::ScrollAnimation::none());
+        ui.ctx().request_repaint();
+    }
+}
+
+pub fn copy_playlist_text(ctx: &egui::Context, query: &str, range: Option<egui::text::CCursorRange>) {
+    let text = range.filter(|r| !r.is_empty()).map_or(query, |r| r.slice_str(query));
+    if !text.is_empty() { ctx.copy_text(text.to_owned()); }
+}

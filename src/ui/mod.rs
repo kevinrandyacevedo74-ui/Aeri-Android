@@ -2649,8 +2649,11 @@ impl eframe::App for App {
         #[cfg(target_os = "android")]
         {
             use crate::android::network;
-            if crate::android::HIDE_SEARCH.swap(false, Ordering::AcqRel)
-                && self.search_focused && !ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
+            let dismissed = crate::android::HIDE_SEARCH.swap(false, Ordering::AcqRel);
+            if dismissed && let Page::Playlist(id) = &self.page {
+                ctx.memory_mut(|m| m.surrender_focus(android_layout::playlist_id(id)));
+            }
+            if dismissed && self.search_focused && !ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
                 ctx.memory_mut(|m| m.surrender_focus(android_layout::search_id()));
                 self.search_focused = false;
                 self.search_refocus = false;

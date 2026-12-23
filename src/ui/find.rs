@@ -201,14 +201,21 @@ impl ListFind {
             ui.painter().galley(at, g, theme::text_faint());
         }
         // In a child, so what comes after the box (the Sort button) isn't drawn over it.
-        let edit = ui.new_child(egui::UiBuilder::new().id_salt("find-field").max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center))).add(
-            egui::TextEdit::singleline(&mut self.query)
+        let mut child = ui.new_child(egui::UiBuilder::new().id_salt("find-field").max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        let editor = egui::TextEdit::singleline(&mut self.query);
+        #[cfg(target_os = "android")]
+        let editor = match page {
+            Page::Playlist(id) => editor.id(super::android_layout::playlist_id(id)),
+            _ => editor,
+        };
+        let output = editor
                 .hint_text(egui::RichText::new(crate::tr!("ui-find-list")).color(theme::text_faint()))
                 .font(theme::regular(14.0))
                 .frame(egui::Frame::NONE)
                 .align(egui::Align2::LEFT_CENTER)
-                .desired_width(inner.width()),
-        );
+                .desired_width(inner.width())
+                .show(&mut child);
+        let edit = output.response;
         let mut changed = edit.changed();
         if clearable {
             let x = Rect::from_center_size(pos2(rect.right() - 19.0, rect.center().y), Vec2::splat(26.0));
@@ -226,6 +233,14 @@ impl ListFind {
         }
         if field.clicked() || ui.input(|i| i.modifiers.command && i.modifiers.shift && i.key_pressed(egui::Key::F)) {
             edit.request_focus();
+        }
+        #[cfg(target_os = "android")]
+        if matches!(page, Page::Playlist(_)) {
+            if field.long_touched() || edit.long_touched() {
+                super::android_layout::copy_playlist_text(ui.ctx(), &self.query, output.cursor_range);
+                edit.request_focus();
+            }
+            super::android_layout::reveal_playlist_filter(ui, rect, &edit);
         }
         changed
     }

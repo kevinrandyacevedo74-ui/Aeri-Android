@@ -59,6 +59,10 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
         ui.spacing_mut().scroll.kinetic.decay_time = 0.60;
     }
     let mut area = egui::ScrollArea::vertical().id_salt(salt).auto_shrink(false);
+    #[cfg(target_os = "android")]
+    if let Page::Playlist(id) = &page {
+        area = super::android_layout::playlist_scroll(area, ui.ctx(), id);
+    }
     // At the window's right edge: clear of where it resizes the window.
     ui.spacing_mut().scroll.bar_outer_margin += super::titlebar::edge_inset();
     // Dev hook: YTM_SCROLL=<px> pins the page scroll, for screenshots of lower sections.
@@ -5167,7 +5171,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "1.0.0".to_owned();
+        let version = "2.0.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);
