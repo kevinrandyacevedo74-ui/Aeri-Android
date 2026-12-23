@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión experimental 0.5.0-android.9" src="https://img.shields.io/badge/experimental-0.5.0--android.9-9B5DE5?style=flat-square">
+    <img alt="Versión 1.0.0" src="https://img.shields.io/badge/versión-1.0.0-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,9 +26,9 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Novedades de Aeri Android 9
+## Aeri Android 1
 
-La versión `0.5.0-android.9` incorpora la comprobación de actualizaciones. [Cómo actualizar Aeri](#instalación).
+Primera versión de la aplicación para teléfonos y tablets. [Descarga e instalación](#instalación).
 
 - En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
 - En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
@@ -37,23 +37,6 @@ La versión `0.5.0-android.9` incorpora la comprobación de actualizaciones. [C�
 - Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
 - **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Android programa una consulta cada siete días con Wi-Fi e Internet. Aeri avisa de las versiones posteriores y solicita confirmación antes de descargar e instalar.
-
-## Novedades de Aeri Android 8
-
-- **Buscador.** El campo conserva el foco y la posición al abrir el teclado. Puedes enviar la consulta con **Buscar** en el teclado o tocando la lupa después de escribir.
-- **Desplazamiento.** Las páginas mantienen la animación al levantar el dedo. Inicio evita calcular las tarjetas que quedan fuera de la vista y deja de evaluar las animaciones terminadas.
-- **Vídeo.** Toca la imagen para mostrar los controles. Puedes pausar, cambiar de pista, desplazarte por la canción, abrir la ventana flotante o activar la pantalla completa. También puedes tocar dos veces la imagen fuera de los botones para entrar y salir de la pantalla completa.
-- **Ventana flotante (PiP).** Aeri ajusta la imagen al cambiar de tamaño. En Android 12 o posterior, prueba a pellizcar la ventana o a tocarla dos veces. Android y el fabricante determinan qué gestos y tamaños están disponibles.
-
-### Márgenes y botones de la versión 7
-
-El reproductor del teléfono usa botones más grandes y reparte los controles en función del espacio disponible. Las barras del sistema comparten el fondo de Aeri. El contenido empieza debajo del reloj o de la cámara, según cuál ocupe más espacio. En la parte inferior, el modo por gestos reserva una franja corta y el modo por botones conserva la altura de la barra de Android. Al girar, se tienen en cuenta las barras laterales.
-
-### Cambios incluidos desde la prueba 6
-
-En teléfonos, el selector **Canción/Vídeo** se sitúa arriba del reproductor. Las pestañas comparten una fila y el menú de tres puntos incluye la información de calidad y la pantalla completa. La búsqueda combina resultados generales y de canciones. Puedes seguir desplazándote para cargar más resultados cuando YouTube Music los ofrece.
-
-La opción **Reconocer canción** solicita acceso al micrófono para identificar música del entorno. Aeri calcula una huella acústica en el dispositivo y la envía al servicio no oficial de Shazam. Consulta YouTube Music para encontrar la pista. La grabación se detiene al salir de primer plano. Puedes denegar el permiso y seguir usando el resto de Aeri.
 
 ## Cómo moverte por Aeri
 
@@ -79,7 +62,7 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-**Desde la versión 8 o una anterior**, descarga el APK de la versión 9 e instálalo sobre la aplicación existente. Evita desinstalar Aeri para conservar tus ajustes, sesión y descargas. Si ya tienes la prueba 9, el APK publicado es idéntico y puedes omitir este paso.
+Conserva tu instalación si Android ofrece **Actualizar**. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
 
 ### Última versión pública
 
@@ -87,11 +70,11 @@ Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir una entrega anterior en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
-3. Pulsa **Instalar** o **Actualizar**. Las versiones 5, 6, 7, 8 y 9 comparten la misma firma de prueba. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
+3. Pulsa **Instalar** o **Actualizar**. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
 
 Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Los archivos **Source code** en ZIP y TAR contienen el código para compilar. Desinstalar Aeri puede borrar tus datos y descargas.
 
-### Actualizaciones desde la versión 9
+### Actualizaciones por Wi-Fi
 
 1. Conéctate a una red Wi-Fi con Internet. Abre **Ajustes → Acerca de → Actualizaciones → Comprobar ahora** o espera el aviso semanal. Android puede posponer la tarea si faltan conexión o batería.
 2. Si hay una versión posterior, pulsa **Descargar**. Aeri comprueba el tamaño, SHA-256, paquete, versión, compatibilidad y certificado del APK.
@@ -147,7 +130,7 @@ Para esta entrega se ejecutan **104 pruebas de Rust** y comprobaciones Java de r
 
 ## Origen y licencia
 
-La adaptación parte de [Aeri 0.5.0, revisión 9029758](https://github.com/grapedjuice/ytm-rs/commit/9029758d54691e3540fad7bff7286d135a4a01bb). El historial local recoge la importación de esa base y las cuatro entregas de Android. La autoría y el historial anterior se pueden consultar en el [repositorio original](https://github.com/grapedjuice/ytm-rs). Se conservan la [documentación de escritorio y sus créditos](README.desktop.md#license) y los avisos de terceros.
+La adaptación parte de [Aeri 0.5.0, revisión 9029758](https://github.com/grapedjuice/ytm-rs/commit/9029758d54691e3540fad7bff7286d135a4a01bb). La autoría y el historial anterior se pueden consultar en el [repositorio original](https://github.com/grapedjuice/ytm-rs). Se conservan la [documentación de escritorio y sus créditos](README.desktop.md#license) y los avisos de terceros.
 
 El código de Aeri se distribuye bajo [GNU GPL versión 3](LICENSE). Este proyecto es independiente de Google y YouTube. Los nombres y marcas pertenecen a sus respectivos titulares.
 

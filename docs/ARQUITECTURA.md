@@ -29,7 +29,7 @@ flowchart TD
 
 [android_bar.rs](../src/ui/android_bar.rs) utiliza los mismos destinos, acciones de reproducción y carátulas que [shell.rs](../src/ui/shell.rs). La estructura `Dock` de [android_layout.rs](../src/ui/android_layout.rs) determina el espacio reservado por el panel inferior y las zonas táctiles. La barra compacta comparte el control de reproducción, la posición y el gesto vertical con la vista completa. Al expandirla, se recuperan las herramientas del reproductor original. La distribución se recalcula con las dimensiones útiles de la ventana en cada orientación.
 
-## Integraciones de la versión 6
+## Integraciones con Android
 
 - [Launcher](../android/java/app/aerimusic/android/Launcher.java) cambia los alias que apuntan a la misma actividad. Desde Android 13 aplica los cambios juntos. En versiones anteriores habilita primero el nuevo.
 - [AeriActivity](../android/java/app/aerimusic/android/AeriActivity.java) gestiona el permiso de micrófono y entrega a Rust bloques de hasta 800 muestras mono PCM de 16 bits a 16 kHz. La captura se invalida al pausar la actividad. El [reconocedor](../src/recognize/mod.rs) genera la huella y consulta los servicios de identificación y búsqueda.
@@ -38,7 +38,7 @@ flowchart TD
 
 ## Cuando la actividad está en segundo plano
 
-La entrega 4 incorpora una llamada en el [bucle de Android de winit](../vendor/winit/src/platform_impl/android/mod.rs). [NativePlayer](../src/ui/android_player.rs) atiende los canales de audio, red y sesión en el hilo propietario de la aplicación aunque la ventana esté suspendida. Los eventos despiertan el bucle nativo. Los temporizadores de reproducción determinan cuánto puede esperar si no hay eventos.
+El adaptador incorpora una llamada en el [bucle de Android de winit](../vendor/winit/src/platform_impl/android/mod.rs). [NativePlayer](../src/ui/android_player.rs) atiende los canales de audio, red y sesión en el hilo propietario de la aplicación aunque la ventana esté suspendida. Los eventos despiertan el bucle nativo. Los temporizadores de reproducción determinan cuánto puede esperar si no hay eventos.
 
 El servicio de reproducción usa un bloqueo parcial de CPU mientras reproduce. La pantalla puede apagarse. Al pausar se libera el bloqueo y se mantiene la sesión en primer plano durante un periodo de gracia de 30 segundos. Destruir la actividad detiene el servicio.
 
@@ -52,7 +52,7 @@ El reproductor de [vídeo](../src/video.rs) puede utilizar [MediaCodec](../andro
 
 Los directorios de escritorio, servicios auxiliares y sitio web forman parte de la distribución del código original. El [archivo de GitHub de escritorio](upstream/github/) conserva sus flujos de trabajo y plantillas. Están fuera de la ruta de ejecución de GitHub Actions para evitar que este repositorio publique instaladores o el sitio web del proyecto base.
 
-## Redes, reproducción y descargas en la entrega 9
+## Redes, reproducción y descargas
 
 [Connections](../android/java/app/aerimusic/android/Connections.java) observa la red predeterminada y comunica transporte, preferencia de ahorro, validación y generación a [Rust](../src/android/network.rs). Al cambiar de red caduca el permiso de descarga anterior. La confirmación se espera fuera del hilo de interfaz. Cuando se activa el ahorro con datos móviles, el reproductor cancela solicitudes de vídeo y portadas animadas. El audio conserva su cola y sus controles.
 
@@ -60,7 +60,7 @@ Las carátulas de la notificación y de la interfaz comparten caché y coordinan
 
 [Documents](../android/java/app/aerimusic/android/Documents.java) usa rutas canónicas bajo las carpetas de música privadas de Android. El índice, la edición de etiquetas y la reproducción local necesitan archivos con acceso aleatorio. Los documentos de otros proveedores siguen usando el selector de importación y exportación.
 
-## Actualizaciones en la entrega 9
+## Actualizaciones
 
 [UpdateJob](../android/java/app/aerimusic/android/UpdateJob.java) se ejecuta en un proceso independiente del motor de audio. La tarea periódica persiste tras reiniciar el dispositivo y requiere Wi-Fi. La consulta comprueba además que Android haya validado el acceso a Internet. Si se deniegan las notificaciones, el aviso se puede mostrar al volver a la aplicación.
 
