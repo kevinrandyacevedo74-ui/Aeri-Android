@@ -1471,7 +1471,7 @@ pub fn card_menu_contents(ui: &mut Ui, c: &Card, liked: bool, pin: Option<Side>,
             {
                 acts.push(Action::SpeedDial(t.clone(), !pinned));
             }
-            if matches!(t, Target::Album(_) | Target::Playlist(_)) && menu_action(ui, Some(icon::DOWNLOAD), crate::tr!("settings-download")) {
+            if !cfg!(target_os = "android") && matches!(t, Target::Album(_) | Target::Playlist(_)) && menu_action(ui, Some(icon::DOWNLOAD), crate::tr!("settings-download")) {
                 acts.push(Action::DownloadMany(Some(t.clone()), c.title.clone(), None));
             }
             // Its songs aren't known here: shown when they went in its own folder.
@@ -1831,6 +1831,7 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
     if menu_action(ui, None, crate::tr!("ui-copy-link")) {
         acts.push(Action::Share(Target::Song(t.clone())));
     }
+    #[cfg(not(target_os = "android"))]
     match crate::downloads::file_for(t) {
         Some(path) => {
             if menu_action(ui, Some(icon::FOLDER_OPEN), crate::tr!("widget-show-in-folder")) {
@@ -1856,7 +1857,8 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
 /// copy link, and download or show it in its folder.
 pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Action>) {
     let gap = 2.0;
-    let w = ((ui.available_width() - 4.0 * gap) / 5.0).floor();
+    let cells = if cfg!(target_os = "android") { 4.0 } else { 5.0 };
+    let w = ((ui.available_width() - (cells - 1.0) * gap) / cells).floor();
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
         let cell = |ui: &mut Ui, label: &str| {
@@ -1904,6 +1906,7 @@ pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Act
         if icon(ui, icon::LINK, crate::tr!("ui-copy-link")) {
             acts.push(Action::Share(Target::Song(t.clone())));
         }
+        #[cfg(not(target_os = "android"))]
         match crate::downloads::file_for(t) {
             Some(path) => {
                 if icon(ui, icon::FOLDER_OPEN, crate::tr!("widget-show-in-folder")) {

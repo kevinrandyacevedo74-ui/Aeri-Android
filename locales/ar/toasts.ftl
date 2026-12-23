@@ -91,3 +91,6 @@ android-original = أفضل جودة أصلية
 android-voice = بحث صوتي
 
 android-weekly = تحديثات تلقائية من GitHub عبر Wi-Fi فقط. قد يطلب Android التأكيد.
+
+android-saver-on = مفعّل
+android-saver-off = متوقف

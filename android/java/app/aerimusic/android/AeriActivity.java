@@ -35,7 +35,7 @@ public final class AeriActivity extends NativeActivity {
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
-        connections.resume(true);
+        connections.resume();
         if (voiceAfterResume) {
             voiceAfterResume = false;
             voice();
@@ -48,7 +48,6 @@ public final class AeriActivity extends NativeActivity {
 
     @Override protected void onPause() {
         foreground = false;
-        connections.resume(false);
         command("save-state", 0);
         generation++;
         super.onPause();
@@ -166,7 +165,7 @@ public final class AeriActivity extends NativeActivity {
         // Navigation mode may have changed while the system settings were open.
         if (focused && edges != null) {
             edges.refresh();
-            if (foreground && connections.decided() && !isInPictureInPictureMode() && !askingMic && !voicePending)
+            if (foreground && !isInPictureInPictureMode() && !askingMic && !voicePending)
                 UpdateJob.reminder(this);
         }
     }
@@ -235,7 +234,7 @@ public final class AeriActivity extends NativeActivity {
     public String request(String op, String arg) throws Exception {
         switch (op) {
             case "system-languages": return android.content.res.Resources.getSystem().getConfiguration().getLocales().toLanguageTags();
-            case "download-permit": return connections == null ? "" : connections.permit(arg);
+            case "download-permit": return ""; // Music downloads are unavailable on Android.
             case "launcher": return Launcher.select(this, arg);
             case "mic-access":
                 if (allowed()) return foreground ? "ok" : "inactive";
@@ -292,7 +291,6 @@ public final class AeriActivity extends NativeActivity {
                     break;
                 case "locale":
                     AppLanguage.save(this, arg);
-                    connections.ready();
                     break;
                 case "data-saver": connections.saver("1".equals(arg)); break;
                 case "voice": voice(); break;

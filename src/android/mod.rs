@@ -2,7 +2,7 @@
 pub mod files;
 pub mod network;
 pub mod video_cache;
-mod policy;
+pub(crate) mod policy;
 
 pub static SAVE_NOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HIDE_SEARCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

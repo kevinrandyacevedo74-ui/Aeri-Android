@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión 3.0.0" src="https://img.shields.io/badge/versión-3.0.0-9B5DE5?style=flat-square">
+    <img alt="Versión 4.0.0" src="https://img.shields.io/badge/versión-4.0.0-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,19 +26,17 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Aeri Android 3.0.0
+## Aeri Android 4.0.0
 
-- **Playlists.** El filtro usa el editor de Android. Mantén pulsado el texto para seleccionar, copiar, cortar o pegar. El mismo campo acompaña el desplazamiento de la lista mientras escribes.
-- **Ajustes.** El fondo, los colores y la navegación siguen el tema de Aeri. Las filas tienen más espacio táctil y las tablets conservan la distribución amplia.
-- **Vídeo.** Aeri reutiliza la información de vídeo que ya recibió al preparar el audio y prioriza la reproducción por segmentos cuando la conexión lo requiere.
-- **Ahorro de datos.** Al iniciar Aeri con conexión, elige **Activar** para escuchar música con letras y carátulas sin cargar vídeos, incluso por Wi-Fi. Elige **Seguir con vídeos** para mantener la reproducción habitual. Puedes cambiarlo en **Ajustes → Reproducción**.
-- **Idiomas.** El idioma elegido se aplica al momento. Se completó el catálogo en español y se tradujeron los diálogos y mensajes específicos de Android a los 23 idiomas. Algunas cadenas heredadas de escritorio en otros idiomas aún aparecen en inglés.
+- **Ahorro de datos.** Inicio muestra si está activado. En instalaciones nuevas empieza desactivado. Al actualizar se mantiene tu última elección. Puedes cambiarla en **Ajustes → Reproducción** sin responder preguntas al iniciar.
+- **Descargas.** Se retiraron el apartado de música descargada, sus ajustes y las acciones de descarga manual y automática. Los archivos ya guardados se conservan. Las actualizaciones de la aplicación siguen disponibles por Wi-Fi.
+- **Conexión.** Al pasar de Wi-Fi a datos móviles o viceversa, las nuevas solicitudes usan la nueva conexión. Ante fallos temporales al iniciar una pista, Aeri vuelve a intentarlo una vez si la canción y la cuenta siguen siendo las mismas.
+- **Spotify.** Inicia o cierra sesión en **Ajustes → Cuenta → Spotify**. La importación y la sincronización de listas siguen en **Conexiones**.
+- **Playlists.** La lupa también aparece en listas de menos de 12 canciones. Escribe para filtrar y toca el icono de copiar para guardar la consulta completa en el portapapeles. Mantén pulsado el texto para seleccionar solo una parte. Las acciones secundarias ocupan menos espacio.
+- **Reproducción.** Si una canción no puede empezar, Aeri la deja seleccionada para que puedas reintentar con **Reproducir**. Si el decodificador se detiene al principio de una canción, el reproductor intenta recuperarla en vez de recorrer la cola.
 
 ## Uso de la aplicación
 
-- En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
-- En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
-- Con datos móviles se pide permiso para cada descarga o lote. Si cambia la conexión a datos durante una descarga sin autorización, vuelve a iniciarla para confirmarla. Por Wi-Fi se mantiene únicamente el aviso habitual de listas muy grandes.
 - Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
 
@@ -58,7 +56,7 @@ Al reproducir una canción, toca la carátula o desliza el reproductor hacia arr
 | Segundo plano | La cola procesa el final de las pistas y las órdenes multimedia aunque Android suspenda el dibujo de la ventana. |
 | Notificación | Carátula asociada a la pista, reproducción, pausa, anterior, siguiente, desplazamiento y saltos de 10 segundos. Cada fabricante decide qué controles muestra. |
 | Vídeo | Decodificación H.264 con MediaCodec cuando el dispositivo la admite, respaldo con OpenH264 y modo imagen en imagen. |
-| Archivos | Descargas en el almacenamiento de la app e importación y exportación con el selector de documentos de Android. |
+| Archivos | Reproducción de archivos guardados e importación y exportación con el selector de documentos de Android. |
 
 ### Límites de la adaptación
 
@@ -66,11 +64,11 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Si ya tienes Aeri con la misma firma, instala la versión 3 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
+Si ya tienes Aeri con la misma firma, instala la versión 4 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **3.0.0** y su código interno es 11.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **4.0.0** y su código interno es 12.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir la versión inicial en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
@@ -110,7 +108,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 
 ## Pruebas y rendimiento
 
-Para esta entrega se ejecutan **107 pruebas de Rust** y comprobaciones Java de red, actualizaciones, carpetas, teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
+Para esta entrega se ejecutan **109 pruebas de Rust** y comprobaciones Java de red, actualizaciones, carpetas, teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
 
 - [Resultados y alcance de las pruebas](docs/VALIDACION.md)
 - [Pruebas para teléfonos y tablets](android/README.md#validación-pendiente-en-dispositivo)

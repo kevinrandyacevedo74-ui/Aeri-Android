@@ -1302,7 +1302,14 @@ impl App {
             }
             let upload = self.current().is_some_and(crate::ytm::is_upload);
             let reason = failure_reason(&msg, upload, without_premium && self.logged_in);
-            if has_next && !self.jam.guest() && self.skip_streak < MAX_SKIPS {
+            // An unsuccessful start is not an end-of-song notification.
+            // Keep the entry selected, including at the end of an autoplay queue.
+            if cfg!(target_os = "android") && !self.jam.guest() {
+                self.ended = false;
+                self.skip_streak = 0;
+                self.park_at_start();
+                self.toast(crate::tr!("status-track-failed", title = title.as_str(), reason = reason));
+            } else if has_next && !self.jam.guest() && self.skip_streak < MAX_SKIPS {
                 // Don't stall the queue on one unplayable song.
                 self.skip_streak += 1;
                 self.toast(crate::tr!("status-skipped-track", title = title.as_str(), reason = reason));

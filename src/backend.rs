@@ -1631,6 +1631,8 @@ impl Backend {
 
     fn send(&self, req: Req, load: Option<u64>) {
         #[cfg(target_os = "android")]
+        if matches!(req, Req::Download { .. } | Req::DownloadMany { .. }) { return; }
+        #[cfg(target_os = "android")]
         if crate::android::network::saving() && matches!(req, Req::VideoStream { .. } | Req::Canvas(_) | Req::MusicVideo(_)) {
             return;
         }
@@ -2177,7 +2179,27 @@ impl Backend {
                     let (title, path) = saved?;
                     Resp::PlaylistExported { title, path }
                 }
-                Req::Play { video_id, generation, at, report, song_of, song, ask } => match self.start_playback(&video_id, song_of.as_ref(), song.map(|t| *t), ask, Play { generation, at, report }).await {
+                Req::Play { video_id, generation, at, report, song_of, song, ask } => match {
+                    #[cfg(target_os = "android")]
+                    {
+                        // Retry the same request once. Never start an old song after
+                        // a user has skipped it or switched accounts while offline.
+                        let route = crate::android::network::route();
+                        let first = self.start_playback(&video_id, song_of.as_ref(), song.as_deref().cloned(), ask.clone(), Play { generation, at, report }).await;
+                        if let Err(e) = &first && (route != crate::android::network::route() || unreachable(e)
+                            || e.chain().any(|cause| cause.downcast_ref::<reqwest::Error>().is_some_and(|err|
+                                err.is_timeout() || err.is_body() || err.status().is_some_and(|s| s.is_server_error()))))
+                        {
+                            crate::android::network::retry(std::time::Duration::from_millis(650)).await;
+                            if self.audio.status.wanted_gen.load(Ordering::Relaxed) != generation || self.api.epoch() != epoch {
+                                return Ok(None);
+                            }
+                            self.start_playback(&video_id, song_of.as_ref(), song.map(|t| *t), ask, Play { generation, at, report }).await
+                        } else { first }
+                    }
+                    #[cfg(not(target_os = "android"))]
+                    self.start_playback(&video_id, song_of.as_ref(), song.map(|t| *t), ask, Play { generation, at, report }).await
+                } {
                     Ok(()) => return Ok(None),
                     Err(e) => {
                         log::warn!("play {video_id}: {e:#}");

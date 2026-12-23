@@ -79,3 +79,6 @@ android-original = Kualitas asli terbaik
 android-voice = Penelusuran suara
 
 android-weekly = Pembaruan otomatis dari GitHub hanya melalui Wi-Fi. Android mungkin meminta konfirmasi.
+
+android-saver-on = Aktif
+android-saver-off = Nonaktif

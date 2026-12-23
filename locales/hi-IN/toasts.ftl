@@ -77,3 +77,6 @@ android-original = सबसे अच्छी मूल गुणवत्त�
 android-voice = बोलकर खोजें
 
 android-weekly = GitHub से अपने आप अपडेट सिर्फ़ वाई-फ़ाई पर होंगे। Android पुष्टि माँग सकता है।
+
+android-saver-on = चालू
+android-saver-off = बंद

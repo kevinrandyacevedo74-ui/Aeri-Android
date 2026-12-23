@@ -76,3 +76,6 @@ android-download-network = The network switched to mobile data. Start the downlo
 android-original = Best original
 android-voice = Search by voice
 android-weekly = Aeri automatically checks for and downloads GitHub updates only over Wi-Fi. Android may ask you to confirm installation.
+
+android-saver-on = On
+android-saver-off = Off

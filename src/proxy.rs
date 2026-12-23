@@ -166,6 +166,8 @@ pub fn apply(b: reqwest::ClientBuilder) -> reqwest::ClientBuilder {
 
 /// The client of `http`, and how it was built to go out: through which exit of which proxy.
 struct Shared {
+    #[cfg(target_os = "android")]
+    route: u64,
     client: reqwest::Client,
     circuit: u32,
     via: Option<url::Url>,
@@ -174,7 +176,18 @@ struct Shared {
 impl Shared {
     fn new(circuit: u32) -> Self {
         let via = active().resolve();
-        Self { client: build_for(circuit, via.clone()), circuit, via }
+        Self {
+            #[cfg(target_os = "android")]
+            route: crate::android::network::route(),
+            client: build_for(circuit, via.clone()), circuit, via,
+        }
+    }
+
+    fn current(&self) -> bool {
+        #[cfg(target_os = "android")]
+        { self.route == crate::android::network::route() }
+        #[cfg(not(target_os = "android"))]
+        { true }
     }
 }
 
@@ -195,10 +208,14 @@ pub fn http() -> reqwest::Client {
 }
 
 fn shared<T>(get: impl FnOnce(&Shared) -> T) -> T {
-    if let Some(s) = HTTP.read().unwrap().as_ref() {
+    if let Some(s) = HTTP.read().unwrap().as_ref().filter(|s| s.current()) {
         return get(s);
     }
-    get(HTTP.write().unwrap().get_or_insert_with(|| Shared::new(circuit())))
+    // Android may have switched between Wi-Fi and mobile. Rebuild lazily on
+    // a worker, never inside the network callback. Keep the configured proxy.
+    let mut pool = HTTP.write().unwrap();
+    if pool.as_ref().is_some_and(|s| !s.current()) { *pool = None; }
+    get(pool.get_or_insert_with(|| Shared::new(circuit())))
 }
 
 /// One like `http`, with connections of its own: for a thread that only drives them while

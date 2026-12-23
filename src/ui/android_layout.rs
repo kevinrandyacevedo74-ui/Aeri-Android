@@ -226,6 +226,11 @@ pub fn video_controls(area: egui::Rect) -> VideoControls {
 
 /// A playlist may switch between the inline and wrapped toolbars while the
 /// IME animates. Its editor belongs to the playlist, not to either toolbar.
+pub fn playlist_field_width(available: f32) -> f32 {
+    // An unusually narrow remainder wraps the field to the next line.
+    available.clamp(132., 440.)
+}
+
 pub fn playlist_id(playlist: &str) -> egui::Id {
     egui::Id::unique("playlist-filter").with(playlist)
 }

@@ -46,7 +46,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='11' versionName='3.0.0-android.11'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='12' versionName='4.0.0-android.12'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-permission: name='android.permission.INTERNET'"):
@@ -93,7 +93,7 @@ for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
     version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([0-9]+)'", old_manifest)
-    require(version and int(version[1]) < 11, "Expected an older Android build")
+    require(version and int(version[1]) < 12, "Expected an older Android build")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -101,7 +101,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 11 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 12 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -168,6 +168,7 @@ with TemporaryDirectory() as tmp:
     launcher = runpy.run_path(str(repo / "android/tests/launcher.py"))
     launcher["verify"](compiler, ids)
     runpy.run_path(str(repo / "android/tests/keyboard.py"))["verify"](compiler)
+    runpy.run_path(str(repo / "android/tests/connections.py"))["verify"](compiler)
     runpy.run_path(str(repo / "android/tests/languages.py"))["verify"]()
     for name in ("SafeArea", "ArtworkSlot", "SessionState"):
         sp.run(compiler + ["-d", tmp, repo / f"android/java/app/aerimusic/android/{name}.java",

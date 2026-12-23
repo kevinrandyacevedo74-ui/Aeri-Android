@@ -77,3 +77,6 @@ android-original = En iyi özgün kalite
 android-voice = Sesli arama
 
 android-weekly = GitHub güncellemeleri yalnızca Wi-Fi üzerinden otomatik yapılır. Android onay isteyebilir.
+
+android-saver-on = Açık
+android-saver-off = Kapalı

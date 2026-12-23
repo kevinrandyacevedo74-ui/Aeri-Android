@@ -77,3 +77,6 @@ android-original = 最佳原始音質
 android-voice = 語音搜尋
 
 android-weekly = 僅透過 Wi-Fi 從 GitHub 自動更新。Android 可能要求確認。
+
+android-saver-on = 已開啟
+android-saver-off = 已關閉

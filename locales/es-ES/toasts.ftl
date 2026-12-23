@@ -77,3 +77,6 @@ android-weekly = Aeri busca y descarga actualizaciones de GitHub automáticament
 
 toast-lyrics-saved = Letra guardada
 toast-lyrics-reset-failed = No se pudo restablecer la letra
+
+android-saver-on = Activado
+android-saver-off = Desactivado

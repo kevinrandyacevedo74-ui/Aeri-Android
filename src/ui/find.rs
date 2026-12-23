@@ -13,7 +13,7 @@ use super::{LibTab, Page};
 use crate::model::{Card, Track};
 use crate::theme::{self, icon};
 
-/// Lists shorter than this are easy enough to look through: no box.
+/// Android playlists always have a filter. Other lists use this threshold.
 const MIN_SONGS: usize = 12;
 pub const BOX_W: f32 = 260.0;
 const BOX_H: f32 = 38.0;
@@ -183,7 +183,8 @@ impl ListFind {
             self.page = Some(page.clone());
             self.query.clear();
         }
-        if total < MIN_SONGS && self.query.is_empty() {
+        let playlist = cfg!(target_os = "android") && matches!(page, Page::Playlist(_));
+        if !playlist && total < MIN_SONGS && self.query.is_empty() {
             return false;
         }
         #[cfg(target_os = "android")]
@@ -194,13 +195,16 @@ impl ListFind {
             true
         } else { false };
         let w = ui.available_width().min(BOX_W);
+        #[cfg(target_os = "android")]
+        let w = if playlist { super::android_layout::playlist_field_width(ui.available_width()) } else { w };
         let (rect, field) = ui.allocate_exact_size(vec2(w, BOX_H), Sense::click());
         let field = field.on_hover_cursor(egui::CursorIcon::Text);
         ui.painter().rect_filled(rect, BOX_H / 2.0, theme::glass(0.09));
-        icon_at(ui, pos2(rect.left() + 18.0, rect.center().y), icon::SEARCH, 15.0, theme::text_dim());
+        icon_at(ui, pos2(rect.left() + 18.0, rect.center().y), icon::SEARCH, if playlist { 20. } else { 15. }, theme::text_dim());
         let clearable = !self.query.is_empty();
-        let end = rect.right() - if clearable { 36.0 } else { 12.0 };
-        let count = self.searching(page).then(|| self.rows(page, tracks)).flatten().map(|s| ui.painter().layout_no_wrap(crate::tr!("ui-find-count", found = s.len(), total = total), theme::regular(12.5), theme::text_faint()));
+        let copy = playlist && clearable && w >= 176.;
+        let end = rect.right() - if copy { 76. } else if clearable { 36. } else { 12. };
+        let count = ((!playlist || w >= 290.) && self.searching(page)).then(|| self.rows(page, tracks)).flatten().map(|s| ui.painter().layout_no_wrap(crate::tr!("ui-find-count", found = s.len(), total = total), theme::regular(12.5), theme::text_faint()));
         let count_w = count.as_ref().map_or(0.0, |g| g.size().x + 8.0);
         let inner = Rect::from_min_max(pos2(rect.left() + 34.0, rect.top() + 3.0), pos2((end - count_w).max(rect.left() + 60.0), rect.bottom() - 3.0));
         if let Some(g) = count {
@@ -233,8 +237,18 @@ impl ListFind {
         let mut cleared = false;
         #[cfg(target_os = "android")]
         if native_changed { changed = true; }
+        #[cfg(target_os = "android")]
+        if copy {
+            let area = Rect::from_center_size(pos2(rect.right() - 57., rect.center().y), Vec2::splat(38.));
+            let button = named(ui.interact(area, edit.id.with("copy-query"), Sense::click()), crate::tr!("settings-copy"));
+            icon_at(ui, area.center(), icon::COPY, 18., theme::text_dim());
+            if button.clicked() {
+                super::android_layout::copy_playlist_text(ui.ctx(), &self.query, None);
+                edit.request_focus();
+            }
+        }
         if clearable {
-            let x = Rect::from_center_size(pos2(rect.right() - 19.0, rect.center().y), Vec2::splat(26.0));
+            let x = Rect::from_center_size(pos2(rect.right() - 19.0, rect.center().y), Vec2::splat(if playlist { 38. } else { 26. }));
             let resp = named(ui.interact(x, ui.scope_id().with("find-clear"), Sense::click()), crate::tr!("settings-clear")).on_hover_cursor(egui::CursorIcon::PointingHand);
             let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
             if h > 0.0 {

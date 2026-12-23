@@ -12,7 +12,7 @@ flowchart TD
     S <-->|JNI| R
     R <--> Q
     Q <--> B["Cliente de YouTube Music"]
-    Q <--> D["Archivos y descargas"]
+    Q <--> D["Archivos locales"]
     Q --> P["Audio · rodio y CPAL"]
     Q --> V["Vídeo · MediaCodec u OpenH264"]
     P -->|Eventos de pista| Q
@@ -58,13 +58,15 @@ El reproductor de [vídeo](../src/video.rs) puede utilizar [MediaCodec](../andro
 
 Los directorios de escritorio, servicios auxiliares y sitio web forman parte de la distribución del código original. El [archivo de GitHub de escritorio](upstream/github/) conserva sus flujos de trabajo y plantillas. Están fuera de la ruta de ejecución de GitHub Actions para evitar que este repositorio publique instaladores o el sitio web del proyecto base.
 
-## Redes, reproducción y descargas
+## Redes y reproducción
 
-[Connections](../android/java/app/aerimusic/android/Connections.java) observa la red predeterminada y comunica transporte, preferencia de ahorro, validación y generación a [Rust](../src/android/network.rs). Al cambiar de red caduca el permiso de descarga anterior. La confirmación se espera fuera del hilo de interfaz. Hasta que se responda al aviso inicial y mientras el ahorro esté activo en cualquier red, el reproductor cancela solicitudes de vídeo y portadas animadas. El audio conserva su cola y sus controles.
+[Connections](../android/java/app/aerimusic/android/Connections.java) comunica a [Rust](../src/android/network.rs) la red activa y la preferencia de ahorro guardada. Se usa la clave anterior y el valor predeterminado es falso. Cambiar solo el ahorro conserva las conexiones. Si cambia la ruta, el cliente HTTP compartido se renueva bajo demanda y los siguientes bloques de audio dejan de usar el cliente de la ruta anterior.
+
+El inicio de reproducción admite un segundo intento ante fallos temporales de conexión o servidor. Antes de repetir se comprueban la generación de reproducción y la cuenta. Si el inicio falla, el reproductor local conserva la canción en la cola. Una salida del decodificador antes de dos segundos en una pista de más de cinco segundos se trata como interrupción. Con duración desconocida se aplica al cierre sin avance. La recuperación existente admite hasta tres reaperturas.
 
 Las carátulas de la notificación y de la interfaz comparten caché y coordinan lecturas simultáneas. La comprobación de letras guardadas evita buscar una duración remota cuando ya hay letra. La última búsqueda completa con datos se reutiliza hasta 60 segundos para la misma sesión, idioma y filtros. En datos móviles se limita la concurrencia de imágenes y bloques de audio y se conserva la preparación de la transición entre canciones.
 
-[Documents](../android/java/app/aerimusic/android/Documents.java) usa rutas canónicas bajo las carpetas de música privadas de Android. El índice, la edición de etiquetas y la reproducción local necesitan archivos con acceso aleatorio. Los documentos de otros proveedores siguen usando el selector de importación y exportación.
+Las descargas de música se deshabilitan en la interfaz y en el envío de solicitudes de Android. Se mantiene la lectura de archivos anteriores y el selector de documentos para importaciones y exportaciones. Los APK de actualización tienen un flujo independiente.
 
 ## Actualizaciones
 

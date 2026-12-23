@@ -87,3 +87,6 @@ android-original = Найкраща вихідна якість
 android-voice = Голосовий пошук
 
 android-weekly = Автооновлення з GitHub лише через Wi-Fi. Android може запитати підтвердження.
+
+android-saver-on = Увімкнено
+android-saver-off = Вимкнено

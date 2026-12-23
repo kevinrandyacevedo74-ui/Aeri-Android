@@ -77,3 +77,6 @@ android-original = 최고 원본 음질
 android-voice = 음성 검색
 
 android-weekly = Wi-Fi에서만 GitHub를 통해 자동 업데이트합니다. Android에서 확인을 요청할 수 있습니다.
+
+android-saver-on = 켜짐
+android-saver-off = 꺼짐

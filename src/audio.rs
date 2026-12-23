@@ -3075,6 +3075,15 @@ fn run(
                 // A failed download ends the decoder early: that's not the song ending.
                 let event = match shared.as_ref().and_then(|s| s.failure()) {
                     Some(failure) => AudioEvent::Interrupted { generation: current, at: song_pos(&song_ms), failure },
+                    #[cfg(target_os = "android")]
+                    None if crate::android::policy::premature_end(pos, length) => AudioEvent::Interrupted {
+                        generation: current,
+                        at: pos,
+                        failure: crate::stream::DownloadFailure {
+                            reason: "decoder stopped before audio playback".to_owned(),
+                            offer_backup: false,
+                        },
+                    },
                     None => AudioEvent::Finished { generation: current },
                 };
                 let _ = events.send(event);

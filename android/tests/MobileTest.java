@@ -39,7 +39,7 @@ public class MobileTest {
 
     private static void release(File root) throws Exception {
         String digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        Release r = new Release("v3.0.0-android.11", digest, 3);
+        Release r = new Release("v4.0.0-android.12", digest, 3);
         byte[] sha = MessageDigest.getInstance("SHA-256").digest("abc".getBytes("UTF-8"));
         check(r.matches(sha, 3));
         check(!r.matches(sha, 2));
@@ -53,7 +53,7 @@ public class MobileTest {
         Files.delete(apk.toPath());
         sha[1] ^= 1;
         check(!r.matches(sha, 3));
-        for (String tag : new String[]{"android.10", "../", "v3.0.0-android.11/beta", "v3.0.0-android.0"}) {
+        for (String tag : new String[]{"android.10", "../", "v4.0.0-android.12/beta", "v4.0.0-android.0"}) {
             try { new Release(tag, digest, 3); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
@@ -65,16 +65,16 @@ public class MobileTest {
             try { new Release(r.tag, digest, size); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
-        String n = "3.0.0-android.11";
-        check(r.compatible("a","a",10,11,n,28,28,true,true));
-        check(!r.compatible("a","a",11,11,n,28,28,true,true));
-        check(!r.compatible("a","a",12,11,n,28,28,true,true));
-        check(!r.compatible("a","a",10,12,n,28,28,true,true));
-        check(!r.compatible("a","b",10,11,n,28,28,true,true));
-        check(!r.compatible("a","a",10,11,n,28,29,true,true));
-        check(!r.compatible("a","a",10,11,n,28,28,false,true));
-        check(!r.compatible("a","a",10,11,n,28,28,true,false));
-        check(!r.compatible("a","a",10,11,"other",28,28,true,true));
+        String n = "4.0.0-android.12";
+        check(r.compatible("a","a",11,12,n,28,28,true,true));
+        check(!r.compatible("a","a",12,12,n,28,28,true,true));
+        check(!r.compatible("a","a",13,12,n,28,28,true,true));
+        check(!r.compatible("a","a",11,13,n,28,28,true,true));
+        check(!r.compatible("a","b",11,12,n,28,28,true,true));
+        check(!r.compatible("a","a",11,12,n,28,29,true,true));
+        check(!r.compatible("a","a",11,12,n,28,28,false,true));
+        check(!r.compatible("a","a",11,12,n,28,28,true,false));
+        check(!r.compatible("a","a",11,12,"other",28,28,true,true));
         check(Release.trusted(URI.create(r.url()).toURL()));
         check(Release.trusted(URI.create("https://release-assets.githubusercontent.com/file").toURL()));
         check(!Release.trusted(URI.create("http://github.com/file").toURL()));

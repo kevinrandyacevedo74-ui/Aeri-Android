@@ -83,3 +83,6 @@ android-original = Beste Originalqualität
 android-voice = Sprachsuche
 
 android-weekly = Automatische Updates von GitHub nur über WLAN. Android kann eine Bestätigung verlangen.
+
+android-saver-on = Ein
+android-saver-off = Aus

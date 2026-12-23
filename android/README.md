@@ -1,16 +1,17 @@
-# Aeri para Android · Versión 3
+# Aeri para Android · Versión 4
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Versión 3 · Búsqueda dentro de una playlist
+## Versión 4 · Búsqueda dentro de una playlist
 
 El editor se identifica por playlist y conserva su conexión con el teclado durante el ajuste del área visible. Al buscar, Aeri reserva margen bajo el campo dentro de la lista cuando es posible. Un EditText nativo gestiona la composición, la selección y el menú del portapapeles. El puente entrega la consulta completa al filtro de egui.
 
-## Versión inicial
+## Uso de la aplicación
 
-- En **Ajustes → Descargas → Carpeta de descargas → Cambiar**, elige la memoria interna o una unidad que Android permita usar. Escribe una ruta como `Favoritas/2026`. Los archivos anteriores se quedan donde estaban. Las carpetas pertenecen a Aeri y Android puede borrarlas si desinstalas la aplicación.
-- En **Descargas**, elige **Mejor original** para guardar AAC u Opus de la mayor calidad compatible que ofrezca la fuente. Es el ajuste inicial de una instalación nueva. Al actualizar se conserva el formato anterior. Elegir MP3 explícitamente permite mantener la conversión.
-- Con datos móviles se pide permiso para cada descarga o lote. Si cambia la conexión a datos durante una descarga sin autorización, vuelve a iniciarla para confirmarla. Por Wi-Fi se mantiene únicamente el aviso habitual de listas muy grandes.
+- En **Ajustes → Cuenta**, conecta Spotify. Las herramientas de importación y sincronización permanecen en **Conexiones**.
+- En las playlists, la lupa abre el teclado incluso en listas cortas. El icono de copiar guarda el texto completo.
+- Desde la versión 4 se conservan los archivos anteriores sin ofrecer nuevas descargas de música. El instalador de actualizaciones se mantiene independiente.
+- Inicio muestra el estado del ahorro de datos. Está desactivado de forma predeterminada en instalaciones nuevas y se respeta la preferencia anterior al actualizar.
 - En **Ajustes → Reproducción**, el ahorro de datos mantiene audio, letras y portadas estáticas tanto con Wi-Fi como con datos móviles. Desactívalo para recuperar los controles de vídeo.
 - Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
@@ -23,6 +24,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 1.0.0 | `1.0.0-android.9` | 9 |
 | 2.0.0 | `2.0.0-android.10` | 10 |
 | 3.0.0 | `3.0.0-android.11` | 11 |
+| 4.0.0 | `4.0.0-android.12` | 12 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
@@ -49,7 +51,7 @@ La cola limita su ancho a la ventana. Las cabeceras de colecciones, las pestaña
 | YouTube Music | Conserva las rutas de red originales, entre ellas InnerTube, WebMusic y QuickJS. Faltan pruebas con el servicio en vivo. Android restringe la ejecución de binarios descargados y los auxiliares de escritorio de yt-dlp son incompatibles. El intento de usar ese respaldo devuelve un error. Los contenidos, vídeos y descargas que dependan de él pueden fallar. |
 | Cuentas | Android no ofrece el proceso de inicio de sesión de escritorio. La actividad abre las páginas originales de Google y Spotify en WebView y devuelve la sesión al cliente de Aeri. Google puede rechazar el acceso desde una vista integrada. Las credenciales que guarda Aeri se cifran con una clave de Android Keystore. El WebView mantiene su propio almacén de cookies compartido y la limpieza afecta a ambos sitios. |
 | Audio | Se incluye un servicio multimedia en primer plano, MediaSession, foco de audio y controles en la notificación. La cola comparte el bucle nativo con la ventana y puede avanzar sin fotogramas. Falta comprobar las transiciones y los controles en dispositivos reales. El servicio termina al destruir la actividad o quitar la tarea. |
-| Archivos | El selector de documentos usa copias temporales privadas para los lectores y escritores originales. La carpeta de descargas se limita al almacenamiento de la aplicación, interno o externo. Desinstalar puede eliminar los datos y descargas. |
+| Archivos | El selector de documentos usa copias temporales privadas para los lectores y escritores originales. Se conservan las canciones previamente guardadas en el almacenamiento privado. Desinstalar puede eliminar esos archivos. |
 | Ventanas | Android administra la pantalla completa y la imagen en imagen, si el sistema la permite. Las posiciones flotantes libres, la bandeja de sistema, el inicio al abrir sesión, los atajos globales y el reinicio automático del ejecutable carecen de la integración de escritorio. Los ajustes que requieran reiniciar pueden precisar cerrar y abrir el proceso manualmente. |
 | Otras funciones | El proceso de Sing y sus bibliotecas ONNX de escritorio, la captura del audio del sistema para reconocimiento y Discord IPC carecen de adaptación Android. AccessKit de escritorio tampoco está incluido en esta actividad. Algunos ajustes heredados pueden seguir visibles aunque la plataforma no permita su efecto. |
 
@@ -76,7 +78,7 @@ El verificador también ejecuta las pruebas originales del modelo, la cola y el 
 
 ## Comprobación del teclado
 
-1. Instala la versión 3 sobre la 1 o la 2. Abre una playlist con al menos 12 canciones visibles y coloca su buscador cerca del borde inferior.
+1. Instala la versión 4 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
 2. En vertical y horizontal, toca el filtro con un teclado alto y con uno compacto. Comprueba que mantiene el foco, que la consulta sigue visible y que los resultados se filtran al escribir.
 3. Mantén pulsada la consulta, pégala de nuevo y comprueba los acentos. Prueba también las acciones del portapapeles desde el teclado si este las ofrece.
 4. Cierra el teclado, desplázate por los resultados y abre otra playlist. Comprueba que la consulta y el foco no pasan a la siguiente lista.
@@ -94,7 +96,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 2. Alternar navegación con botones y gestos desde los ajustes del sistema. Verificar la cámara frontal, la isla, los bordes laterales, la barra de tareas y el teclado en horizontal. Comparar con escritorio usando el mismo tema y los mismos contenidos. Girar con la búsqueda, el teclado, un menú, la cola y los ajustes abiertos. Probar pantalla dividida, títulos largos, zoom y navegación gestual. Comprobar que cada control sigue visible o accesible y que la rotación conserva el estado.
 3. Probar inicio, cancelación, persistencia y cierre de sesión con cuentas de prueba. Registrar los rechazos del proveedor sin registrar datos de sesión. Verificar biblioteca, listas y favoritos.
 4. Saltar rápidamente entre canciones con carátulas diferentes y comprobar en la notificación, la pantalla de bloqueo y la isla del fabricante que ninguna carátula anterior persiste. Repetir sin conexión con pistas descargadas. Reproducir varias pistas seguidas, buscar dentro de una canción, cambiar la velocidad, abrir letras y vídeo. Bloquear la pantalla, usar auriculares y la notificación, interrumpir con otra fuente de audio y volver desde imagen en imagen.
-5. Verificar descargas, reproducción de archivos guardados, importación de letras, temas y exportaciones. Comprobar cancelación del selector y falta de espacio.
+5. Verificar la ausencia de acciones de descarga de música, la reproducción de archivos guardados, importación de letras, temas y exportaciones. Comprobar cancelación del selector y falta de espacio.
 6. Comparar esta compilación y la anterior en el mismo equipo y con la misma conexión. Medir el tiempo hasta la primera imagen y las pausas a 360p, 480p, 720p y 1080p. Probar búsquedas al inicio y al final del vídeo y cambios de calidad. Medir arranque, tiempos de fotograma, batería, memoria y cortes de audio durante desplazamiento, rotación y reproducción prolongada. Comparar cada incidencia con la misma versión de escritorio.
 
 En el entorno de compilación no había dispositivo Android ni emulador operativo. Tampoco se ejecutó la suite completa de escritorio, que requiere dependencias de desarrollo de ALSA, GTK y WebKitGTK en Linux.

@@ -77,3 +77,6 @@ android-original = คุณภาพต้นฉบับที่ดีที�
 android-voice = ค้นหาด้วยเสียง
 
 android-weekly = อัปเดตจาก GitHub อัตโนมัติผ่าน Wi-Fi เท่านั้น Android อาจขอการยืนยัน
+
+android-saver-on = เปิด
+android-saver-off = ปิด

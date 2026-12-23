@@ -138,9 +138,11 @@ pub enum LibTab {
 }
 
 impl LibTab {
-    pub(super) const ALL: [Self; 9] = [
+    pub(super) const ALL: [Self; 8 + (!cfg!(target_os = "android")) as usize] = [
         Self::Playlists, Self::Saved, Self::Songs, Self::Albums, Self::Artists,
-        Self::Podcasts, Self::History, Self::Uploads, Self::Downloads,
+        Self::Podcasts, Self::History, Self::Uploads,
+        #[cfg(not(target_os = "android"))]
+        Self::Downloads,
     ];
 
     pub(super) fn label(self) -> &'static str {
@@ -174,7 +176,7 @@ pub use mini::set_hwnd as set_mini_hwnd;
 
 /// Settings › General › Window › Open on: the pages the app can start on, as saved and
 /// as listed.
-pub(super) const START_PAGES: [(&str, Page); 11] = [
+pub(super) const START_PAGES: [(&str, Page); 10 + (!cfg!(target_os = "android")) as usize] = [
     ("home", Page::Home),
     ("explore", Page::Explore),
     ("library", Page::Library(LibTab::Playlists)),
@@ -185,6 +187,7 @@ pub(super) const START_PAGES: [(&str, Page); 11] = [
     ("podcasts", Page::Library(LibTab::Podcasts)),
     ("history", Page::Library(LibTab::History)),
     ("uploads", Page::Library(LibTab::Uploads)),
+    #[cfg(not(target_os = "android"))]
     ("downloads", Page::Library(LibTab::Downloads)),
 ];
 
@@ -210,6 +213,8 @@ fn start_choice(saved: &str) -> Page {
 /// account's Library signed out, Podcasts hidden). The pick itself stays for next time.
 fn start_page(choice: &Page, logged_in: bool, podcasts: bool) -> Page {
     match choice {
+        #[cfg(target_os = "android")]
+        Page::Library(LibTab::Downloads) => Page::Home,
         Page::Library(LibTab::Podcasts) if !podcasts => Page::Home,
         Page::Library(t) if !logged_in && *t != LibTab::Downloads => Page::Home,
         p => p.clone(),
@@ -1530,9 +1535,9 @@ impl App {
             themes: Default::default(),
             imported: None,
             liked: HashSet::new(),
-            download_liked: get("download_liked").is_some_and(|v| v == "1"),
-            keep_downloaded_playlists: get("keep_downloaded_playlists").is_some_and(|v| v == "1"),
-            kept_downloaded: get("kept_downloaded").and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default(),
+            download_liked: !cfg!(target_os = "android") && get("download_liked").is_some_and(|v| v == "1"),
+            keep_downloaded_playlists: !cfg!(target_os = "android") && get("keep_downloaded_playlists").is_some_and(|v| v == "1"),
+            kept_downloaded: if cfg!(target_os = "android") { Vec::new() } else { get("kept_downloaded").and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default() },
             kept_pending: HashMap::new(),
             kept_followup: HashMap::new(),
             kept_asking: HashSet::new(),
@@ -1883,6 +1888,7 @@ impl App {
             Ok("songs") => app.go(Page::Library(LibTab::Saved)),
             Ok("liked") => app.go(Page::Library(LibTab::Songs)),
             Ok("history") => app.go(Page::Library(LibTab::History)),
+            #[cfg(not(target_os = "android"))]
             Ok("downloads") => app.go(Page::Library(LibTab::Downloads)),
             Ok("settings") => app.go(Page::Settings),
             Ok("transfer") => app.go(Page::Transfer),
@@ -1988,6 +1994,8 @@ impl App {
         { self.controls_open = false; }
         // An episode's show stands where a song's artist does; it opens as the playlist it is.
         let page = match page {
+            #[cfg(target_os = "android")]
+            Page::Library(LibTab::Downloads) => Page::Home,
             Page::Artist(id) if crate::ytm::list_id(&id) != id => Page::Playlist(id),
             p => p,
         };
@@ -2665,7 +2673,8 @@ impl eframe::App for App {
                 self.video_frame = None;
                 if self.cover_clip.is_some() { self.drop_cover_clip(now); }
             }
-            if network::RECONNECTED.swap(false, Ordering::AcqRel) && self.load_failed && !self.loading {
+            // Keep the handover pending until the old page request settles.
+            if !self.loading && network::RECONNECTED.swap(false, Ordering::AcqRel) && self.load_failed {
                 self.refresh();
             }
             if let Some(text) = network::VOICE.lock().unwrap().take() {
@@ -4109,6 +4118,8 @@ const ONLINE_WAIT_MOST: f64 = 60.0;
 fn offline_text(on_downloads: bool) -> &'static str {
     if crate::proxy::in_use() {
         crate::tr!("backend-offline-proxy")
+    } else if cfg!(target_os = "android") {
+        crate::tr!("backend-unreachable")
     } else if on_downloads {
         crate::tr!("backend-offline-in-downloads")
     } else {

@@ -717,3 +717,21 @@ fn playlist_long_press_copies_unicode_and_focus_never_leaks_to_next_page() {
 
 #[path = "../../../src/android/video_cache.rs"]
 mod video_cache;
+
+#[test]
+fn playlist_search_has_room_for_copy_and_clear_on_phones_and_tablets() {
+    for available in [192., 240., 280., 300., 360., 412., 600., 960.] {
+        let width = android_layout::playlist_field_width(available);
+        assert!(width <= available && width <= 440.);
+        // Lens plus both touch targets, with an additional count on wider fields.
+        let text = width - 34. - 76. - if width >= 290. { 80. } else { 0. };
+        assert!(text >= 80.);
+    }
+    let ctx = Context::default();
+    let mut output = ctx.run_ui(input(720., 1600., 2., [0.;4]), |ui| {
+        android_layout::copy_playlist_text(ui.ctx(), "Álbum: 新曲 🎵", None);
+    });
+    output.textures_delta.clear();
+    assert!(output.platform_output.commands.iter().any(|c|
+        matches!(c, egui::OutputCommand::CopyText(s) if s == "Álbum: 新曲 🎵")));
+}

@@ -854,6 +854,8 @@ async fn run(http: Option<reqwest::Client>, media: Media, ua: String, shared: Ar
     let retries = if own { SOURCE_RETRIES } else { RETRIES };
     let slot = Arc::new(UrlSlot { url: tokio::sync::Mutex::new((media, 0)), refresh, segments });
     let mut set = tokio::task::JoinSet::new();
+    #[cfg(target_os = "android")]
+    let route = crate::android::network::route();
     let workers = WORKERS;
     #[cfg(target_os = "android")]
     let workers = if crate::android::network::mobile() { 2 } else { workers };
@@ -903,7 +905,10 @@ async fn run(http: Option<reqwest::Client>, media: Media, ua: String, shared: Ar
                     } else {
                         // A refreshed URL is tied to the address that resolved it, which is the
                         // current shared client's (a proxy may have switched exits since).
-                        let client = http.clone().filter(|_| version == 0).unwrap_or_else(crate::proxy::http);
+                        let reuse = version == 0;
+                        #[cfg(target_os = "android")]
+                        let reuse = reuse && route == crate::android::network::route();
+                        let client = http.clone().filter(|_| reuse).unwrap_or_else(crate::proxy::http);
                         fetch(&client, &url, &ua, range).await.and_then(|data| {
                             let empty_tail = short_tail && Some(idx + 1) == segments && data.is_empty();
                             if transport_stream && !empty_tail {

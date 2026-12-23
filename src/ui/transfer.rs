@@ -1864,11 +1864,18 @@ fn failed(app: &mut App, ui: &mut Ui, e: &str) {
 
 // ------------------------------------------------------------ settings, sidebar
 
+#[cfg(target_os = "android")]
+pub(super) fn account_section(app: &mut App, ui: &mut Ui) {
+    app.transfer.ensure_account(&app.backend);
+    let account = app.transfer.account.lock().unwrap().clone();
+    section(ui, "Spotify", None, None, |ui| {
+        spotify_account_row(app, ui, &account, false);
+    });
+}
+
 /// Settings › Import.
 pub fn settings_section(app: &mut App, ui: &mut Ui) {
     let xfer = app.transfer.clone();
-    xfer.ensure_account(&app.backend);
-    let account = xfer.account.lock().unwrap().clone();
     let mut open = false;
     section(ui, crate::tr!("transfer-import"), None, None, |ui| {
         if !filter_show(ui, &format!("{} {}", crate::tr!("transfer-title"), crate::tr!("transfer-intro"))) {
@@ -1888,8 +1895,13 @@ pub fn settings_section(app: &mut App, ui: &mut Ui) {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
         open = pill(&mut child, crate::tr!("settings-open"), None, true).clicked();
         super::pages::divider(ui);
-        spotify_account_row(app, ui, &account, false);
-        super::pages::divider(ui);
+        #[cfg(not(target_os = "android"))]
+        {
+            xfer.ensure_account(&app.backend);
+            let account = xfer.account.lock().unwrap().clone();
+            spotify_account_row(app, ui, &account, false);
+            super::pages::divider(ui);
+        }
         let title = crate::tr!("sync-auto");
         setting_row(ui, title, Some(crate::tr!("sync-auto-desc")), |ui| {
             let auto = xfer.auto();

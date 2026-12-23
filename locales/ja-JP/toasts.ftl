@@ -79,3 +79,6 @@ android-original = 最高のオリジナル音質
 android-voice = 音声検索
 
 android-weekly = Wi-Fi 接続時のみ GitHub から自動更新します。Android が確認を求める場合があります。
+
+android-saver-on = オン
+android-saver-off = オフ
