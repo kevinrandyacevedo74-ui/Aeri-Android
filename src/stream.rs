@@ -150,6 +150,19 @@ struct Inner {
 }
 
 impl Inner {
+    fn can_fetch(&self, i: usize, mobile: Option<usize>) -> bool {
+        if !self.in_window(i) {
+            return false;
+        }
+        #[cfg(target_os = "android")]
+        if let Some(count) = mobile {
+            return crate::android::policy::near_reader(i, &self.wants, count) || self.peeked.contains(&i);
+        }
+        #[cfg(not(target_os = "android"))]
+        let _ = mobile;
+        true
+    }
+
     /// Whether block `i` belongs in memory now.
     fn in_window(&self, i: usize) -> bool {
         !self.windowed || self.wants.is_empty() || self.wants.iter().any(|&(_, w)| i + self.behind >= w && i < w + self.ahead)
@@ -483,6 +496,26 @@ impl Shared {
         }
     }
 
+    /// Unlike a complete download, playback may skip whole ranges on a seek.
+    /// Let the next track start once the active mobile window is full.
+    #[cfg(target_os = "android")]
+    pub async fn wait_to_prefetch(&self) {
+        let done = self.finished();
+        tokio::pin!(done);
+        loop {
+            let changed = self.changed.notified();
+            tokio::pin!(changed);
+            changed.as_mut().enable();
+            if crate::android::network::mobile() && !self.own && !self.filling() {
+                return;
+            }
+            tokio::select! {
+                _ = &mut done => return,
+                _ = changed => (),
+            }
+        }
+    }
+
     /// Wait until the download stops, however it ends.
     pub async fn finished(&self) {
         let _ = self.done.subscribe().wait_for(|d| *d).await;
@@ -526,11 +559,27 @@ impl Shared {
         })
     }
 
+    // A live playback reader lifts the head-only prefetch limit. On cellular
+    // stop there again once enough is buffered ahead of *each* decoder. Never
+    // evict cached blocks or throttle explicit downloads or personal sources.
+    fn mobile_window(&self, inner: &Inner) -> Option<usize> {
+        #[cfg(target_os = "android")]
+        {
+            crate::android::policy::playback_window(crate::android::network::mobile(), inner.played, self.own, self.segments.is_some())
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = inner;
+            None
+        }
+    }
+
     /// A block a reader may need now is still to come (a windowed file counts only its
     /// window): downloads in the background make way for it.
     pub fn filling(&self) -> bool {
         let inner = self.inner.lock().unwrap();
-        !inner.cancelled && inner.error.is_none() && (0..inner.limit).any(|i| inner.blocks[i].is_none() && inner.in_window(i))
+        let mobile = self.mobile_window(&inner);
+        !inner.cancelled && inner.error.is_none() && (0..inner.limit).any(|i| inner.blocks[i].is_none() && inner.can_fetch(i, mobile))
     }
 
     /// Stopped with `cancel`: skipped, or a prefetch that was superseded.
@@ -571,6 +620,7 @@ impl Shared {
             return Claim::Done;
         }
         let n = inner.blocks.len();
+        let mobile = self.mobile_window(&inner);
         let start = inner.want.min(n.saturating_sub(1));
         let mut missing = false;
         let first_alone = self.fragments.is_some() && !inner.ever[0];
@@ -582,7 +632,7 @@ impl Shared {
             if first_alone && i > 0 {
                 continue;
             }
-            if (i < inner.limit || inner.peeked.contains(&i)) && inner.in_window(i) {
+            if (i < inner.limit || inner.peeked.contains(&i)) && inner.can_fetch(i, mobile) {
                 inner.in_flight[i] = true;
                 return Claim::Block(i);
             }
@@ -615,6 +665,10 @@ impl Shared {
         let mut inner = self.inner.lock().unwrap();
         if idx == 0 && self.fragments.is_some() && !inner.ever[0] {
             // The workers that waited for it (`claim`) see to the others now.
+            self.changed.notify_waiters();
+        }
+        #[cfg(target_os = "android")]
+        if self.mobile_window(&inner).is_some() {
             self.changed.notify_waiters();
         }
         inner.blocks[idx] = Some(data);
@@ -1463,7 +1517,8 @@ impl StreamReader {
             if let Some(w) = inner.wants.iter_mut().find(|(id, _)| *id == self.id) {
                 w.1 = idx;
             }
-            if inner.windowed {
+            // Also wake on a cached block after switching back to Wi-Fi.
+            if inner.windowed || (cfg!(target_os = "android") && inner.played && !self.shared.own) {
                 self.shared.changed.notify_waiters();
             }
         }

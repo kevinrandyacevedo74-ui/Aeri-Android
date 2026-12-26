@@ -72,6 +72,10 @@ El inicio de reproducción admite un segundo intento ante fallos temporales de c
 
 Las carátulas de la notificación y de la interfaz comparten caché y coordinan lecturas simultáneas. La comprobación de letras guardadas evita buscar una duración remota cuando ya hay letra. La última búsqueda completa con datos se reutiliza hasta 60 segundos para la misma red, sesión, idioma y filtros. En datos móviles se limita la concurrencia de imágenes y bloques de audio y se conserva la preparación de la transición entre canciones.
 
+La [política de red](../src/android/policy.rs) limita las lecturas anticipadas del audio en datos móviles. Cada lector activo puede pedir su bloque y los dos siguientes, o su segmento HLS y los tres siguientes. [El búfer](../src/stream.rs) conserva su política de caché y vuelve a evaluar la red al pedir otro bloque. Los saltos despiertan a los trabajadores incluso si la nueva posición ya está en memoria. La preparación de la pista siguiente puede empezar cuando hay suficiente audio en esa ventana. Las descargas explícitas y las fuentes personales conservan su comportamiento.
+
+Al dejar de dibujar, el bucle nativo libera el decodificador de vídeo y suspende el análisis del espectro. El PiP visible mantiene su superficie. En páginas estáticas, el [temporizador](../src/ui/android_schedule.rs) solicita actualizar el progreso cada 100 a 250 ms. Tras cinco segundos sin actividad se cierra la salida de audio local, que se abre al reanudar. Los altavoces remotos mantienen el intervalo de 30 segundos.
+
 En Android, [la salida PCM](../src/android/pcm.rs) mantiene una reserva acotada de unos 80 ms a las frecuencias habituales. El mezclador y los efectos se ejecutan fuera de la llamada de audio del dispositivo. Si la canción empieza con menos de cinco segundos disponibles, la preparación inicial puede esperar hasta 650 ms por el segundo bloque. Los archivos locales completos y los saltos de posición omiten esa espera.
 
 ## Descargas de música

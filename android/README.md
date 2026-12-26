@@ -1,8 +1,14 @@
-# Aeri para Android · Versión 6
+# Aeri para Android · Versión 7
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Versión 6 · Búsqueda dentro de una playlist
+## Versión 7 · Batería y datos móviles
+
+- **Batería** — Cuando la aplicación deja de tener una superficie visible, Aeri detiene el vídeo, la portada animada y el visualizador. El audio sigue en segundo plano y el vídeo continúa en el minirreproductor visible. Al pausar, la salida local se libera tras cinco segundos de inactividad.
+- **Interfaz** — Si solo cambian el tiempo y la barra de progreso, Aeri ajusta la frecuencia de dibujo al ancho de la pantalla, la duración y la velocidad de reproducción. Los gestos y las animaciones pueden pedir un fotograma en cualquier momento.
+- **Datos móviles** — Durante la reproducción, Aeri carga el audio por tramos cerca de la posición actual. Así puede evitar transferir partes que saltas. Se mantienen la calidad elegida, la reproducción con Wi-Fi, las descargas completas y el ajuste de ahorro de datos.
+
+## Búsqueda dentro de una playlist
 
 El editor se identifica por playlist y conserva su conexión con el teclado durante el ajuste del área visible. Al buscar, Aeri reserva margen bajo el campo dentro de la lista cuando es posible. Un EditText nativo gestiona la composición, la selección y el menú del portapapeles. El puente entrega la consulta completa al filtro de egui.
 
@@ -27,6 +33,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 4.0.0 | `4.0.0-android.12` | 12 |
 | 5.0.0 | `5.0.0-android.13` | 13 |
 | 6.0.0 | `6.0.0-android.14` | 14 |
+| 7.0.0 | `7.0.0-android.15` | 15 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
@@ -80,7 +87,7 @@ El verificador también ejecuta las pruebas originales del modelo, la cola y el 
 
 ## Comprobación del teclado
 
-1. Instala la versión 6 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
+1. Instala la versión 7 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
 2. En vertical y horizontal, toca el filtro con un teclado alto y con uno compacto. Comprueba que mantiene el foco, que la consulta sigue visible y que los resultados se filtran al escribir.
 3. Mantén pulsada la consulta, pégala de nuevo y comprueba los acentos. Prueba también las acciones del portapapeles desde el teclado si este las ofrece.
 4. Cierra el teclado, desplázate por los resultados y abre otra playlist. Comprueba que la consulta y el foco no pasan a la siguiente lista.

@@ -1,10 +1,10 @@
-# Verificación de Aeri Android 6
+# Verificación de Aeri Android 7
 
-El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py version6.apk version5.apk version4.apk version3.apk version2.apk version1.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
+El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py version7.apk version6.apk version5.apk version4.apk version3.apk version2.apk version1.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
 
 | Área | Qué se comprueba |
 | --- | --- |
-| Interfaz, eventos y servicios de música | 39 pruebas de geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
+| Interfaz, eventos y servicios de música | 43 pruebas de geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
 | Cola y modelo | 72 pruebas del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
 | Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
@@ -20,12 +20,17 @@ Las pruebas del filtro de playlist simulan un campo cubierto, uno próximo al te
 
 El proveedor de documentos simulado comprueba el permiso de lectura y escritura, su persistencia, la cancelación, el cambio de carpeta y la limpieza de una escritura fallida. La prueba gráfica inspecciona el texto enviado a dibujar en tres anchos de campo. La prueba de audio utiliza muestras sintéticas a 44,1 y 48 kHz. Verifica que se conserva el orden estéreo mientras se consume la reserva, al agotarla y al reanudar la producción.
 
-El verificador compara la firma del APK con las de las cinco versiones previas y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
+Cuatro pruebas comprueban los límites de precarga con datos móviles, la prioridad de cada lector al adelantar y retroceder, la reutilización de bloques durante una reproducción completa y los intervalos de dibujo con distintas velocidades y anchos de pantalla.
+
+El verificador compara la firma del APK con las de las seis versiones previas y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
 
 Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validación-pendiente-en-dispositivo), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 
 
-## Pruebas manuales de la versión 6
+## Pruebas manuales de la versión 7
+
+- Con el mismo teléfono, brillo, volumen, señal y estado de caché, compara las versiones 6 y 7. Repite una lista completa y otra con saltos frecuentes. Anota los bytes móviles por aplicación, el consumo de batería, la temperatura y los cortes de audio. Repite con Wi-Fi y cambia de red durante una pista.
+- Bloquea la pantalla mientras ves vídeo, vuelve a la aplicación y comprueba el vídeo y el audio. Repite con PiP visible y con el visualizador. Pausa durante más de cinco segundos y reanuda desde la notificación. Comprueba también la salida Bluetooth y el cambio automático de canción.
 
 - Con el filtro de una playlist junto al teclado, selecciona una palabra, desplázate y comprueba que puedes seguir escribiendo, copiar y pegar. Repite en horizontal, con teclado flotante y en tablet.
 - Comprueba que en una instalación limpia el ahorro empieza apagado y que se respeta su estado al reiniciar, sin diálogo. Cambia el ahorro en Ajustes → General → Red y comprueba el indicador de Inicio en los dos estados y con ambos temas.
@@ -33,7 +38,7 @@ Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validac
 - Actualiza con ambas sesiones abiertas y comprueba que queda YouTube Music. Cancela el acceso a Spotify y verifica la sesión previa. Completa el acceso, reinicia y comprueba que solo queda Spotify. Repite en sentido inverso y prueba un enlace público en Conexiones.
 - Descarga un archivo propio y una playlist autorizada. Cancela primero el selector, elige después una subcarpeta en Música y comprueba que los archivos están allí. Reinicia en modo avión, reproduce una canción, cambia de carpeta y prueba un archivo guardado antes de actualizar. Repite tras revocar el permiso.
 - Comprueba la visibilidad de una consulta larga mientras escribes, desplazas el cursor y seleccionas texto en ambos temas.
-- Escucha pistas completas por altavoz y Bluetooth durante otra descarga y con la pantalla apagada. Compara los cortes de audio con la versión 5 en las mismas condiciones.
+- Escucha pistas completas por altavoz y Bluetooth durante otra descarga y con la pantalla apagada. Compara los cortes de audio con la versión 6 en las mismas condiciones.
 - Desconecta la red antes de iniciar una canción. Comprueba que queda seleccionada, recupera la red y pulsa Reproducir. Cambia de canción durante el reintento para descartar respuestas antiguas. Verifica el avance normal al finalizar y repite con la pantalla bloqueada.
 - Con ahorro, alterna entre Wi-Fi y datos móviles. Comprueba el audio y las letras y verifica que no se transfieran segmentos de vídeo. Desactívalo y compara el tiempo hasta el primer fotograma con la misma pista y red.
 - Interrumpe el Wi-Fi durante una descarga de actualización y antes de instalar. Confirma que la descarga no sigue por datos móviles. Prueba la recuperación con y sin permiso para instalar, incluidas las versiones anteriores a Android 12.

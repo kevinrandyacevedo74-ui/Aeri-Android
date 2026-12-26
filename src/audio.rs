@@ -1348,6 +1348,16 @@ impl Output {
         (output, found)
     }
 
+    fn idle_close_after(&self) -> Duration {
+        // Stop mixing silence on the phone. A remote handshake or speaker
+        // keeps its usual grace period. Resume reopens the selected device.
+        #[cfg(target_os = "android")]
+        if self.sink.is_some() && self.connecting.is_none() && self.remote.is_none() {
+            return Duration::from_secs(5);
+        }
+        IDLE_CLOSE
+    }
+
     /// Whether a device (or speaker) has the mixer, or a speaker's about to.
     fn is_open(&self) -> bool {
         self.pulled() || self.connecting.is_some()
@@ -2214,7 +2224,7 @@ fn run(
             _ if sleep_rise.is_some() => Duration::from_millis(10),
             _ if preview.is_some() || !leaving.is_empty() => Duration::from_millis(50),
             None => Duration::from_millis(100),
-            Some(since) if output.is_open() => IDLE_CLOSE.saturating_sub(since.elapsed()).max(Duration::from_millis(10)),
+            Some(since) if output.is_open() => output.idle_close_after().saturating_sub(since.elapsed()).max(Duration::from_millis(10)),
             Some(_) => Duration::from_secs(3600),
         };
         let timeout = improve_in.map_or(timeout, |t| timeout.min(t));
@@ -2946,7 +2956,7 @@ fn run(
         // Let go of the device once nothing has played for a while; playing opens it again.
         if ((current != 0 || !fading.is_empty()) && !player.is_paused()) || preview.is_some() || !leaving.is_empty() {
             idle_since = None;
-        } else if idle_since.get_or_insert_with(Instant::now).elapsed() >= IDLE_CLOSE && output.is_open() {
+        } else if idle_since.get_or_insert_with(Instant::now).elapsed() >= output.idle_close_after() && output.is_open() {
             log::info!("audio: nothing playing, letting go of the output device");
             output.close();
             output.device = None;

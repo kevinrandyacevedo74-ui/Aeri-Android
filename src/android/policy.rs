@@ -59,3 +59,14 @@ fn decoder_failure_is_not_a_song_transition() {
     assert!(premature_end(D::ZERO, None));
     assert!(!premature_end(D::from_secs(24), None));
 }
+
+/// Full transfers (no playback reader) and personal sources keep their
+/// protocol-specific behavior. HLS segments are usually shorter than ranges.
+pub fn playback_window(mobile: bool, playing: bool, own: bool, hls: bool) -> Option<usize> {
+    (mobile && playing && !own).then_some(if hls { 4 } else { 3 })
+}
+
+/// Forward-only network budget, independent of the in-memory seek cache.
+pub fn near_reader(block: usize, readers: &[(u64, usize)], count: usize) -> bool {
+    readers.iter().any(|&(_, at)| block >= at && block - at < count)
+}

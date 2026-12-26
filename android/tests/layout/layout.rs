@@ -819,3 +819,55 @@ fn pcm_reserve_keeps_stereo_order_through_a_producer_pause() {
         }
     }
 }
+
+#[test]
+fn cellular_limits_only_active_playback() {
+    for hls in [false, true] {
+        for mobile in [false, true] {
+            assert_eq!(policy::playback_window(mobile, false, false, hls), None);
+            assert_eq!(policy::playback_window(mobile, true, true, hls), None);
+        }
+        assert_eq!(policy::playback_window(false, true, false, hls), None);
+        assert_eq!(policy::playback_window(true, true, false, hls), Some(if hls { 4 } else { 3 }));
+    }
+}
+
+#[test]
+fn cellular_reserve_follows_each_reader_and_skips_unused_ranges() {
+    let mut readers = [(1, 0), (2, 11)];
+    let wanted = |r: &[(u64, usize)]| (0..24).filter(|&i| policy::near_reader(i, r, 3)).collect::<Vec<_>>();
+    assert_eq!(wanted(&readers), [0, 1, 2, 11, 12, 13]);
+    readers[0].1 = 21;
+    assert_eq!(wanted(&readers), [11, 12, 13, 21, 22, 23]);
+    readers[0].1 = 10;
+    assert_eq!(wanted(&readers), [10, 11, 12, 13]);
+    assert_eq!(wanted(&readers[..1]), [10, 11, 12]);
+    assert!(wanted(&[]).is_empty());
+}
+
+#[test]
+fn cellular_full_listen_reuses_buffered_blocks() {
+    for hls in [false, true] {
+        let count = policy::playback_window(true, true, false, hls).unwrap();
+        let mut cached = [false; 100];
+        for at in 0..cached.len() {
+            for (i, block) in cached.iter_mut().enumerate() {
+                *block |= policy::near_reader(i, &[(1, at)], count);
+            }
+            assert!(cached[at]);
+            assert_eq!(cached.iter().filter(|&&b| b).count(), (at + count).min(cached.len()));
+        }
+        assert!(cached.iter().all(|&b| b));
+    }
+}
+
+#[test]
+fn static_progress_pacing_adapts_to_width_length_and_playback_speed() {
+    use std::time::Duration;
+    let gap = |w, secs, speed| schedule::progress_gap(w, Some(Duration::from_secs(secs)), speed).as_millis();
+    assert_eq!(gap(360., 180, 1.), 250);
+    assert_eq!(gap(1200., 180, 1.), 150);
+    assert_eq!(gap(1200., 180, 2.), 100);
+    assert_eq!(gap(360., 20, 1.), 100);
+    assert_eq!(schedule::progress_gap(360., None, 1.), Duration::from_millis(100));
+}

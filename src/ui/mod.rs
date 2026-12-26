@@ -2363,6 +2363,14 @@ impl App {
         theme::ease_in_out(((now - self.art_changed - b.crossfade_delay as f64) / b.crossfade_secs.max(0.05) as f64) as f32)
     }
 
+    fn release_video(&mut self) {
+        if self.video.take().is_some() {
+            self.video_frame = None;
+            self.glow = None;
+            self.restore_art();
+        }
+    }
+
     /// The animated cover stops (Now playing closed, the window hidden): the colours go
     /// back to the still cover's if they were its.
     fn drop_cover_clip(&mut self, now: f64) {
@@ -2846,10 +2854,8 @@ impl eframe::App for App {
             self.drop_cover_clip(now);
         }
         // Picture in picture goes on with the video, on the way there and back included.
-        if (self.window_hidden || (self.mini.busy() && !mini::video_active())) && self.video.take().is_some() {
-            self.video_frame = None;
-            self.glow = None;
-            self.restore_art();
+        if self.window_hidden || (self.mini.busy() && !mini::video_active()) {
+            self.release_video();
         }
         self.sync_remote(ctx);
         self.sync_speaker_search(ctx);
@@ -2921,7 +2927,11 @@ impl eframe::App for App {
         } else if playing && !self.np_open && !self.mini.busy() && !widgets::equalizer_shown(ctx) && !shell::browse_moves(self) {
             // Browsing with nothing moving but the progress line and the time: the line
             // moves a few pixels a second, about one a frame at 10 fps.
-            pace::repaint_after(ctx, Duration::from_millis(100));
+            #[cfg(target_os = "android")]
+            let gap = android_schedule::progress_gap(ctx.content_rect().width(), self.audio.status.duration(), self.audio.status.speed());
+            #[cfg(not(target_os = "android"))]
+            let gap = Duration::from_millis(100);
+            pace::repaint_after(ctx, gap);
         } else if playing {
             // The progress line and the time glide with the extrapolated position
             // (`position_smooth`), which needs a frame to show each step: at 4 fps it stepped.

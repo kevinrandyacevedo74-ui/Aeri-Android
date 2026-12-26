@@ -25,6 +25,14 @@ impl NativePlayer {
             app.sync_sleep();
             app.sync_staged();
             if paused {
+                // No drawable surface, so App::logic may never see a hidden
+                // frame. PiP with a surface still draws. Keep audio independent.
+                if app.spectrum_running {
+                    app.audio.set_spectrum(false);
+                    app.spectrum_running = false;
+                }
+                app.drop_cover_clip(now);
+                app.release_video();
                 app.skip_segments(&ctx);
                 app.keep_looping(&ctx);
                 super::jam::tick(&mut app);
@@ -34,7 +42,7 @@ impl NativePlayer {
             }
             app.sync_media_session(&ctx);
             let playing = app.playing();
-            let timed = app.ab_stretch().is_some() || (app.sponsorblock && app.segments.is_some());
+            let timed = app.ab_stretch().is_some() || (app.sponsorblock && app.segments.as_ref().is_some_and(|(_, segments)| !segments.is_empty()));
             super::android_schedule::wait(app.hidden_wait(playing), playing, timed)
         })));
         Self(owner)

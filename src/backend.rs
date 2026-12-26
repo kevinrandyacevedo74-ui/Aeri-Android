@@ -2783,6 +2783,9 @@ impl Backend {
         if !matches!(found, Ok(Found::Own(_)))
             && let Some(s) = playing
         {
+            #[cfg(target_os = "android")]
+            s.wait_to_prefetch().await;
+            #[cfg(not(target_os = "android"))]
             s.finished().await;
         }
         // Not wanted after all: a source's file, already on its way, is the play's if the
