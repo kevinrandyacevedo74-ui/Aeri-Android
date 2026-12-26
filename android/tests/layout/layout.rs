@@ -1,5 +1,7 @@
 #[path = "../../../src/ui/android_layout.rs"]
 mod android_layout;
+#[path = "../../../src/android/playlist.rs"]
+mod playlist;
 #[path = "../../../src/ui/responsive.rs"]
 mod responsive;
 
@@ -734,4 +736,31 @@ fn playlist_search_has_room_for_copy_and_clear_on_phones_and_tablets() {
     output.textures_delta.clear();
     assert!(output.platform_output.commands.iter().any(|c|
         matches!(c, egui::OutputCommand::CopyText(s) if s == "Álbum: 新曲 🎵")));
+}
+
+#[test]
+fn native_playlist_target_takes_taps_and_keeps_focus_after_resize() {
+    use egui::{Event, Modifiers, PointerButton};
+    for width in [320., 360., 768.] {
+        let ctx = Context::default();
+        let point = egui::pos2(78., 19.);
+        for frame in 0..6 {
+            let h = if frame < 3 { 720. } else { 290. };
+            let mut raw = input(width, h, 1., [0.; 4]);
+            if frame == 1 || frame == 2 {
+                raw.events = vec![Event::PointerMoved(point), Event::PointerButton {
+                    pos: point, button: PointerButton::Primary, pressed: frame == 1, modifiers: Modifiers::NONE,
+                }];
+            }
+            ctx.run_ui(raw, |ui| {
+                let (field, _) = ui.allocate_exact_size(vec2(width - 40., 38.), Sense::click());
+                let mut inner = field;
+                inner.min.x += 34.;
+                inner.max.x -= if frame < 3 { 12. } else { 76. };
+                let edit = android_layout::playlist_target(ui, inner, "fav");
+                android_layout::reveal_playlist_filter(ui, field, &edit);
+                if frame >= 2 { assert!(android_layout::playlist_editing(&ctx)); }
+            }).textures_delta.clear();
+        }
+    }
 }

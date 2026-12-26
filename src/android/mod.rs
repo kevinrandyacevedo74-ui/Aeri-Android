@@ -1,6 +1,7 @@
 //! JNI boundary. Never wait for a picker or a browser on the native event loop.
 pub mod files;
 pub mod network;
+pub mod playlist;
 pub mod video_cache;
 pub(crate) mod policy;
 
@@ -207,8 +208,11 @@ pub fn input(raw: &mut egui::RawInput, scale: f32) {
 static LIST_TEXT: Mutex<Option<(String, String)>> = Mutex::new(None);
 
 pub fn playlist_change(id: egui::Id) -> Option<String> {
-    let (owner, text) = LIST_TEXT.lock().unwrap().take()?;
-    (owner == id.value().to_string()).then_some(text)
+    LIST_TEXT.lock().unwrap().take_if(|(owner, _)| owner.parse().ok() == Some(id.value())).map(|(_, text)| text)
+}
+
+pub fn reset_playlist_input() {
+    LIST_TEXT.lock().unwrap().take();
 }
 
 pub fn playlist_field(ui: &egui::Ui, edit: &egui::Response, rect: egui::Rect, text: &str, clear: bool) {

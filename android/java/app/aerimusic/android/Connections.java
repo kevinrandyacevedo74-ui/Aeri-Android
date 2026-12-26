@@ -32,22 +32,47 @@ final class Connections extends ConnectivityManager.NetworkCallback {
             caps != null && caps.hasCapability(NET_CAPABILITY_INTERNET) && caps.hasCapability(NET_CAPABILITY_VALIDATED), saver);
     }
 
-    @Override public void onAvailable(Network network) { refresh(); }
-    @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { refresh(); }
-    @Override public void onLost(Network network) { refresh(); }
+    // Android 9+ delivers capabilities immediately after onAvailable. A
+    // synchronous manager query inside a callback may still see the old Wi-Fi.
+    @Override public void onAvailable(Network network) {
+        if (!network.equals(route)) publish(network, null);
+    }
+
+    @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) {
+        if (n.equals(route)) publish(n, c);
+    }
+
+    @Override public void onLost(Network network) {
+        if (network.equals(route)) publish(null, null);
+    }
 
     void resume() { refresh(); }
 
     void saver(boolean enabled) {
         prefs.edit().putBoolean("saver", enabled).apply();
-        refresh();
+        if (!registered) refresh();
+        else publish(route, enabled ? flags | Route.SAVER : flags & ~Route.SAVER);
     }
 
     private void refresh() {
         if (closed) return;
-        Network active = manager.getActiveNetwork();
-        int next = flags(active == null ? null : manager.getNetworkCapabilities(active), prefs.getBoolean("saver", false));
-        boolean changed = !java.util.Objects.equals(route, active) || ((flags ^ next) & (Route.CELL | Route.WIFI)) != 0;
+        try {
+            Network active = manager.getActiveNetwork();
+            publish(active, active == null ? null : manager.getNetworkCapabilities(active));
+        } catch (RuntimeException unavailable) {
+            publish(null, null);
+        }
+    }
+
+    private void publish(Network active, NetworkCapabilities caps) {
+        publish(active, flags(caps, prefs.getBoolean("saver", false)));
+    }
+
+    private void publish(Network active, int next) {
+        if (closed) return;
+        int transports = Route.CELL | Route.WIFI;
+        boolean changed = !java.util.Objects.equals(route, active)
+            || ((flags & transports) != 0 && ((flags ^ next) & transports) != 0);
         if (changed) {
             route = active;
             ++epoch;
@@ -60,6 +85,9 @@ final class Connections extends ConnectivityManager.NetworkCallback {
 
     void close() {
         closed = true;
-        if (registered) manager.unregisterNetworkCallback(this);
+        if (registered) {
+            try { manager.unregisterNetworkCallback(this); }
+            catch (RuntimeException ignored) { /* service already disconnected */ }
+        }
     }
 }

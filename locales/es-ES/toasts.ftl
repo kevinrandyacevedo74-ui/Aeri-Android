@@ -80,3 +80,4 @@ toast-lyrics-reset-failed = No se pudo restablecer la letra
 
 android-saver-on = Activado
 android-saver-off = Desactivado
+android-exclusive = Al iniciar sesión se cerrará la sesión del otro servicio.

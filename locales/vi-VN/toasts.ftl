@@ -80,3 +80,4 @@ android-weekly = Chỉ tự động cập nhật từ GitHub qua Wi-Fi. Android 
 
 android-saver-on = Bật
 android-saver-off = Tắt
+android-exclusive = Đăng nhập sẽ đăng xuất bạn khỏi dịch vụ còn lại.

@@ -90,3 +90,4 @@ android-weekly = Автообновления с GitHub только по Wi-Fi.
 
 android-saver-on = Включена
 android-saver-off = Выключена
+android-exclusive = При входе вы выйдете из другого сервиса.

@@ -90,3 +90,4 @@ android-weekly = Actualizări automate din GitHub doar prin Wi-Fi. Android poate
 
 android-saver-on = Activată
 android-saver-off = Dezactivată
+android-exclusive = Când te conectezi, vei fi deconectat de la celălalt serviciu.

@@ -88,3 +88,4 @@ android-weekly = עדכונים אוטומטיים מ-GitHub דרך Wi-Fi בלב
 
 android-saver-on = פעיל
 android-saver-off = כבוי
+android-exclusive = כניסה לחשבון תנתק אותך מהשירות האחר.

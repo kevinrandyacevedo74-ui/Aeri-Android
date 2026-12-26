@@ -80,3 +80,4 @@ android-weekly = Wi-Fi에서만 GitHub를 통해 자동 업데이트합니다. A
 
 android-saver-on = 켜짐
 android-saver-off = 꺼짐
+android-exclusive = 로그인하면 다른 서비스에서 로그아웃됩니다.

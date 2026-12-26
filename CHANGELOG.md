@@ -1,5 +1,14 @@
 # Versiones de Aeri Android
 
+## [Versión 5 · Aeri Android 5.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v5.0.0-android.13)
+
+- **Búsqueda en playlists** — Escribe partes del título, del artista o del álbum en cualquier orden. Por ejemplo, «feid cancion» encuentra «Canción» de Feid. El filtro incluye las listas de canciones guardadas y favoritas. El contador muestra los resultados de la lista actual y las sugerencias vuelven al borrar la consulta.
+- **Ahorro de datos** — En Inicio, un círculo lleno indica «Activado» y uno vacío indica «Desactivado». Cambia la opción en **Ajustes → General → Red**. Aeri conserva tu preferencia y empieza con el ahorro desactivado en instalaciones nuevas.
+- **Una sola cuenta** — En **Ajustes → Cuenta**, al iniciar sesión en Spotify o YouTube Music se cierra la sesión del otro servicio en Aeri. Si la nueva autenticación falla, conservas la anterior. Si antes tenías ambas conectadas, al actualizar se conserva YouTube Music por ser el servicio de reproducción.
+- **Conexión y fluidez** — Si cambia la red durante una lectura de audio, Aeri puede volver a pedir el bloque pendiente en la nueva conexión. El buscador reutiliza los datos de la lista entre pulsaciones y Ajustes evita copiar la biblioteca de Spotify al dibujar la cuenta.
+
+**Importación de Spotify.** Con YouTube Music conectado puedes importar listas mediante enlaces públicos desde **Conexiones**. Las transferencias privadas que requieren acceso simultáneo a los dos servicios quedan limitadas por el uso de una sola cuenta.
+
 ## [Versión 4 · Aeri Android 4.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v4.0.0-android.12)
 
 - **Ahorro de datos.** Inicio muestra si está activado. En instalaciones nuevas empieza desactivado. Al actualizar se mantiene tu última elección. Puedes cambiarla en **Ajustes → Reproducción** sin responder preguntas al iniciar.

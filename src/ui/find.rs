@@ -51,6 +51,8 @@ pub struct ListFind {
     held: Option<Page>,
     /// The last answer: looking through thousands of songs every frame shows.
     memo: RefCell<Option<Memo>>,
+    #[cfg(target_os = "android")]
+    index: RefCell<Option<(ListKey, Vec<String>)>>,
     /// The Library grid's last order, the same way: its sort, its cards and their order.
     card_memo: RefCell<Option<(Sort, ListKey, Vec<usize>)>>,
 }
@@ -71,11 +73,56 @@ fn list_key(tracks: &[Track]) -> ListKey {
     let mut ids = DefaultHasher::new();
     for t in tracks {
         t.id.hash(&mut ids);
+        #[cfg(target_os = "android")]
+        {
+            t.title.hash(&mut ids);
+            t.explicit.hash(&mut ids);
+            t.duration.hash(&mut ids);
+            t.artists.len().hash(&mut ids);
+            for artist in &t.artists { artist.name.hash(&mut ids); }
+            t.album.as_ref().map(|a| &a.name).hash(&mut ids);
+        }
     }
     (tracks.as_ptr() as usize, tracks.len(), ids.finish())
 }
 
+pub(super) fn playlist_filter(page: &Page) -> Option<&str> {
+    if !cfg!(target_os = "android") { return None; }
+    match page {
+        Page::Playlist(id) => Some(id),
+        Page::Library(LibTab::Songs) => Some("library:liked"),
+        Page::Library(LibTab::Saved) => Some("library:saved"),
+        _ => None,
+    }
+}
+
 impl ListFind {
+    #[cfg(target_os = "android")]
+    pub(super) fn reset_filter(&mut self) {
+        self.page = None;
+        self.query.clear();
+        self.memo.get_mut().take();
+        self.index.get_mut().take();
+        crate::android::reset_playlist_input();
+    }
+
+    #[cfg(target_os = "android")]
+    fn filtered(&self, tracks: &[Track], list: ListKey, asked: &str) -> Vec<usize> {
+        use crate::android::playlist::{Query, index};
+        let mut cached = self.index.borrow_mut();
+        if cached.as_ref().is_none_or(|(key, _)| *key != list) {
+            let fields = tracks.iter().map(|t| index(std::iter::once(t.title.as_str())
+                .chain(t.artists.iter().map(|a| a.name.as_str()))
+                .chain(t.album.iter().map(|a| a.name.as_str())))).collect();
+            *cached = Some((list, fields));
+        }
+        let query = Query::new(asked);
+        let (_, songs) = cached.as_ref().unwrap();
+        songs.iter().enumerate().filter(|(i, song)| !(self.hide_explicit && tracks[*i].explicit)
+            && query.matches(song)).map(|(i, _)| i).collect()
+    }
+
+
     /// The rows of `tracks` to show on `page`, in the order shown; `None` when it's
     /// neither narrowed nor sorted.
     pub fn rows(&self, page: &Page, tracks: &[Track]) -> Option<Vec<usize>> {
@@ -89,9 +136,17 @@ impl ListFind {
         if let Some(m) = memo.as_ref().filter(|m| m.query == asked && m.hide_explicit == self.hide_explicit && m.sort == sort && m.list == list) {
             return Some(m.rows.clone());
         }
-        let query = fold(asked);
-        let words: Vec<&str> = query.split_whitespace().collect();
-        let mut rows: Vec<usize> = tracks.iter().enumerate().filter(|(_, t)| !(self.hide_explicit && t.explicit) && matches(t, &words)).map(|(i, _)| i).collect();
+        let standard = || {
+            let query = fold(asked);
+            let words: Vec<&str> = query.split_whitespace().collect();
+            tracks.iter().enumerate().filter(|(_, t)| !(self.hide_explicit && t.explicit) && matches(t, &words)).map(|(i, _)| i).collect::<Vec<_>>()
+        };
+        #[cfg(target_os = "android")]
+        let mut rows = if playlist_filter(page).is_some() && !asked.trim().is_empty() {
+            self.filtered(tracks, list, asked)
+        } else { standard() };
+        #[cfg(not(target_os = "android"))]
+        let mut rows = standard();
         sort_rows(&mut rows, tracks, sort);
         *memo = Some(Memo { query: asked.to_owned(), hide_explicit: self.hide_explicit, sort, list, rows: rows.clone() });
         Some(rows)
@@ -178,17 +233,17 @@ impl ListFind {
     /// The box, for a list of `tracks`, with how many match inside it: true when what's
     /// looked for changed.
     pub fn show(&mut self, ui: &mut Ui, page: &Page, tracks: &[Track]) -> bool {
-        let total = tracks.iter().filter(|t| !(self.hide_explicit && t.explicit)).count();
+        let total = if self.hide_explicit { tracks.iter().filter(|t| !t.explicit).count() } else { tracks.len() };
         if self.page.as_ref() != Some(page) {
             self.page = Some(page.clone());
             self.query.clear();
         }
-        let playlist = cfg!(target_os = "android") && matches!(page, Page::Playlist(_));
+        let playlist = playlist_filter(page).is_some();
         if !playlist && total < MIN_SONGS && self.query.is_empty() {
             return false;
         }
         #[cfg(target_os = "android")]
-        let native_changed = if let Page::Playlist(id) = page
+        let native_changed = if let Some(id) = playlist_filter(page)
             && let Some(value) = crate::android::playlist_change(super::android_layout::playlist_id(id))
         {
             self.query = value;
@@ -204,34 +259,38 @@ impl ListFind {
         let clearable = !self.query.is_empty();
         let copy = playlist && clearable && w >= 176.;
         let end = rect.right() - if copy { 76. } else if clearable { 36. } else { 12. };
-        let count = ((!playlist || w >= 290.) && self.searching(page)).then(|| self.rows(page, tracks)).flatten().map(|s| ui.painter().layout_no_wrap(crate::tr!("ui-find-count", found = s.len(), total = total), theme::regular(12.5), theme::text_faint()));
+        let count = (!playlist && self.searching(page)).then(|| self.rows(page, tracks)).flatten().map(|s| ui.painter().layout_no_wrap(crate::tr!("ui-find-count", found = s.len(), total = total), theme::regular(12.5), theme::text_faint()));
         let count_w = count.as_ref().map_or(0.0, |g| g.size().x + 8.0);
         let inner = Rect::from_min_max(pos2(rect.left() + 34.0, rect.top() + 3.0), pos2((end - count_w).max(rect.left() + 60.0), rect.bottom() - 3.0));
         if let Some(g) = count {
             let at = pos2(end - g.size().x, rect.center().y - g.size().y / 2.0);
             ui.painter().galley(at, g, theme::text_faint());
         }
-        // In a child, so what comes after the box (the Sort button) isn't drawn over it.
-        let mut child = ui.new_child(egui::UiBuilder::new().id_salt("find-field").max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        // Android's Editable owns composition, selection and paste. A second
+        // TextEdit here would also apply hardware keys to the same query.
         #[cfg(target_os = "android")]
-        if let Page::Playlist(id) = page
-            && ui.memory(|m| m.has_focus(super::android_layout::playlist_id(id))) {
-            child.set_opacity(0.);
-        }
-        let editor = egui::TextEdit::singleline(&mut self.query);
-        #[cfg(target_os = "android")]
-        let editor = match page {
-            Page::Playlist(id) => editor.id(super::android_layout::playlist_id(id)),
-            _ => editor,
-        };
-        let output = editor
+        let native = playlist_filter(page).map(|owner| {
+            let response = super::android_layout::playlist_target(ui, inner, owner);
+            let id = response.id;
+            if !ui.memory(|m| m.has_focus(id)) {
+                let (hint, color) = if clearable { (self.query.as_str(), theme::text()) }
+                    else { (crate::tr!("ui-find-list"), theme::text_faint()) };
+                super::widgets::text_at(ui, pos2(inner.left(), inner.center().y - 8.), hint, theme::regular(14.), color, inner.width());
+            }
+            response
+        });
+        #[cfg(not(target_os = "android"))]
+        let native: Option<egui::Response> = None;
+        let edit = native.unwrap_or_else(|| {
+            let mut child = ui.new_child(egui::UiBuilder::new().id_salt("find-field").max_rect(inner).layout(egui::Layout::left_to_right(egui::Align::Center)));
+            egui::TextEdit::singleline(&mut self.query)
                 .hint_text(egui::RichText::new(crate::tr!("ui-find-list")).color(theme::text_faint()))
                 .font(theme::regular(14.0))
                 .frame(egui::Frame::NONE)
                 .align(egui::Align2::LEFT_CENTER)
                 .desired_width(inner.width())
-                .show(&mut child);
-        let edit = output.response;
+                .show(&mut child).response.response
+        });
         let mut changed = edit.changed();
         #[cfg(target_os = "android")]
         let mut cleared = false;
@@ -267,16 +326,16 @@ impl ListFind {
             edit.request_focus();
         }
         #[cfg(target_os = "android")]
-        if matches!(page, Page::Playlist(_)) {
+        if playlist {
             if field.long_touched() || edit.long_touched() {
-                super::android_layout::copy_playlist_text(ui.ctx(), &self.query, output.cursor_range);
+                super::android_layout::copy_playlist_text(ui.ctx(), &self.query, None);
                 edit.request_focus();
             }
             if changed {
                 ui.data_mut(|d| d.remove::<egui::Rect>(edit.id.with("visible-list")));
             }
             super::android_layout::reveal_playlist_filter(ui, rect, &edit);
-            if edit.has_focus() {
+            if ui.memory(|m| m.has_focus(edit.id)) {
                 crate::android::playlist_field(ui, &edit, inner, &self.query, cleared);
             }
         }

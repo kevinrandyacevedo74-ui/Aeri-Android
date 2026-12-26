@@ -35,6 +35,12 @@ flowchart TD
 
 [El puente de entrada](../src/android/mod.rs) envía la posición visible y el identificador del filtro al [editor nativo](../android/java/app/aerimusic/android/PlaylistEditor.java). El mismo EditText conserva la composición y la selección al moverse. Cuando el filtro sale del área visible, el editor queda temporalmente fuera de pantalla y conserva el foco. El campo se reinicializa al cambiar de lista o pulsar el botón de borrar.
 
+[La búsqueda local](../src/android/playlist.rs) normaliza los títulos, artistas y álbumes de la lista abierta. Conserva los índices originales de las pistas. La clave incluye los datos de cada canción para detectar cambios de metadatos incluso si el identificador sigue igual. El editor de Android es el único que modifica el texto mientras se escribe.
+
+## Cuenta activa en Android
+
+[El backend](../src/backend.rs) y [la integración de Spotify](../src/transfer/mod.rs) coordinan el cambio de sesión después de validar la nueva cuenta. Las consultas de red se hacen fuera del bloqueo. El cierre de Spotify invalida las respuestas pendientes y el cierre de YouTube Music utiliza la limpieza habitual de listas, favoritos e Inicio. En instalaciones con dos sesiones guardadas se conserva YouTube Music. La transferencia por enlace público puede usar el cliente anónimo de Spotify.
+
 ## Integraciones con Android
 
 - [Launcher](../android/java/app/aerimusic/android/Launcher.java) cambia los alias que apuntan a la misma actividad. Desde Android 13 aplica los cambios juntos. En versiones anteriores habilita primero el nuevo.
@@ -60,11 +66,11 @@ Los directorios de escritorio, servicios auxiliares y sitio web forman parte de 
 
 ## Redes y reproducción
 
-[Connections](../android/java/app/aerimusic/android/Connections.java) comunica a [Rust](../src/android/network.rs) la red activa y la preferencia de ahorro guardada. Se usa la clave anterior y el valor predeterminado es falso. Cambiar solo el ahorro conserva las conexiones. Si cambia la ruta, el cliente HTTP compartido se renueva bajo demanda y los siguientes bloques de audio dejan de usar el cliente de la ruta anterior.
+[Connections](../android/java/app/aerimusic/android/Connections.java) comunica a [Rust](../src/android/network.rs) la red activa y la preferencia de ahorro guardada. Se usa la clave anterior y el valor predeterminado es falso. Cambiar solo el ahorro conserva las conexiones. Android comunica las capacidades de la red predeterminada y se descartan eventos tardíos de la anterior. Una nueva ruta validada permite reintentar las lecturas de audio pendientes dentro del límite existente. Si cambia la ruta, el cliente HTTP compartido se renueva bajo demanda y los siguientes bloques de audio dejan de usar el cliente de la ruta anterior.
 
 El inicio de reproducción admite un segundo intento ante fallos temporales de conexión o servidor. Antes de repetir se comprueban la generación de reproducción y la cuenta. Si el inicio falla, el reproductor local conserva la canción en la cola. Una salida del decodificador antes de dos segundos en una pista de más de cinco segundos se trata como interrupción. Con duración desconocida se aplica al cierre sin avance. La recuperación existente admite hasta tres reaperturas.
 
-Las carátulas de la notificación y de la interfaz comparten caché y coordinan lecturas simultáneas. La comprobación de letras guardadas evita buscar una duración remota cuando ya hay letra. La última búsqueda completa con datos se reutiliza hasta 60 segundos para la misma sesión, idioma y filtros. En datos móviles se limita la concurrencia de imágenes y bloques de audio y se conserva la preparación de la transición entre canciones.
+Las carátulas de la notificación y de la interfaz comparten caché y coordinan lecturas simultáneas. La comprobación de letras guardadas evita buscar una duración remota cuando ya hay letra. La última búsqueda completa con datos se reutiliza hasta 60 segundos para la misma red, sesión, idioma y filtros. En datos móviles se limita la concurrencia de imágenes y bloques de audio y se conserva la preparación de la transición entre canciones.
 
 Las descargas de música se deshabilitan en la interfaz y en el envío de solicitudes de Android. Se mantiene la lectura de archivos anteriores y el selector de documentos para importaciones y exportaciones. Los APK de actualización tienen un flujo independiente.
 

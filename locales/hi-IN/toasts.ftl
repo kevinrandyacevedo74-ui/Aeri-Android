@@ -80,3 +80,4 @@ android-weekly = GitHub से अपने आप अपडेट सिर्�
 
 android-saver-on = चालू
 android-saver-off = बंद
+android-exclusive = साइन इन करने पर आप दूसरी सेवा से साइन आउट हो जाएंगे।

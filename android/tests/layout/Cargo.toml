@@ -19,6 +19,7 @@ debug = 0
 incremental = false
 
 [dev-dependencies]
+unicode-normalization = "=0.1.26"
 base64 = "=0.22.1"
 realfft = "=3.5.1"
 crc32fast = "=1.5.2"

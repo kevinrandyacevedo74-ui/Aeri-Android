@@ -1867,8 +1867,12 @@ fn failed(app: &mut App, ui: &mut Ui, e: &str) {
 #[cfg(target_os = "android")]
 pub(super) fn account_section(app: &mut App, ui: &mut Ui) {
     app.transfer.ensure_account(&app.backend);
-    let account = app.transfer.account.lock().unwrap().clone();
-    section(ui, "Spotify", None, None, |ui| {
+    // The settings row only needs the name, not a copy of every playlist per frame.
+    let account = match &*app.transfer.account.lock().unwrap() {
+        Account::SignedIn { name, .. } => Account::SignedIn { name: name.clone(), library: Vec::new() },
+        state => state.clone(),
+    };
+    section(ui, "Spotify", None, Some(crate::tr!("android-exclusive")), |ui| {
         spotify_account_row(app, ui, &account, false);
     });
 }

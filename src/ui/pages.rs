@@ -60,7 +60,7 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     }
     let mut area = egui::ScrollArea::vertical().id_salt(salt).auto_shrink(false);
     #[cfg(target_os = "android")]
-    if let Page::Playlist(id) = &page {
+    if let Some(id) = super::find::playlist_filter(&page) {
         area = super::android_layout::playlist_scroll(area, ui.ctx(), id);
     }
     // At the window's right edge: clear of where it resizes the window.
@@ -433,6 +433,13 @@ fn list(ui: &mut Ui, rows: &Rows, liked: &HashSet<String>, tracks: &[Track], sho
     let reordered = find.reordered(page);
     let movable = movable && !selecting && !find.searching(page) && !reordered;
     let n = shown.as_ref().map_or(tracks.len(), Vec::len);
+    #[cfg(target_os = "android")]
+    if super::find::playlist_filter(page).is_some() && find.searching(page) {
+        let total = if find.hide_explicit { tracks.iter().filter(|t| !t.explicit).count() } else { tracks.len() };
+        let label = if n == 0 && !find.holding(page) { tr!("nav-no-results").to_owned() }
+            else { tr!("ui-find-count", found = n, total = total) };
+        ui.label(RichText::new(label).font(theme::regular(12.5)).color(theme::text_dim()));
+    }
     // Rows on show changing mid-drag (find typed into) make it another list: the drag ends.
     let (drag_list, top) = (egui::Id::unique(("list", page)).with(&shown), ui.cursor().top());
     let g = arrive::group(ui, ("list", page));
@@ -518,7 +525,7 @@ fn find_field(ui: &mut Ui, find: &mut ListFind, sel: &mut Selection, page: &Page
 const SORT_W: f32 = 175.0;
 
 fn sort_button(ui: &mut Ui, page: &Page, label: &str) -> egui::Response {
-    if cfg!(target_os = "android") && matches!(page, Page::Playlist(_)) {
+    if super::find::playlist_filter(page).is_some() {
         widgets::icon_button(ui, icon::LIST_MUSIC, 24.0, label, false).on_hover_text(label)
     } else {
         pill(ui, label, None, false)
@@ -720,8 +727,18 @@ fn home(app: &mut App, ui: &mut Ui, now: f64) {
         let on = crate::android::network::enabled();
         let state = if on { tr!("android-saver-on") } else { tr!("android-saver-off") };
         let label = format!("{} · {state}", tr!("android-data-saver"));
-        let color = if on { theme::text() } else { theme::text_dim() };
-        ui.label(RichText::new(label).font(theme::semibold(12.0)).color(color));
+        let accent = app.accent_color();
+        let text = ui.painter().layout(label, theme::semibold(12.5), theme::text(), (ui.available_width() - 36.).max(40.));
+        let (rect, _) = ui.allocate_exact_size(text.size() + vec2(36., 10.), Sense::hover());
+        let bg = if on { theme::with_alpha(accent, 0.18) } else { theme::glass(0.08) };
+        ui.painter().rect_filled(rect, 14., bg);
+        let dot = pos2(rect.left() + 13., rect.center().y);
+        if on {
+            ui.painter().circle_filled(dot, 4., accent);
+        } else {
+            ui.painter().circle_stroke(dot, 3.5, (1.5, theme::text_dim()));
+        }
+        ui.painter().galley(rect.min + vec2(24., 5.), text, theme::text());
     }
     if let Some(h) = &app.home
         && !h.chips.is_empty()
@@ -1963,7 +1980,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
         widgets::skeleton_rows(ui, now, 3);
     }
     // Only your whole playlists: Liked Music and Episodes for later aren't ones to add to.
-    if app.playlist_suggestions && suggest {
+    if app.playlist_suggestions && suggest && !(cfg!(target_os = "android") && app.find.searching(&app.page)) {
         super::suggested::section(app, ui, id, now);
     }
 }
@@ -2463,7 +2480,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 ui.label(RichText::new(crate::tr!("nav-empty")).color(theme::text_dim()));
             }
             if !liked.is_empty() {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if pill(ui, crate::tr!("ui-play"), Some(icon::PLAY), true).clicked() {
                         app.actions.push(play_all(&app.find, &app.page, liked));
                     }
@@ -2471,8 +2488,11 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                         app.actions.push(Action::Shuffle(liked.clone()));
                     }
                     select_pill(ui, &mut app.selection, &app.page);
+                    #[cfg(not(target_os = "android"))]
                     find_box_right(ui, &mut app.find, &mut app.selection, &app.page, liked);
                 });
+                #[cfg(target_os = "android")]
+                find_tools(ui, &mut app.find, &mut app.selection, &app.page, liked, &[], false, false, &mut Vec::new(), false);
                 ui.add_space(10.0);
             }
             list(ui, &rows, &app.liked, liked, true, plain, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
@@ -3041,6 +3061,15 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
         }
         SettingsTab::Discord => super::presence::settings(app, ui),
         SettingsTab::General => {
+            #[cfg(target_os = "android")]
+            settings_section(ui, tr!("settings-network"), None, None, |ui| {
+                setting_row(ui, tr!("android-data-saver"), Some(tr!("android-data-desc")), |ui| {
+                    let mut on = crate::android::network::enabled();
+                    if toggle(ui, &mut on, tr!("android-data-saver")).changed() {
+                        crate::android::send("data-saver", if on { "1" } else { "0" });
+                    }
+                });
+            });
             settings_language(app, ui);
             settings_song_info(app, ui);
             settings_sharing(app, ui);
@@ -3299,16 +3328,6 @@ fn channel_picker(app: &mut App, ui: &mut Ui) {
 /// Settings › Playback.
 fn settings_playback(app: &mut App, ui: &mut Ui) {
     settings_section(ui, tr!("settings-playback"), None, None, |ui| {
-        #[cfg(target_os = "android")]
-        {
-            setting_row(ui, tr!("android-data-saver"), Some(tr!("android-data-desc")), |ui| {
-                let mut on = crate::android::network::enabled();
-                if toggle(ui, &mut on, tr!("android-data-saver")).changed() {
-                    crate::android::send("data-saver", if on { "1" } else { "0" });
-                }
-            });
-            divider(ui);
-        }
         setting_row(ui, tr!("settings-autoplay"), Some(tr!("settings-autoplay-desc")), |ui| {
             toggle(ui, &mut app.autoplay, tr!("settings-autoplay"));
         });
@@ -5229,7 +5248,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "4.0.0".to_owned();
+        let version = "5.0.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

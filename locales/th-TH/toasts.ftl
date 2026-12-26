@@ -80,3 +80,4 @@ android-weekly = อัปเดตจาก GitHub อัตโนมัติ�
 
 android-saver-on = เปิด
 android-saver-off = ปิด
+android-exclusive = เมื่อเข้าสู่ระบบ คุณจะออกจากระบบของอีกบริการหนึ่ง

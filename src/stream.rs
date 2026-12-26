@@ -884,6 +884,8 @@ async fn run(http: Option<reqwest::Client>, media: Media, ua: String, shared: Ar
                 let what = if segments.is_some() { format!("segment {idx}") } else { format!("range {a}-{b}") };
                 let mut attempt = 0;
                 loop {
+                    #[cfg(target_os = "android")]
+                    let started_on = crate::android::network::route();
                     let (url, range, version, local) = {
                         let slot = slot.url.lock().await;
                         match &slot.0 {
@@ -907,9 +909,21 @@ async fn run(http: Option<reqwest::Client>, media: Media, ua: String, shared: Ar
                         // current shared client's (a proxy may have switched exits since).
                         let reuse = version == 0;
                         #[cfg(target_os = "android")]
-                        let reuse = reuse && route == crate::android::network::route();
+                        let reuse = reuse && route == started_on;
                         let client = http.clone().filter(|_| reuse).unwrap_or_else(crate::proxy::http);
-                        fetch(&client, &url, &ua, range).await.and_then(|data| {
+                        let read = fetch(&client, &url, &ua, range);
+                        #[cfg(target_os = "android")]
+                        let result = tokio::select! {
+                            biased;
+                            result = read => result,
+                            _ = crate::android::network::handover(started_on), if attempt < retries => {
+                                attempt += 1;
+                                continue;
+                            }
+                        };
+                        #[cfg(not(target_os = "android"))]
+                        let result = read.await;
+                        result.and_then(|data| {
                             let empty_tail = short_tail && Some(idx + 1) == segments && data.is_empty();
                             if transport_stream && !empty_tail {
                                 crate::hls::unpack_audio(&data)
@@ -935,7 +949,9 @@ async fn run(http: Option<reqwest::Client>, media: Media, ua: String, shared: Ar
                             log::warn!("{what}: {e:#} (retry {attempt})");
                             let delay = Duration::from_millis(400 * (attempt * attempt) as u64);
                             #[cfg(target_os = "android")]
-                            crate::android::network::retry(delay).await;
+                            if !crate::android::policy::reconnected(started_on, crate::android::network::route()) {
+                                crate::android::network::retry(delay).await;
+                            }
                             #[cfg(not(target_os = "android"))]
                             tokio::time::sleep(delay).await;
                         }

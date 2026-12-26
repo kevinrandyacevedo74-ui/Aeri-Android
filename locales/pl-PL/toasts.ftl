@@ -90,3 +90,4 @@ android-weekly = Automatyczne aktualizacje z GitHub tylko przez Wi-Fi. Android m
 
 android-saver-on = Włączone
 android-saver-off = Wyłączone
+android-exclusive = Zalogowanie spowoduje wylogowanie z drugiej usługi.

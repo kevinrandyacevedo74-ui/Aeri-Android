@@ -82,3 +82,4 @@ android-weekly = Wi-Fi 接続時のみ GitHub から自動更新します。Andr
 
 android-saver-on = オン
 android-saver-off = オフ
+android-exclusive = ログインすると、もう一方のサービスからログアウトします。

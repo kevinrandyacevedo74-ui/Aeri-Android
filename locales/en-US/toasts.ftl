@@ -79,3 +79,4 @@ android-weekly = Aeri automatically checks for and downloads GitHub updates only
 
 android-saver-on = On
 android-saver-off = Off
+android-exclusive = Signing in signs you out of the other service.

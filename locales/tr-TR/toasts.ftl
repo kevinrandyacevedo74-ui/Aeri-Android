@@ -80,3 +80,4 @@ android-weekly = GitHub güncellemeleri yalnızca Wi-Fi üzerinden otomatik yap�
 
 android-saver-on = Açık
 android-saver-off = Kapalı
+android-exclusive = Oturum açtığınızda diğer hizmetteki oturumunuz kapatılır.

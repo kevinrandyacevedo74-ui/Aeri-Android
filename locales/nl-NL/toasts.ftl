@@ -86,3 +86,4 @@ android-weekly = Automatische updates van GitHub alleen via wifi. Android kan om
 
 android-saver-on = Aan
 android-saver-off = Uit
+android-exclusive = Als je inlogt, word je bij de andere dienst uitgelogd.

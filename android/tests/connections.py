@@ -79,6 +79,8 @@ stubs = {
                 cm.active=new Network();
                 cm.caps.bits=TRANSPORT_WIFI | NET_CAPABILITY_INTERNET;
                 c.onAvailable(cm.active);
+                assert !Route.updateAllowed(flags());
+                c.onCapabilitiesChanged(cm.active,cm.caps);
                 assert flags()==Route.WIFI && !Route.updateAllowed(flags());
                 long wifi=epoch();
                 cm.caps.bits|=NET_CAPABILITY_VALIDATED;
@@ -89,8 +91,18 @@ stubs = {
                 Network before=cm.active;
                 cm.active=new Network();
                 cm.caps.bits=TRANSPORT_CELLULAR | NET_CAPABILITY_INTERNET | NET_CAPABILITY_VALIDATED;
-                c.onAvailable(cm.active);
+                Network cell=cm.active;
+                cm.active=before; // Simulate stale synchronous manager data.
+                c.onAvailable(cell);
+                assert !Route.updateAllowed(flags());
+                c.onCapabilitiesChanged(cell,cm.caps);
+                seen=AeriActivity.count;
+                NetworkCapabilities late=new NetworkCapabilities();
+                late.bits=TRANSPORT_WIFI | NET_CAPABILITY_INTERNET | NET_CAPABILITY_VALIDATED;
+                c.onCapabilitiesChanged(before,late);
                 c.onLost(before);
+                assert seen==AeriActivity.count;
+                cm.active=cell;
                 assert epoch()>wifi && flags()==(Route.CELL|Route.VALID|Route.SAVER);
                 assert !Route.updateAllowed(flags());
                 c.close();

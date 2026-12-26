@@ -316,7 +316,12 @@ impl Transfer {
 
     /// Sign the Spotify side in or out; `None` signs out.
     pub fn set_cookie(self: &Arc<Self>, sp_dc: Option<String>, rt: &crate::backend::Backend) {
+        #[cfg(target_os = "android")]
+        let _gate = rt.accounts.lock().unwrap();
         match sp_dc {
+            #[cfg(target_os = "android")]
+            Some(c) => self.connect_mobile(c, rt),
+            #[cfg(not(target_os = "android"))]
             Some(c) => {
                 if let Err(e) = crate::vault::set(VAULT, &self.data_dir, c.as_bytes()) {
                     *self.account.lock().unwrap() = Account::Failed(crate::tr!("transfer-error-save-sign-in", error = e.to_string()));
@@ -326,12 +331,51 @@ impl Transfer {
                 self.load_account(rt);
             }
             None => {
-                self.account_gen.fetch_add(1, Ordering::Relaxed);
-                crate::vault::delete(VAULT, &self.data_dir);
+                self.clear_spotify();
                 crate::login::forget(&self.spotify_profile());
-                *self.account.lock().unwrap() = Account::SignedOut;
             }
         }
+    }
+
+    pub(crate) fn clear_spotify(&self) {
+        self.account_gen.fetch_add(1, Ordering::Relaxed);
+        crate::vault::delete(VAULT, &self.data_dir);
+        #[cfg(target_os = "android")]
+        { *self.lookup.lock().unwrap() = None; }
+        *self.account.lock().unwrap() = Account::SignedOut;
+    }
+
+    #[cfg(target_os = "android")]
+    fn connect_mobile(self: &Arc<Self>, cookie: String, rt: &crate::backend::Backend) {
+        let generation = self.account_gen.fetch_add(1, Ordering::Relaxed) + 1;
+        *self.account.lock().unwrap() = Account::Loading;
+        let (this, backend) = (self.clone(), rt.clone());
+        rt.spawn(async move {
+            let result = async {
+                let client = spotify::Client::connect(Some(&cookie), &this.data_dir).await?;
+                client.account().await
+            }.await;
+            {
+                let _gate = backend.accounts.lock().unwrap();
+                if this.account_gen.load(Ordering::Relaxed) != generation {
+                    return;
+                }
+                let state = match result {
+                    Ok(a) => match crate::vault::set(VAULT, &this.data_dir, cookie.as_bytes()) {
+                        Ok(()) => {
+                            backend.leave_youtube();
+                            *this.lookup.lock().unwrap() = None;
+                            this.spotify_signed_in();
+                            Account::SignedIn { name: a.name, library: a.library }
+                        }
+                        Err(e) => Account::Failed(crate::tr!("transfer-error-save-sign-in", error = e.to_string())),
+                    },
+                    Err(e) => Account::Failed(crate::tr!("transfer-error-read-library", error = e.to_string())),
+                };
+                *this.account.lock().unwrap() = state;
+            }
+            this.wake();
+        });
     }
 
     /// Where the Spotify sign-in window keeps its browser profile.
@@ -345,6 +389,8 @@ impl Transfer {
 
     /// Read the signed-in Spotify account and its playlists.
     pub fn load_account(self: &Arc<Self>, rt: &crate::backend::Backend) {
+        #[cfg(target_os = "android")]
+        let _gate = rt.accounts.lock().unwrap();
         let Some(cookie) = self.cookie() else {
             *self.account.lock().unwrap() = Account::SignedOut;
             return;

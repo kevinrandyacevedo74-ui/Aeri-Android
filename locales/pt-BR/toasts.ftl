@@ -86,3 +86,4 @@ android-weekly = Atualizações automáticas do GitHub apenas por Wi-Fi. O Andro
 
 android-saver-on = Ativada
 android-saver-off = Desativada
+android-exclusive = Ao entrar, você sairá do outro serviço.

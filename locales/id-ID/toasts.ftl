@@ -82,3 +82,4 @@ android-weekly = Pembaruan otomatis dari GitHub hanya melalui Wi-Fi. Android mun
 
 android-saver-on = Aktif
 android-saver-off = Nonaktif
+android-exclusive = Masuk akan mengeluarkan Anda dari layanan lain.

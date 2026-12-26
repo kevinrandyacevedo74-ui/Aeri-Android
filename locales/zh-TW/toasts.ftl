@@ -80,3 +80,4 @@ android-weekly = 僅透過 Wi-Fi 從 GitHub 自動更新。Android 可能要求�
 
 android-saver-on = 已開啟
 android-saver-off = 已關閉
+android-exclusive = 登入後會登出另一項服務。

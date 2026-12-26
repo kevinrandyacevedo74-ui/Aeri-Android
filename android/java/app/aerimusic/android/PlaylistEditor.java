@@ -61,9 +61,12 @@ final class PlaylistEditor extends EditText {
             int w = rect.getInt(2), h = rect.getInt(3);
             boolean visible = w > 0 && h >= rect.getInt(4);
             ViewGroup.LayoutParams lp = getLayoutParams();
-            lp.width = visible ? w : 1;
-            lp.height = visible ? h : 1;
-            setLayoutParams(lp);
+            int width = visible ? w : 1, height = visible ? h : 1;
+            if (lp.width != width || lp.height != height) {
+                lp.width = width;
+                lp.height = height;
+                setLayoutParams(lp);
+            }
             setTranslationX(visible ? rect.getInt(0) : -2);
             setTranslationY(visible ? rect.getInt(1) : -2);
             setVisibility(VISIBLE);

@@ -94,3 +94,4 @@ android-weekly = تحديثات تلقائية من GitHub عبر Wi-Fi فقط. 
 
 android-saver-on = مفعّل
 android-saver-off = متوقف
+android-exclusive = سيؤدي تسجيل الدخول إلى تسجيل الخروج من الخدمة الأخرى.

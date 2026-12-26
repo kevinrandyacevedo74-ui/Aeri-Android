@@ -24,6 +24,13 @@ pub fn mobile() -> bool { policy::cellular(STATE.load(Ordering::Acquire)) }
 pub fn enabled() -> bool { STATE.load(Ordering::Acquire) & 2 != 0 }
 pub fn saving() -> bool { policy::audio_only(STATE.load(Ordering::Acquire)) }
 
+/// Only race idempotent media reads. If another validated route takes over,
+/// let the existing bounded retry loop issue the range on the fresh client.
+pub async fn handover(start: u64) {
+    let mut rx = CHANGES.subscribe();
+    let _ = rx.wait_for(|v| policy::reconnected(start, *v)).await;
+}
+
 pub async fn retry(delay: std::time::Duration) {
     let mut rx = CHANGES.subscribe();
     let old = *rx.borrow_and_update();

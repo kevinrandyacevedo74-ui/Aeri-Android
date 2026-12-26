@@ -235,6 +235,13 @@ pub fn playlist_id(playlist: &str) -> egui::Id {
     egui::Id::unique("playlist-filter").with(playlist)
 }
 
+/// A focus target only. Android owns the text and the input connection.
+pub fn playlist_target(ui: &Ui, inner: egui::Rect, owner: &str) -> egui::Response {
+    let response = ui.interact(inner, playlist_id(owner), egui::Sense::click());
+    if response.clicked() { response.request_focus(); }
+    response
+}
+
 /// Applying a second scroll target before the first one lands can overshoot
 /// in landscape. Only IME corrections are immediate. Touch inertia is unchanged.
 pub fn playlist_scroll(area: egui::ScrollArea, ctx: &egui::Context, list: &str) -> egui::ScrollArea {
@@ -245,7 +252,7 @@ fn playlist_marker() -> egui::Id {
     egui::Id::unique("playlist-ime-owner")
 }
 
-/// TextEdit only emits IME output when visible. Keep the same connection
+/// Keep the same Android input connection
 /// while the scroll area catches up, but never carry it to a different page.
 pub fn playlist_editing(ctx: &egui::Context) -> bool {
     let pass = ctx.cumulative_pass_nr();

@@ -1382,7 +1382,7 @@ async fn load_new_playlist<T, F: std::future::Future<Output = anyhow::Result<T>>
 // Never persist private searches or cache an empty or partial response.
 #[cfg(target_os = "android")]
 struct MobileSearch {
-    context: (u64, crate::locale::Locale, bool, bool, bool),
+    context: (u64, crate::locale::Locale, bool, bool, bool, u64),
     at: std::time::Instant,
     results: SearchResults,
 }
@@ -1391,6 +1391,8 @@ struct MobileSearch {
 pub struct Backend {
     rt: Arc<Runtime>,
     api: Arc<ytmapi::Api>,
+    #[cfg(target_os = "android")]
+    pub(crate) accounts: Arc<std::sync::Mutex<std::sync::Weak<crate::transfer::Transfer>>>,
     #[cfg(target_os = "android")]
     recent_search: Arc<std::sync::Mutex<Option<MobileSearch>>>,
     tx: Sender<Resp>,
@@ -1473,6 +1475,8 @@ impl Backend {
             log::warn!("proxy relay: {e:#}");
         }
         let backend = Self {
+            #[cfg(target_os = "android")]
+            accounts: Default::default(),
             #[cfg(target_os = "android")]
             recent_search: Default::default(),
             rt: Arc::new(rt), api, tx, audio, wake, prefetched: Default::default(), staged: Default::default(), current: Default::default(), data_dir, lyrics, translate, jsc, premium: Arc::new(tokio::sync::Mutex::new(Err(None))), hq: Default::default(), audio_cache: Default::default(), audio_cache_writes: Default::default(), backup_stream: Default::default(), music_premium: Default::default(), clean: Default::default(), visionos_hls: Default::default(), refusals: Default::default(), lookups: Default::default(), listed: Default::default(), ytdlp_runs: Default::default(), prefetch_for: Default::default(), songs: Default::default(), batch: Default::default(), new_playlists: Default::default() };
@@ -1565,6 +1569,19 @@ impl Backend {
         self.warm_signed_in();
         log::info!("switched channel");
         Ok(epoch)
+    }
+
+    // Called under accounts after Spotify has validated the new session.
+    #[cfg(target_os = "android")]
+    pub(crate) fn leave_youtube(&self) {
+        if self.is_logged_in() {
+            self.api.sign_out();
+            self.account_changed();
+            let _ = self.tx.send(Resp::LoggedIn(false));
+            self.wake();
+            let backend = self.clone();
+            self.spawn(async move { backend.forget_signed_in().await });
+        }
     }
 
     async fn forget_session(&self) {
@@ -2532,7 +2549,7 @@ impl Backend {
     async fn search(&self, query: String, me: bool) -> anyhow::Result<Resp> {
         let api = &*self.api;
         #[cfg(target_os = "android")]
-        let context = (api.epoch(), api.locale(), me, api.restricted(), ytm::podcasts());
+        let context = (api.epoch(), api.locale(), me, api.restricted(), ytm::podcasts(), crate::android::network::route());
         #[cfg(target_os = "android")]
         if crate::android::network::mobile()
             && let Some(last) = self.recent_search.lock().unwrap().as_ref()
@@ -2817,6 +2834,8 @@ impl Backend {
     /// Signed in, out or as another channel: the stream fetched ahead was found as the old
     /// account (Premium's, say), and stops. It's fetched again when due.
     fn account_changed(&self) {
+        #[cfg(target_os = "android")]
+        self.recent_search.lock().unwrap().take();
         drop_prefetch(&self.prefetched);
         self.ytdlp_runs.clear();
     }
@@ -3064,8 +3083,17 @@ impl Backend {
             let names: Vec<&str> = cookie.split(';').filter_map(|kv| kv.trim().split('=').next()).take(40).collect();
             log::warn!("cookie sign-in rejected: {e:#}; cookie names: {names:?}");
         })?;
-        self.api.sign_in(session);
-        self.account_changed();
+        {
+            // Serialize only the commit. A failed login leaves the current service intact.
+            #[cfg(target_os = "android")]
+            let accounts = self.accounts.lock().unwrap();
+            #[cfg(target_os = "android")]
+            if let Some(transfer) = accounts.upgrade() {
+                transfer.clear_spotify();
+            }
+            self.api.sign_in(session);
+            self.account_changed();
+        }
         // The sign-in window's copy of the session would go stale as the app takes new
         // cookies, and opening it again would show Google the old ones, which it treats
         // as stolen and signs the session out. Keep only the app's copy.

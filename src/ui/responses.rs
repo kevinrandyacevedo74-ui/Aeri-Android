@@ -1330,6 +1330,12 @@ impl App {
     /// Signed in or out: what belonged to the last account goes, and the new one's home,
     /// library and likes load.
     fn on_logged_in(&mut self, v: bool, now: f64) {
+        #[cfg(target_os = "android")]
+        {
+            if v != self.backend.is_logged_in() { return; }
+            self.xfer = Default::default();
+            self.find.reset_filter();
+        }
         // An Undo made meanwhile was the last account's: it isn't sent as this one.
         self.undo = None;
         // So are picks of its playlists, and questions about adding to them.

@@ -1429,6 +1429,16 @@ impl App {
             let b = backend.clone();
             crate::transfer::Transfer::new(backend.data_dir(), Arc::new(move || b.wake()))
         };
+        #[cfg(target_os = "android")]
+        {
+            // An upgrade may restore both. Prefer the playback account in this case.
+            let mut accounts = backend.accounts.lock().unwrap();
+            *accounts = Arc::downgrade(&transfer_handle);
+            let stored = matches!(*transfer_handle.account.lock().unwrap(), crate::transfer::Account::Unknown);
+            if logged_in && stored {
+                transfer_handle.clear_spotify();
+            }
+        }
         let hotkeys = hotkeys::State::new(backend.data_dir());
         let (pinned_a, pinned_b) = distinct_pins(pinned(get("pinned_a"), get("pinned_a_name")), pinned(get("pinned_b"), get("pinned_b_name")));
         let mut app = Self {
@@ -2094,6 +2104,8 @@ impl App {
     /// the cached copy meanwhile. Home doesn't: its feed stays until it's refreshed, and a
     /// visit asks for it only when it's due (`home_stale`).
     fn page_loaded(&mut self) {
+        #[cfg(target_os = "android")]
+        self.find.reset_filter();
         self.offline_play_pending = None;
         self.page_changed = -1.0; // stamped with the frame time on the next pass
         // Its marker was over the page that went.
@@ -2658,7 +2670,7 @@ impl eframe::App for App {
         {
             use crate::android::network;
             let dismissed = crate::android::HIDE_SEARCH.swap(false, Ordering::AcqRel);
-            if dismissed && let Page::Playlist(id) = &self.page {
+            if dismissed && let Some(id) = find::playlist_filter(&self.page) {
                 ctx.memory_mut(|m| m.surrender_focus(android_layout::playlist_id(id)));
             }
             if dismissed && self.search_focused && !ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
