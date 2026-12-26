@@ -92,6 +92,7 @@ pub(super) fn playlist_filter(page: &Page) -> Option<&str> {
         Page::Playlist(id) => Some(id),
         Page::Library(LibTab::Songs) => Some("library:liked"),
         Page::Library(LibTab::Saved) => Some("library:saved"),
+        Page::Library(LibTab::Downloads) => Some("library:downloads"),
         _ => None,
     }
 }
@@ -272,7 +273,10 @@ impl ListFind {
         let native = playlist_filter(page).map(|owner| {
             let response = super::android_layout::playlist_target(ui, inner, owner);
             let id = response.id;
-            if !ui.memory(|m| m.has_focus(id)) {
+            if ui.memory(|m| m.has_focus(id)) {
+                super::android_layout::paint_query(ui, inner, &self.query, crate::tr!("ui-find-list"),
+                    crate::android::playlist_selection(id), theme::regular(14.), theme::text(), theme::text_faint());
+            } else {
                 let (hint, color) = if clearable { (self.query.as_str(), theme::text()) }
                     else { (crate::tr!("ui-find-list"), theme::text_faint()) };
                 super::widgets::text_at(ui, pos2(inner.left(), inner.center().y - 8.), hint, theme::regular(14.), color, inner.width());

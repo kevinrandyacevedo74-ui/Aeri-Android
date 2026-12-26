@@ -1,7 +1,7 @@
 package app.aerimusic.android;
 
 import android.content.Context;
-import android.graphics.Color;
+import android.os.Build;
 import android.text.*;
 import android.util.TypedValue;
 import android.view.*;
@@ -41,11 +41,17 @@ final class PlaylistEditor extends EditText {
         });
     }
 
+    @Override protected void onSelectionChanged(int start, int end) {
+        super.onSelectionChanged(start, end);
+        if (owner != null && start >= 0 && end >= 0)
+            AeriActivity.edit(12, owner + ":" + start + ":" + end);
+    }
+
     void place(String value) {
         try {
             JSONArray data = new JSONArray(value);
             String id = data.getString(0);
-            JSONArray rect = data.getJSONArray(1), tint = data.getJSONArray(2);
+            JSONArray rect = data.getJSONArray(1);
             boolean opening = !id.equals(owner);
             owner = id;
             if (opening || data.getBoolean(5)) {
@@ -55,8 +61,13 @@ final class PlaylistEditor extends EditText {
                 binding = false;
             }
             setHint(data.getString(4));
-            setTextColor(Color.rgb(tint.getInt(0), tint.getInt(1), tint.getInt(2)));
-            setHintTextColor(Color.argb(150, tint.getInt(0), tint.getInt(1), tint.getInt(2)));
+            // The native surface can cover a child EditText. Let egui paint
+            // the same string on every device, including while composing.
+            setTextColor(0);
+            setHintTextColor(0);
+            setHighlightColor(0);
+            if (opening && Build.VERSION.SDK_INT >= 29)
+                setTextCursorDrawable(new android.graphics.drawable.ColorDrawable(0));
             setTextSize(TypedValue.COMPLEX_UNIT_PX, rect.getInt(4));
             int w = rect.getInt(2), h = rect.getInt(3);
             boolean visible = w > 0 && h >= rect.getInt(4);

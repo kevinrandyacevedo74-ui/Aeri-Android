@@ -1567,7 +1567,18 @@ impl Output {
         sink.log_on_drop(false);
         // A mono device would keep only the left of what it's given: balanced right, nothing.
         let stereo = sink.config().channel_count().get() >= 2;
-        sink.mixer().add(Bridge::new(source, self.slot.clone(), status, stereo));
+        let bridge = Bridge::new(source, self.slot.clone(), status, stereo);
+        #[cfg(target_os = "android")]
+        let reserve = {
+            let channels = rodio::Source::channels(&bridge);
+            let rate = rodio::Source::sample_rate(&bridge);
+            match crate::android::pcm::Output::prepare(bridge, channels, rate) {
+                Ok(pcm) => { sink.mixer().add(pcm); crate::android::pcm::RESERVE_MS }
+                Err(original) => { sink.mixer().add(original); 0 }
+            }
+        };
+        #[cfg(not(target_os = "android"))]
+        let reserve = { sink.mixer().add(bridge); 0 };
         // The position counts samples handed to the device; it plays them a buffer later
         // (rodio asks for ~50 ms), plus the shared-mode device period (~10 ms) and the
         // limiter's lookahead.
@@ -1576,7 +1587,7 @@ impl Output {
             rodio::cpal::BufferSize::Fixed(n) => *n as u64 * 1000 / rate as u64,
             rodio::cpal::BufferSize::Default => 0,
         };
-        status.latency_ms.store((buffer_ms + 10) as u32 + limiter::LOOKAHEAD_MS, Ordering::Relaxed);
+        status.latency_ms.store((buffer_ms + 10) as u32 + reserve + limiter::LOOKAHEAD_MS, Ordering::Relaxed);
         status.cast_clock.store(false, Ordering::Relaxed);
         // The channels and sample format say what the device got, should it sound wrong on one (#498).
         let config = sink.config();
@@ -2027,6 +2038,14 @@ impl Iterator for Bridge {
         }
         Some(self.limiter.process(self.frame[channel], channel))
     }
+}
+
+#[cfg(target_os = "android")]
+impl rodio::Source for crate::android::pcm::Output {
+    fn current_span_len(&self) -> Option<usize> { None }
+    fn channels(&self) -> rodio::ChannelCount { self.channels }
+    fn sample_rate(&self) -> rodio::SampleRate { self.rate }
+    fn total_duration(&self) -> Option<Duration> { None }
 }
 
 impl rodio::Source for Bridge {

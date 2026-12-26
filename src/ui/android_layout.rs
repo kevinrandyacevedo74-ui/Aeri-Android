@@ -285,6 +285,34 @@ pub fn reveal_playlist_filter(ui: &Ui, field: egui::Rect, edit: &egui::Response)
     }
 }
 
+/// Android selection positions count UTF-16 code units, egui counts scalar values.
+pub fn query_cursor(text: &str, offset: usize) -> usize {
+    let mut units = 0;
+    text.chars().take_while(|c| { units += c.len_utf16(); units <= offset }).count()
+}
+
+pub fn paint_query(ui: &Ui, rect: egui::Rect, text: &str, hint: &str, range: Option<(usize, usize)>,
+                   font: egui::FontId, color: egui::Color32, faint: egui::Color32) {
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    let (label, ink) = if text.is_empty() { (hint, faint) } else { (text, color) };
+    let galley = painter.layout_no_wrap(label.to_owned(), font, ink);
+    let x = |offset| galley.pos_from_cursor(egui::text::CCursor::new(query_cursor(text, offset))).left();
+    let (a, b) = range.unwrap_or((usize::MAX, usize::MAX));
+    let (start, end) = (x(a), x(b));
+    let offset = (end - rect.width() + 3.).max(0.);
+    let origin = egui::pos2(rect.left() + 1. - offset, rect.center().y - galley.size().y * 0.5);
+    let top = origin.y;
+    let bottom = top + galley.size().y;
+    let from = egui::pos2(origin.x + start, top);
+    let to = egui::pos2(origin.x + end, bottom);
+    if a == b {
+        painter.line_segment([from, to], (1.4, color));
+    } else {
+        painter.rect_filled(egui::Rect::from_two_pos(from, to), 1., color.gamma_multiply(0.24));
+    }
+    painter.galley(origin, galley, ink);
+}
+
 pub fn copy_playlist_text(ctx: &egui::Context, query: &str, range: Option<egui::text::CCursorRange>) {
     let text = range.filter(|r| !r.is_empty()).map_or(query, |r| r.slice_str(query));
     if !text.is_empty() { ctx.copy_text(text.to_owned()); }

@@ -33,7 +33,7 @@ flowchart TD
 
 [El filtro](../src/ui/find.rs) identifica al editor por la playlist. Al cambiar el área visible, [la capa de distribución](../src/ui/android_layout.rs) pide al contenedor que desplace el campo hacia la zona útil. El ajuste es inmediato mientras se edita para evitar que dos movimientos sucesivos desplacen el buscador fuera de la pantalla. El desplazamiento táctil conserva su inercia.
 
-[El puente de entrada](../src/android/mod.rs) envía la posición visible y el identificador del filtro al [editor nativo](../android/java/app/aerimusic/android/PlaylistEditor.java). El mismo EditText conserva la composición y la selección al moverse. Cuando el filtro sale del área visible, el editor queda temporalmente fuera de pantalla y conserva el foco. El campo se reinicializa al cambiar de lista o pulsar el botón de borrar.
+[El puente de entrada](../src/android/mod.rs) envía la posición visible y el identificador del filtro al [editor nativo](../android/java/app/aerimusic/android/PlaylistEditor.java). Aeri dibuja el texto y convierte las posiciones UTF-16 del cursor y la selección a los índices de caracteres de egui. El mismo EditText conserva la composición y la selección al moverse. Cuando el filtro sale del área visible, el editor queda temporalmente fuera de pantalla y conserva el foco. El campo se reinicializa al cambiar de lista o pulsar el botón de borrar.
 
 [La búsqueda local](../src/android/playlist.rs) normaliza los títulos, artistas y álbumes de la lista abierta. Conserva los índices originales de las pistas. La clave incluye los datos de cada canción para detectar cambios de metadatos incluso si el identificador sigue igual. El editor de Android es el único que modifica el texto mientras se escribe.
 
@@ -72,7 +72,13 @@ El inicio de reproducción admite un segundo intento ante fallos temporales de c
 
 Las carátulas de la notificación y de la interfaz comparten caché y coordinan lecturas simultáneas. La comprobación de letras guardadas evita buscar una duración remota cuando ya hay letra. La última búsqueda completa con datos se reutiliza hasta 60 segundos para la misma red, sesión, idioma y filtros. En datos móviles se limita la concurrencia de imágenes y bloques de audio y se conserva la preparación de la transición entre canciones.
 
-Las descargas de música se deshabilitan en la interfaz y en el envío de solicitudes de Android. Se mantiene la lectura de archivos anteriores y el selector de documentos para importaciones y exportaciones. Los APK de actualización tienen un flujo independiente.
+En Android, [la salida PCM](../src/android/pcm.rs) mantiene una reserva acotada de unos 80 ms a las frecuencias habituales. El mezclador y los efectos se ejecutan fuera de la llamada de audio del dispositivo. Si la canción empieza con menos de cinco segundos disponibles, la preparación inicial puede esperar hasta 650 ms por el segundo bloque. Los archivos locales completos y los saltos de posición omiten esa espera.
+
+## Descargas de música
+
+[MusicTree](../android/java/app/aerimusic/android/MusicTree.java) solicita el acceso de lectura y escritura mediante el selector de directorios del sistema. El permiso se conserva para reproducir los documentos anteriores al cambiar de destino. Android decide qué ubicaciones se pueden autorizar. Aeri usa el formato original de mejor calidad disponible. La cola procesa una pista a la vez y da prioridad al audio en curso.
+
+El escritor original prepara el archivo temporal con las etiquetas y la portada. [El puente de documentos](../src/android/music.rs) publica el archivo en el directorio elegido y guarda una referencia privada a su URI. Las letras se conservan por separado para escucharlas sin conexión. El reproductor abre el descriptor del proveedor y también admite los archivos privados de versiones anteriores. Los APK de actualización tienen un flujo independiente.
 
 ## Actualizaciones
 

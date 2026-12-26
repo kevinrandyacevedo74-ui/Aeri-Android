@@ -319,7 +319,7 @@ fn look_for_files() -> Vec<PathBuf> {
         (st.index.iter().map(|(id, e)| (id.clone(), e.path.clone())).collect::<Vec<_>>(), st.saved.len())
     };
     let paths = entries.iter().map(|(_, p)| p.clone()).collect();
-    set_gone(entries.into_iter().filter(|(_, p)| !p.is_file()).collect(), since);
+    set_gone(entries.into_iter().filter(|(_, p)| !available(p)).collect(), since);
     paths
 }
 
@@ -348,8 +348,16 @@ pub fn move_to_new_folder() -> Moved {
 }
 
 /// Where a file is, if it's there: at `path`, or where a move has put it since that was read.
+fn available(path: &Path) -> bool {
+    #[cfg(target_os = "android")]
+    if crate::android::music::managed(path) { return crate::android::music::exists(path); }
+    path.is_file()
+}
+
 fn find(path: &Path) -> Option<PathBuf> {
     if path.is_file() {
+        #[cfg(target_os = "android")]
+        if crate::android::music::managed(path) && !available(path) { return None; }
         return Some(path.to_owned());
     }
     let moved = STATE.read().unwrap().moved.get(path).cloned();
@@ -384,6 +392,8 @@ static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 fn unfragment_all(paths: Vec<PathBuf>) {
     let mut fixed = 0;
     for path in paths.iter().filter(|p| Container::of_path(p) == Some(Container::M4a)) {
+        #[cfg(target_os = "android")]
+        if crate::android::music::managed(path) { continue; }
         let _writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
         let path = &settled(path);
         if !crate::m4a::is_fragmented(path).unwrap_or(false) {
@@ -624,9 +634,17 @@ pub fn pick_folder(ctx: &egui::Context) {
 }
 
 pub fn open_folder() {
+    #[cfg(target_os = "android")]
+    {
+        if crate::android::music::label().is_empty() { crate::android::music::choose(); }
+        else { crate::android::music::browse(None); }
+    }
+    #[cfg(not(target_os = "android"))]
+    {
     let dir = folder();
     let _ = std::fs::create_dir_all(&dir);
     open_dir(&dir);
+    }
 }
 
 /// Open a folder in the file manager.
@@ -646,6 +664,8 @@ pub fn open_dir(dir: &Path) {
 
 /// Open the song's folder in Explorer with the file selected.
 pub fn show_file(path: &Path) {
+    #[cfg(target_os = "android")]
+    if crate::android::music::managed(path) { return crate::android::music::browse(Some(path)); }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -953,7 +973,7 @@ pub fn all() -> Vec<Track> {
                 e.path = find(&e.path)?;
                 std::fs::metadata(&e.path).ok()
             });
-            let Some(meta) = meta.filter(|m| m.is_file()) else {
+            let Some(meta) = meta.filter(|m| m.is_file() && available(&e.path)) else {
                 missing.push((id, e.path));
                 return None;
             };
@@ -1109,6 +1129,15 @@ impl Container {
 
 fn read_tags(path: &Path) -> anyhow::Result<FileTags> {
     let container = Container::of_path(path);
+    #[cfg(target_os = "android")]
+    let document = if crate::android::music::managed(path) {
+        use std::os::fd::AsRawFd;
+        let file = crate::android::music::open(path)?;
+        let fd_path = PathBuf::from(format!("/proc/self/fd/{}", file.as_raw_fd()));
+        Some((file, fd_path))
+    } else { None };
+    #[cfg(target_os = "android")]
+    let path = document.as_ref().map_or(path, |(_, p)| p.as_path());
     if container == Some(Container::Flac) {
         let flac = Flac::read(path)?;
         let tag = flac.comments();
@@ -1420,6 +1449,10 @@ fn tag_key(source: Option<Provider>) -> String {
 /// file that has none; None when the tag couldn't be written.
 fn tag_lyrics_locked(audio: &Path, video_id: &str, set: &LyricsSet, chosen: impl Fn(&str, &LyricsSet) -> Option<Provider>) -> Option<Option<Provider>> {
     let source = chosen(video_id, set);
+    // Keep lyrics in the existing offline sidecar. A SAF provider need not
+    // support atomic rewrites of a document after publishing it.
+    #[cfg(target_os = "android")]
+    if crate::android::music::managed(audio) { return Some(source); }
     // Only .m4a, .opus, .mp3, .flac and .wav files are tagged (title, cover and all).
     let Some(container) = Container::of_path(audio) else { return Some(source) };
     let want = {
@@ -1520,6 +1553,9 @@ fn tag_text(set: &LyricsSet, source: Option<Provider>, mode: FileLyrics, shift_m
 /// A downloaded song's audio, as a complete stream buffer for playback.
 pub fn open(video_id: &str) -> Option<Arc<Shared>> {
     let file = resolve_playback(video_id, false, false, |_, _, _| true)?;
+    #[cfg(target_os = "android")]
+    let data = read_file(&STATE, &file.path, crate::android::music::read).ok()?;
+    #[cfg(not(target_os = "android"))]
     let data = read_file(&STATE, &file.path, |p| std::fs::read(p)).ok()?;
     log::info!("{video_id}: playing the downloaded file");
     let ext = file.path.extension().and_then(|e| e.to_str()).unwrap_or_default();
@@ -1582,6 +1618,15 @@ type Place = (PathBuf, Option<String>, Option<PathBuf>);
 
 /// Where `t` is saved (`list`'s own folder, given one), with `save`'s lock held.
 fn place_for(t: &Track, list: Option<&ListFolder>) -> anyhow::Result<Place> {
+    #[cfg(target_os = "android")]
+    {
+        let dir = crate::android::music::directory();
+        std::fs::create_dir_all(&dir)?;
+        let mine = STATE.read().unwrap().index.get(&t.id).map(|e| e.path.clone());
+        return Ok((dir, list.map(|l| l.id.clone()), mine));
+    }
+    #[cfg(not(target_os = "android"))]
+    {
     let (mine, dirs, root) = {
         let st = STATE.read().unwrap();
         (st.index.get(&t.id).map(|e| (e.path.clone(), e.list.clone())), folders(&st.index), st.folder.clone())
@@ -1594,6 +1639,7 @@ fn place_for(t: &Track, list: Option<&ListFolder>) -> anyhow::Result<Place> {
     };
     std::fs::create_dir_all(&folder)?;
     Ok((folder, list, mine.map(|(p, _)| p)))
+    }
 }
 
 /// One save at a time: two songs of the same name would otherwise both find it free,
@@ -1614,7 +1660,13 @@ fn save_as(t: &Track, ext: &str, duration_ms: u64, loudness_db: Option<f32>, sta
     let part = path.with_extension(format!("{ext}.part"));
     // A retag of the file this replaces doesn't land between.
     let _writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    if let Err(e) = write(&part).and_then(|()| Ok(std::fs::rename(&part, &path)?)) {
+    let commit = || {
+        #[cfg(target_os = "android")]
+        { crate::android::music::store(&part, &path) }
+        #[cfg(not(target_os = "android"))]
+        { Ok(std::fs::rename(&part, &path)?) }
+    };
+    if let Err(e) = write(&part).and_then(|()| commit()) {
         let _ = std::fs::remove_file(&part);
         return Err(e);
     }
@@ -1665,6 +1717,10 @@ fn delete_held(video_id: &str) -> anyhow::Result<Option<PathBuf>> {
     // Another song's file now has this name (this one's was moved away, and that one saved
     // in its place): only the entry goes.
     if !shared {
+        #[cfg(target_os = "android")]
+        if path.is_file() && crate::android::music::managed(&path) {
+            crate::android::music::remove(&path)?;
+        }
         match std::fs::remove_file(&path) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}

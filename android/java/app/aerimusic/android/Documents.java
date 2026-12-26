@@ -169,7 +169,7 @@ final class Documents {
         new File(path).delete();
     }
 
-    private static void copy(InputStream in, OutputStream out) throws IOException {
+    static void copy(InputStream in, OutputStream out) throws IOException {
         if (in == null || out == null) throw new IOException();
         byte[] buf = new byte[65536];
         int n;

@@ -4,6 +4,8 @@ import subprocess as sp
 from tempfile import TemporaryDirectory
 
 stubs = {
+    "android/os/Build": "public class Build { public static class VERSION { public static int SDK_INT=35; } }",
+    "android/graphics/drawable/ColorDrawable": "public class ColorDrawable { public ColorDrawable(int color) {} }",
     "android/R": """
         public class R {
             public static class id {
@@ -143,7 +145,10 @@ stubs = {
             public void setImportantForAutofill(int i) {}
             public void setImeOptions(int i) {}
             public void setHint(String s) {}
-            public void setTextColor(int i) {}
+            public void setTextColor(int i) { assert i == 0; }
+            public void setHighlightColor(int i) {}
+            public void setTextCursorDrawable(android.graphics.drawable.ColorDrawable c) {}
+            protected void onSelectionChanged(int a, int b) {}
             public void setHintTextColor(int i) {}
             public void setTextSize(int type, int size) {}
             public void setTranslationX(float x) {}
@@ -226,6 +231,8 @@ stubs = {
                 field.place("other");
                 field.setText("新曲");
                 assert AeriActivity.events.equals("111:Tú: canción|112:新曲|");
+                field.onSelectionChanged(0,2);
+                assert AeriActivity.events.endsWith("122:0:2|");
                 assert field.submit.run(field, EditorInfo.IME_ACTION_SEARCH, null);
                 assert !field.hasFocus() && AeriActivity.events.endsWith("keyboard-closed|");
                 System.out.println("Playlist editor movement and selection simulation OK");

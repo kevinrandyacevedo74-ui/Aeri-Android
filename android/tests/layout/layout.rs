@@ -764,3 +764,58 @@ fn native_playlist_target_takes_taps_and_keeps_focus_after_resize() {
         }
     }
 }
+
+#[path = "../../../src/android/pcm.rs"]
+mod pcm;
+
+#[test]
+fn focused_query_draws_actual_text_and_maps_android_offsets() {
+    let text = "Música 🎵 Álbum canción 1234567890";
+    assert_eq!(android_layout::query_cursor(text, 7), 7);
+    assert_eq!(android_layout::query_cursor(text, 9), 8);
+    assert_eq!(android_layout::query_cursor(text, usize::MAX), text.chars().count());
+    for width in [78., 200., 440.] {
+        let ctx = Context::default();
+        for selection in [None, Some((7, 9)), Some((1, 1))] {
+            let mut out = ctx.run_ui(RawInput::default(), |ui| {
+                let (rect, _) = ui.allocate_exact_size(vec2(width, 36.), Sense::hover());
+                android_layout::paint_query(ui, rect, text, "hint", selection,
+                    egui::FontId::proportional(14.), egui::Color32::WHITE, egui::Color32::GRAY);
+            });
+            out.textures_delta.clear();
+            assert!(out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Text(t)
+                if t.galley.text() == text && s.clip_rect.width() <= width && t.pos.x < s.clip_rect.right())));
+        }
+    }
+}
+
+#[test]
+fn pcm_reserve_keeps_stereo_order_through_a_producer_pause() {
+    use std::sync::mpsc::channel;
+    // Simulate a full queue, then block the producer, independent of host speed.
+    for rate in [44100u32, 48000] {
+        let samples = rate as usize / 100 * 2;
+        let (tx, ready) = channel();
+        let (resume, rx) = channel();
+        let src = (0..samples * 10).map(move |i| {
+            if i == samples * 8 { tx.send(()).unwrap(); rx.recv().unwrap(); }
+            i as f32 + 1.
+        });
+        let mut output = pcm::Output::prepare(src, 2.try_into().unwrap(), rate.try_into().unwrap()).ok().unwrap();
+        assert_eq!(output.rate.get(), rate);
+        ready.recv_timeout(std::time::Duration::from_secs(3)).unwrap();
+        for i in 0..samples * 8 { assert_eq!(output.next(), Some(i as f32 + 1.)); }
+        assert_eq!(output.next(), Some(0.));
+        resume.send(()).unwrap();
+        assert_eq!(output.next(), Some(0.));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        for i in samples * 8..samples * 10 {
+            loop {
+                assert!(std::time::Instant::now() < deadline);
+                let value = output.next().unwrap();
+                if value != 0. { assert_eq!(value, i as f32 + 1.); break; }
+                std::thread::yield_now();
+            }
+        }
+    }
+}

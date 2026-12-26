@@ -249,14 +249,14 @@ fn offline(app: &mut App, ui: &mut Ui) {
     ui.add_space(20.0);
     let (retry, downloads) = (crate::tr!("ui-try-again"), LibTab::Downloads.label());
     let gap = 8.0 + ui.spacing().item_spacing.x;
-    let row = widgets::pill_width(ui, retry, None) + if cfg!(target_os = "android") { 0.0 } else { gap + widgets::pill_width(ui, downloads, Some(icon::DOWNLOAD)) };
+    let row = widgets::pill_width(ui, retry, None) + gap + widgets::pill_width(ui, downloads, Some(icon::DOWNLOAD));
     let bottom = ui.horizontal_wrapped(|ui| {
         ui.add_space(((ui.available_width() - row) / 2.0).max(0.0));
         if pill(ui, retry, None, false).clicked() {
             app.refresh();
         }
         ui.add_space(8.0);
-        if !cfg!(target_os = "android") && pill(ui, downloads, Some(icon::DOWNLOAD), false).clicked() {
+        if pill(ui, downloads, Some(icon::DOWNLOAD), false).clicked() {
             app.go(Page::Library(LibTab::Downloads));
         }
     }).response.rect.bottom();
@@ -697,7 +697,7 @@ fn selection_bar(app: &mut App, ctx: &egui::Context, page: &Page, area: Rect) {
                             if button(ui, crate::tr!("ui-add-queue"), icon::LIST_MUSIC, false).clicked() {
                                 acts.extend(picked.iter().cloned().map(Action::Enqueue));
                             }
-                            if !cfg!(target_os = "android") && !matches!(page, Page::Library(LibTab::Downloads)) && button(ui, crate::tr!("settings-download"), icon::DOWNLOAD, false).clicked() {
+                            if !matches!(page, Page::Library(LibTab::Downloads)) && button(ui, crate::tr!("settings-download"), icon::DOWNLOAD, false).clicked() {
                                 acts.push(Action::DownloadMany(None, String::new(), Some(picked.clone())));
                             }
                         }
@@ -1710,9 +1710,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
         return;
     }
     let rows = Rows::new(app, now);
-    #[cfg(not(target_os = "android"))]
     let downloaded = all_downloaded(app, id);
-    #[cfg(not(target_os = "android"))]
     let run = app.download_runs.iter().find(|r| r.key == id).map(|r| (r.done, r.total, r.cancelled));
     // A playlist can be kept downloaded, signed in; an album doesn't change, so its Download is enough.
     #[cfg(not(target_os = "android"))]
@@ -1889,7 +1887,6 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                                 acts.push(Action::SaveToLibrary(Target::Playlist(save_id), !saved));
                             }
                     }
-                    #[cfg(not(target_os = "android"))]
                     if let Some((.., true)) = run {
                         // Cancelled: the songs on their way finish first.
                         pill(ui, crate::tr!("ui-stopping"), None, false);
@@ -1900,7 +1897,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                     } else if downloaded {
                         let tip = if c.is_show() { tr!("ui-all-episodes-downloaded") } else { tr!("ui-all-downloaded") };
                         pill(ui, crate::tr!("ui-downloaded"), Some(icon::CHECK), false).on_hover_text(tip);
-                    } else if !tracks.is_empty() && pill(ui, crate::tr!("settings-download"), Some(icon::DOWNLOAD), false).clicked() {
+                    } else if !tracks.is_empty() && playlist_action(ui, page, crate::tr!("settings-download"), icon::DOWNLOAD, false).clicked() {
                         // A whole list goes as it is; a partial one is fetched in full by the backend.
                         acts.push(Action::DownloadMany(Some(target.clone()), c.title.clone(), o.complete.then(|| tracks.clone())));
                     }
@@ -2414,7 +2411,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 return;
             }
             let Some(songs) = &app.downloads else { return };
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if !songs.is_empty() {
                     if pill(ui, crate::tr!("ui-play"), Some(icon::PLAY), true).clicked() {
                         app.actions.push(play_all(&app.find, &app.page, songs));
@@ -2428,9 +2425,14 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 }
                 if !songs.is_empty() {
                     select_pill(ui, &mut app.selection, &app.page);
+                    #[cfg(not(target_os = "android"))]
                     find_box_right(ui, &mut app.find, &mut app.selection, &app.page, songs);
                 }
             });
+            #[cfg(target_os = "android")]
+            if !songs.is_empty() {
+                find_tools(ui, &mut app.find, &mut app.selection, &app.page, songs, &[], false, false, &mut Vec::new(), false);
+            }
             // Side by side, as many to a line as fit at 280 wide or more.
             let mut cancel = None;
             let (gap, full) = (8.0, ui.available_width());
@@ -2620,7 +2622,7 @@ impl SettingsTab {
             #[cfg(not(target_os = "android"))]
             (tr!("settings-group-app"), &[General, Downloads, Shortcuts, Advanced, About]),
             #[cfg(target_os = "android")]
-            (tr!("settings-group-app"), &[General, Advanced, About]),
+            (tr!("settings-group-app"), &[General, Downloads, Advanced, About]),
         ]
     }
 
@@ -2961,7 +2963,7 @@ fn settings_body(app: &mut App, ui: &mut Ui, rect: Rect) {
             ui.set_width(col);
             if filtering() {
                 for tab in SettingsTab::ALL {
-                    if cfg!(target_os = "android") && matches!(tab, SettingsTab::Shortcuts | SettingsTab::Downloads) { continue; }
+                    if cfg!(target_os = "android") && tab == SettingsTab::Shortcuts { continue; }
                     FILTER.with_borrow_mut(|f| f.tab = tab.label());
                     settings_tab(app, ui, tab);
                 }
@@ -3834,7 +3836,23 @@ fn settings_videos(app: &mut App, ui: &mut Ui) {
     });
 }
 
+#[cfg(target_os = "android")]
+fn settings_downloads(_app: &mut App, ui: &mut Ui) {
+    use crate::android::music;
+    settings_section(ui, tr!("settings-downloads"), None, Some(tr!("settings-downloads-note")), |ui| {
+        let folder = music::label();
+        setting_row(ui, tr!("settings-download-folder"), Some(&folder), |ui| {
+            if pill(ui, tr!("settings-change"), Some(icon::FOLDER_OPEN), false).clicked() {
+                music::choose();
+            }
+        });
+        divider(ui);
+        setting_row(ui, tr!("settings-file-format"), Some(tr!("android-original")), |_| {});
+    });
+}
+
 /// Settings › Downloads.
+#[cfg(not(target_os = "android"))]
 fn settings_downloads(app: &mut App, ui: &mut Ui) {
     settings_section(ui, tr!("settings-downloads"), None, Some(tr!("settings-downloads-note")), |ui| {
         let folder = crate::downloads::folder().display().to_string();
@@ -5248,7 +5266,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "5.0.0".to_owned();
+        let version = "6.0.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

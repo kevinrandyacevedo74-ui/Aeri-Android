@@ -138,10 +138,9 @@ pub enum LibTab {
 }
 
 impl LibTab {
-    pub(super) const ALL: [Self; 8 + (!cfg!(target_os = "android")) as usize] = [
+    pub(super) const ALL: [Self; 9] = [
         Self::Playlists, Self::Saved, Self::Songs, Self::Albums, Self::Artists,
         Self::Podcasts, Self::History, Self::Uploads,
-        #[cfg(not(target_os = "android"))]
         Self::Downloads,
     ];
 
@@ -176,7 +175,7 @@ pub use mini::set_hwnd as set_mini_hwnd;
 
 /// Settings › General › Window › Open on: the pages the app can start on, as saved and
 /// as listed.
-pub(super) const START_PAGES: [(&str, Page); 10 + (!cfg!(target_os = "android")) as usize] = [
+pub(super) const START_PAGES: [(&str, Page); 11] = [
     ("home", Page::Home),
     ("explore", Page::Explore),
     ("library", Page::Library(LibTab::Playlists)),
@@ -187,7 +186,6 @@ pub(super) const START_PAGES: [(&str, Page); 10 + (!cfg!(target_os = "android"))
     ("podcasts", Page::Library(LibTab::Podcasts)),
     ("history", Page::Library(LibTab::History)),
     ("uploads", Page::Library(LibTab::Uploads)),
-    #[cfg(not(target_os = "android"))]
     ("downloads", Page::Library(LibTab::Downloads)),
 ];
 
@@ -213,8 +211,6 @@ fn start_choice(saved: &str) -> Page {
 /// account's Library signed out, Podcasts hidden). The pick itself stays for next time.
 fn start_page(choice: &Page, logged_in: bool, podcasts: bool) -> Page {
     match choice {
-        #[cfg(target_os = "android")]
-        Page::Library(LibTab::Downloads) => Page::Home,
         Page::Library(LibTab::Podcasts) if !podcasts => Page::Home,
         Page::Library(t) if !logged_in && *t != LibTab::Downloads => Page::Home,
         p => p.clone(),
@@ -1381,6 +1377,9 @@ impl App {
             &get("download_default").unwrap_or_default(),
             get("download_folder_per_list").is_some_and(|v| v == "1"),
             crate::downloads::FileLyrics::from_key(&get("download_lyrics").unwrap_or_default()),
+            #[cfg(target_os = "android")]
+            crate::downloads::FileFormat::Original,
+            #[cfg(not(target_os = "android"))]
             crate::downloads::FileFormat::from_key(&get("download_format").unwrap_or_default()),
             get("download_opus_only").is_some_and(|v| v == "1"),
         );
@@ -1898,7 +1897,6 @@ impl App {
             Ok("songs") => app.go(Page::Library(LibTab::Saved)),
             Ok("liked") => app.go(Page::Library(LibTab::Songs)),
             Ok("history") => app.go(Page::Library(LibTab::History)),
-            #[cfg(not(target_os = "android"))]
             Ok("downloads") => app.go(Page::Library(LibTab::Downloads)),
             Ok("settings") => app.go(Page::Settings),
             Ok("transfer") => app.go(Page::Transfer),
@@ -2004,8 +2002,6 @@ impl App {
         { self.controls_open = false; }
         // An episode's show stands where a song's artist does; it opens as the playlist it is.
         let page = match page {
-            #[cfg(target_os = "android")]
-            Page::Library(LibTab::Downloads) => Page::Home,
             Page::Artist(id) if crate::ytm::list_id(&id) != id => Page::Playlist(id),
             p => p,
         };
@@ -4130,8 +4126,6 @@ const ONLINE_WAIT_MOST: f64 = 60.0;
 fn offline_text(on_downloads: bool) -> &'static str {
     if crate::proxy::in_use() {
         crate::tr!("backend-offline-proxy")
-    } else if cfg!(target_os = "android") {
-        crate::tr!("backend-unreachable")
     } else if on_downloads {
         crate::tr!("backend-offline-in-downloads")
     } else {

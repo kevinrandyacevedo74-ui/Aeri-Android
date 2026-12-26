@@ -1,8 +1,8 @@
-# Aeri para Android · Versión 5
+# Aeri para Android · Versión 6
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Versión 5 · Búsqueda dentro de una playlist
+## Versión 6 · Búsqueda dentro de una playlist
 
 El editor se identifica por playlist y conserva su conexión con el teclado durante el ajuste del área visible. Al buscar, Aeri reserva margen bajo el campo dentro de la lista cuando es posible. Un EditText nativo gestiona la composición, la selección y el menú del portapapeles. El puente entrega la consulta completa al filtro de egui.
 
@@ -10,7 +10,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 
 - En **Ajustes → Cuenta**, elige Spotify o YouTube Music. Al validar la cuenta nueva se cierra la otra. Al migrar dos sesiones previas se conserva YouTube Music. **Conexiones** admite importar enlaces públicos de Spotify con YouTube Music conectado. Las listas privadas que requieren ambas cuentas a la vez dejan de estar disponibles para la transferencia.
 - En las playlists, la lupa abre el teclado incluso en listas cortas. El icono de copiar guarda el texto completo.
-- Desde la versión 4 se conservan los archivos anteriores sin ofrecer nuevas descargas de música. El instalador de actualizaciones se mantiene independiente.
+- Descarga una canción desde su menú o una playlist completa con su botón de descarga. Android solicita acceso a la carpeta elegida. Puedes cambiar el destino en **Ajustes → Descargas** y ver las canciones en **Biblioteca → Descargas**.
 - Inicio muestra el estado del ahorro de datos. Está desactivado de forma predeterminada en instalaciones nuevas y se respeta la preferencia anterior al actualizar.
 - En **Ajustes → General → Red**, el ahorro de datos mantiene audio, letras y portadas estáticas tanto con Wi-Fi como con datos móviles. Desactívalo para recuperar los controles de vídeo.
 - Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
@@ -26,6 +26,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 3.0.0 | `3.0.0-android.11` | 11 |
 | 4.0.0 | `4.0.0-android.12` | 12 |
 | 5.0.0 | `5.0.0-android.13` | 13 |
+| 6.0.0 | `6.0.0-android.14` | 14 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
@@ -79,7 +80,7 @@ El verificador también ejecuta las pruebas originales del modelo, la cola y el 
 
 ## Comprobación del teclado
 
-1. Instala la versión 5 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
+1. Instala la versión 6 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
 2. En vertical y horizontal, toca el filtro con un teclado alto y con uno compacto. Comprueba que mantiene el foco, que la consulta sigue visible y que los resultados se filtran al escribir.
 3. Mantén pulsada la consulta, pégala de nuevo y comprueba los acentos. Prueba también las acciones del portapapeles desde el teclado si este las ofrece.
 4. Cierra el teclado, desplázate por los resultados y abre otra playlist. Comprueba que la consulta y el foco no pasan a la siguiente lista.
@@ -97,7 +98,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 2. Alternar navegación con botones y gestos desde los ajustes del sistema. Verificar la cámara frontal, la isla, los bordes laterales, la barra de tareas y el teclado en horizontal. Comparar con escritorio usando el mismo tema y los mismos contenidos. Girar con la búsqueda, el teclado, un menú, la cola y los ajustes abiertos. Probar pantalla dividida, títulos largos, zoom y navegación gestual. Comprobar que cada control sigue visible o accesible y que la rotación conserva el estado.
 3. Probar inicio, cancelación, persistencia y cierre de sesión con cuentas de prueba. Registrar los rechazos del proveedor sin registrar datos de sesión. Verificar biblioteca, listas y favoritos.
 4. Saltar rápidamente entre canciones con carátulas diferentes y comprobar en la notificación, la pantalla de bloqueo y la isla del fabricante que ninguna carátula anterior persiste. Repetir sin conexión con pistas descargadas. Reproducir varias pistas seguidas, buscar dentro de una canción, cambiar la velocidad, abrir letras y vídeo. Bloquear la pantalla, usar auriculares y la notificación, interrumpir con otra fuente de audio y volver desde imagen en imagen.
-5. Verificar la ausencia de acciones de descarga de música, la reproducción de archivos guardados, importación de letras, temas y exportaciones. Comprobar cancelación del selector y falta de espacio.
+5. Verificar las descargas individuales y de playlists, el acceso a la carpeta tras reiniciar, la reproducción de archivos guardados, importación de letras, temas y exportaciones. Comprobar cancelación del selector y falta de espacio.
 6. Comparar esta compilación y la anterior en el mismo equipo y con la misma conexión. Medir el tiempo hasta la primera imagen y las pausas a 360p, 480p, 720p y 1080p. Probar búsquedas al inicio y al final del vídeo y cambios de calidad. Medir arranque, tiempos de fotograma, batería, memoria y cortes de audio durante desplazamiento, rotación y reproducción prolongada. Comparar cada incidencia con la misma versión de escritorio.
 
 En el entorno de compilación no había dispositivo Android ni emulador operativo. Tampoco se ejecutó la suite completa de escritorio, que requiere dependencias de desarrollo de ALSA, GTK y WebKitGTK en Linux.

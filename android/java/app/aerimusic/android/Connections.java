@@ -46,6 +46,8 @@ final class Connections extends ConnectivityManager.NetworkCallback {
         if (network.equals(route)) publish(null, null);
     }
 
+    long snapshot() { return (epoch << 4) | flags; }
+
     void resume() { refresh(); }
 
     void saver(boolean enabled) {

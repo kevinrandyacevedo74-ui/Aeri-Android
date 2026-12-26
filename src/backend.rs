@@ -1015,7 +1015,7 @@ pub struct OtherVersions {
 
 /// Songs of an album or playlist downloaded at once (each over `stream::WORKERS`
 /// connections, behind the playing song).
-const DOWNLOADS_AT_ONCE: usize = 2;
+const DOWNLOADS_AT_ONCE: usize = if cfg!(target_os = "android") { 1 } else { 2 };
 
 /// One automatic download request, until the backend queues it or asks for confirmation.
 #[derive(Clone)]
@@ -1648,8 +1648,6 @@ impl Backend {
 
     fn send(&self, req: Req, load: Option<u64>) {
         #[cfg(target_os = "android")]
-        if matches!(req, Req::Download { .. } | Req::DownloadMany { .. }) { return; }
-        #[cfg(target_os = "android")]
         if crate::android::network::saving() && matches!(req, Req::VideoStream { .. } | Req::Canvas(_) | Req::MusicVideo(_)) {
             return;
         }
@@ -2146,7 +2144,7 @@ impl Backend {
                 Req::Download { track: t, for_video } => {
                     #[cfg(target_os = "android")]
                     let Some(permit) = crate::android::network::permit(t.title.clone()).await else { return Ok(None) };
-                    let save = self.download(&t, for_video.clone(), false, None, &|| false);
+                    let save = self.download(&t, for_video.clone(), cfg!(target_os = "android"), None, &|| false);
                     #[cfg(target_os = "android")]
                     let save = crate::android::network::guarded(permit, save);
                     let (path, _) = save.await?;
@@ -3256,6 +3254,12 @@ impl Backend {
         let report = (report && self.is_logged_in() && reports_plays()).then(|| (self.clone(), video_id.to_owned()));
         let open = move || -> anyhow::Result<crate::audio::TrackDecoder> {
             let mut d = stream::decoder(shared.clone(), seek)?;
+            // Start with a contiguous reserve on a cold connection. Don't delay
+            // a seek, a local file or a track whose prefetch is already ready.
+            #[cfg(target_os = "android")]
+            if !seek && !shared.is_complete() && shared.head_in_memory() < std::time::Duration::from_secs(5) {
+                shared.warm_head(std::time::Duration::from_millis(650));
+            }
             if seek {
                 rodio::Source::try_seek(&mut d, at).map_err(|e| anyhow::anyhow!("seek: {e}"))?;
             }

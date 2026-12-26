@@ -24,6 +24,7 @@ public final class AeriActivity extends NativeActivity {
     private boolean voicePending, voiceAfterResume;
     private Edges edges;
     static native void command(String event, long position);
+    private MusicTree music;
     private final Documents documents = new Documents(this);
     private final Handler main = new Handler(Looper.getMainLooper());
     private Dialog browser;
@@ -142,6 +143,7 @@ public final class AeriActivity extends NativeActivity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         AppLanguage.restore(this);
+        music = new MusicTree(this);
         connections = new Connections(this);
         try { UpdateJob.schedule(this); }
         catch (RuntimeException e) { android.util.Log.w("Aeri", "JobScheduler unavailable"); }
@@ -195,6 +197,7 @@ public final class AeriActivity extends NativeActivity {
             }
             return;
         }
+        music.finish(request, result, intent);
         documents.finish(request, result, intent);
     }
 
@@ -225,6 +228,7 @@ public final class AeriActivity extends NativeActivity {
         command("pip", 0);
         Playback.stop(this);
         if (browser != null) browser.dismiss();
+        music.cancel();
         documents.cancel();
         connections.close();
         super.onDestroy();
@@ -234,7 +238,14 @@ public final class AeriActivity extends NativeActivity {
     public String request(String op, String arg) throws Exception {
         switch (op) {
             case "system-languages": return android.content.res.Resources.getSystem().getConfiguration().getLocales().toLanguageTags();
-            case "download-permit": return ""; // Music downloads are unavailable on Android.
+            case "download-permit": return music.permit(arg, connections);
+            case "music-choose": music.choose(true); return music.label();
+            case "music-label": return music.label();
+            case "music-store": return music.store(new java.io.File(arg));
+            case "music-open": return music.open(arg);
+            case "music-exists": return music.exists(arg) ? "1" : "0";
+            case "music-delete": music.delete(arg); return "";
+            case "music-browse": main.post(() -> music.browse(arg)); return "";
             case "launcher": return Launcher.select(this, arg);
             case "mic-access":
                 if (allowed()) return foreground ? "ok" : "inactive";

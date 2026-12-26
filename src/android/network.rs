@@ -47,7 +47,9 @@ pub async fn until_saving() {
 // or queue lock is held across the prompt.
 pub async fn permit(title: String) -> Option<u64> {
     tokio::task::spawn_blocking(move || {
-        super::call("download-permit", &title).ok()?.parse().ok()
+        let permit = super::call("download-permit", &title).ok()?.parse().ok();
+        super::music::refresh();
+        permit
     }).await.ok().flatten()
 }
 
