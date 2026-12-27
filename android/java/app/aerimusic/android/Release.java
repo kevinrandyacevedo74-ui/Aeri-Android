@@ -9,6 +9,9 @@ import java.util.Arrays;
 
 final class Release {
     static final String REPO = "kevinrandyacevedo74-ui/Aeri-Android";
+    static final String LATEST_PAGE = "https://github.com/" + REPO + "/releases/latest";
+    String page() { return "https://github.com/" + REPO + "/releases/tag/" + tag; }
+
     static final String APK = "Aeri-Android-arm64.apk";
     static final long LIMIT = 128L * 1024 * 1024;
     final String tag, digest;

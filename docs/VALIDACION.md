@@ -1,14 +1,14 @@
-# Verificación de Aeri Android 7
+# Verificación de Aeri Android 8
 
-El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py version7.apk version6.apk version5.apk version4.apk version3.apk version2.apk version1.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
+El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py version8.apk version7.apk version6.apk version5.apk version4.apk version3.apk version2.apk version1.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
 
 | Área | Qué se comprueba |
 | --- | --- |
-| Interfaz, eventos y servicios de música | 43 pruebas de geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
+| Interfaz, eventos y servicios de música | 50 pruebas de limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
 | Cola y modelo | 72 pruebas del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
 | Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
-| Red y actualizaciones | 431 comprobaciones Java de transporte, validación, consentimiento, carpetas, límites, versión, URL, SHA-256, compatibilidad y decisión de firma. Además se simula la conexión inicial sin red, la validación de Wi-Fi, el cambio a datos móviles y la persistencia de la preferencia de ahorro. |
+| Red y actualizaciones | 458 comprobaciones Java de frecuencia de audio, reanudación de descargas, transporte, validación, consentimiento, carpetas, límites, versión, URL, SHA-256, compatibilidad y decisión de firma. Además se simula la conexión inicial sin red, la validación de Wi-Fi, el cambio a datos móviles y la persistencia de la preferencia de ahorro. |
 | Idiomas | Correspondencia de 29 recursos nativos y 16 mensajes específicos en 23 idiomas. Presencia de las 1.899 claves en español y comprobación de sus variables. |
 | Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y segmentos de 16 KiB. |
 
@@ -22,14 +22,19 @@ El proveedor de documentos simulado comprueba el permiso de lectura y escritura,
 
 Cuatro pruebas comprueban los límites de precarga con datos móviles, la prioridad de cada lector al adelantar y retroceder, la reutilización de bloques durante una reproducción completa y los intervalos de dibujo con distintas velocidades y anchos de pantalla.
 
-El verificador compara la firma del APK con las de las seis versiones previas y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
+Se simulan salidas multimedia de 44,1 y 48 kHz, frecuencias no declaradas y formatos de voz. La prueba de reserva comprueba ambos canales antes y después de la interrupción, incluidas las rampas de 2 ms. Para el APK se comprueban respuestas completas y parciales, rangos incorrectos, pérdida de red, contenido incompleto, bytes sobrantes y archivos alterados.
+
+El verificador compara la firma del APK con las de las siete versiones previas y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
 
 Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validación-pendiente-en-dispositivo), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 
 
-## Pruebas manuales de la versión 7
+## Pruebas manuales de la versión 8
 
-- Con el mismo teléfono, brillo, volumen, señal y estado de caché, compara las versiones 6 y 7. Repite una lista completa y otra con saltos frecuentes. Anota los bytes móviles por aplicación, el consumo de batería, la temperatura y los cortes de audio. Repite con Wi-Fi y cambia de red durante una pista.
+- Compara una misma pista autorizada por altavoz, A2DP y Bluetooth LE donde esté disponible. Alterna entre canciones, pausa, reanuda, cambia de salida y comprueba la sincronización del vídeo con y sin ecualizador.
+- Abre la publicación desde Actualizaciones y desde el aviso. Con una versión posterior disponible, corta el Wi-Fi durante la descarga, vuelve a comprobarla y revisa el porcentaje. Prueba el regreso desde el permiso de instalación y la cancelación.
+
+- Con el mismo teléfono, brillo, volumen, señal y estado de caché, compara las versiones 7 y 8. Repite una lista completa y otra con saltos frecuentes. Anota los bytes móviles por aplicación, el consumo de batería, la temperatura y los cortes de audio. Repite con Wi-Fi y cambia de red durante una pista.
 - Bloquea la pantalla mientras ves vídeo, vuelve a la aplicación y comprueba el vídeo y el audio. Repite con PiP visible y con el visualizador. Pausa durante más de cinco segundos y reanuda desde la notificación. Comprueba también la salida Bluetooth y el cambio automático de canción.
 
 - Con el filtro de una playlist junto al teclado, selecciona una palabra, desplázate y comprueba que puedes seguir escribiendo, copiar y pegar. Repite en horizontal, con teclado flotante y en tablet.
@@ -38,7 +43,7 @@ Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validac
 - Actualiza con ambas sesiones abiertas y comprueba que queda YouTube Music. Cancela el acceso a Spotify y verifica la sesión previa. Completa el acceso, reinicia y comprueba que solo queda Spotify. Repite en sentido inverso y prueba un enlace público en Conexiones.
 - Descarga un archivo propio y una playlist autorizada. Cancela primero el selector, elige después una subcarpeta en Música y comprueba que los archivos están allí. Reinicia en modo avión, reproduce una canción, cambia de carpeta y prueba un archivo guardado antes de actualizar. Repite tras revocar el permiso.
 - Comprueba la visibilidad de una consulta larga mientras escribes, desplazas el cursor y seleccionas texto en ambos temas.
-- Escucha pistas completas por altavoz y Bluetooth durante otra descarga y con la pantalla apagada. Compara los cortes de audio con la versión 6 en las mismas condiciones.
+- Escucha pistas completas por altavoz y Bluetooth durante otra descarga y con la pantalla apagada. Compara los cortes de audio con la versión 7 en las mismas condiciones.
 - Desconecta la red antes de iniciar una canción. Comprueba que queda seleccionada, recupera la red y pulsa Reproducir. Cambia de canción durante el reintento para descartar respuestas antiguas. Verifica el avance normal al finalizar y repite con la pantalla bloqueada.
 - Con ahorro, alterna entre Wi-Fi y datos móviles. Comprueba el audio y las letras y verifica que no se transfieran segmentos de vídeo. Desactívalo y compara el tiempo hasta el primer fotograma con la misma pista y red.
 - Interrumpe el Wi-Fi durante una descarga de actualización y antes de instalar. Confirma que la descarga no sigue por datos móviles. Prueba la recuperación con y sin permiso para instalar, incluidas las versiones anteriores a Android 12.

@@ -45,7 +45,7 @@ public class MobileTest {
 
     private static void release(File root) throws Exception {
         String digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        Release r = new Release("v7.0.0-android.15", digest, 3);
+        Release r = new Release("v8.0.0-android.16", digest, 3);
         byte[] sha = MessageDigest.getInstance("SHA-256").digest("abc".getBytes("UTF-8"));
         check(r.matches(sha, 3));
         check(!r.matches(sha, 2));
@@ -59,7 +59,7 @@ public class MobileTest {
         Files.delete(apk.toPath());
         sha[1] ^= 1;
         check(!r.matches(sha, 3));
-        for (String tag : new String[]{"android.10", "../", "v7.0.0-android.15/beta", "v7.0.0-android.0"}) {
+        for (String tag : new String[]{"android.10", "../", "v8.0.0-android.16/beta", "v8.0.0-android.0"}) {
             try { new Release(tag, digest, 3); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
@@ -71,16 +71,16 @@ public class MobileTest {
             try { new Release(r.tag, digest, size); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
-        String n = "7.0.0-android.15";
-        check(r.compatible("a","a",14,15,n,28,28,true,true));
-        check(!r.compatible("a","a",15,15,n,28,28,true,true));
-        check(!r.compatible("a","a",16,15,n,28,28,true,true));
-        check(!r.compatible("a","a",14,16,n,28,28,true,true));
-        check(!r.compatible("a","b",14,15,n,28,28,true,true));
-        check(!r.compatible("a","a",14,15,n,28,29,true,true));
-        check(!r.compatible("a","a",14,15,n,28,28,false,true));
-        check(!r.compatible("a","a",14,15,n,28,28,true,false));
-        check(!r.compatible("a","a",14,15,"other",28,28,true,true));
+        String n = "8.0.0-android.16";
+        check(r.compatible("a","a",15,16,n,28,28,true,true));
+        check(!r.compatible("a","a",16,16,n,28,28,true,true));
+        check(!r.compatible("a","a",17,16,n,28,28,true,true));
+        check(!r.compatible("a","a",15,17,n,28,28,true,true));
+        check(!r.compatible("a","b",15,16,n,28,28,true,true));
+        check(!r.compatible("a","a",15,16,n,28,29,true,true));
+        check(!r.compatible("a","a",15,16,n,28,28,false,true));
+        check(!r.compatible("a","a",15,16,n,28,28,true,false));
+        check(!r.compatible("a","a",15,16,"other",28,28,true,true));
         check(Release.trusted(URI.create(r.url()).toURL()));
         check(Release.trusted(URI.create("https://release-assets.githubusercontent.com/file").toURL()));
         check(!Release.trusted(URI.create("http://github.com/file").toURL()));
@@ -89,10 +89,68 @@ public class MobileTest {
         check(!Release.trusted(URI.create("https://github.com:8000/file").toURL()));
     }
 
+    private static void outputRates() {
+        check("44100".equals(MediaRate.choose("48000", new int[]{16000,44100})));
+        check("48000".equals(MediaRate.choose("44100", new int[]{48000,96000})));
+        check("44100".equals(MediaRate.choose("44100", new int[]{44100,48000})));
+        check("48000".equals(MediaRate.choose("48000", new int[]{44100,48000})));
+        check("44100".equals(MediaRate.choose("44100", null)));
+        check("48000".equals(MediaRate.choose(null, new int[]{})));
+        check("48000".equals(MediaRate.choose("8000", new int[]{8000,16000})));
+    }
+
+    private static void resume(File dir) throws Exception {
+        Release r = new Release("v8.0.0-android.16",
+            "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", 3);
+        check(r.page().equals("https://github.com/" + Release.REPO + "/releases/tag/" + r.tag));
+        check(Release.LATEST_PAGE.equals("https://github.com/" + Release.REPO + "/releases/latest"));
+        File partial = UpdateTransfer.partial(dir, r);
+        byte[] content = new byte[]{97, 98, 99};
+        java.util.List<Integer> steps = new java.util.ArrayList<>();
+        try {
+            UpdateTransfer.write(new ByteArrayInputStream(content, 0, 2), partial, 0, 3, () -> {}, steps::add);
+            check(false);
+        } catch (EOFException expected) { check(partial.length() == 2); }
+        long start = UpdateTransfer.start(206, 2, 3, "bytes 2-2/3", 1);
+        check(start == 2);
+        UpdateTransfer.write(new ByteArrayInputStream(content, 2, 1), partial, start, 3, () -> {}, steps::add);
+        check(steps.equals(java.util.Arrays.asList(66,100)));
+        check(r.cached(partial, () -> false));
+        Files.write(partial.toPath(), new byte[]{11, 22});
+        UpdateTransfer.write(new ByteArrayInputStream(content, 2, 1), partial, start, 3, () -> {}, steps::add);
+        check(!r.cached(partial, () -> false));
+        start = UpdateTransfer.start(200, 2, 3, null, 3);
+        check(start == 0);
+        UpdateTransfer.write(new ByteArrayInputStream(content), partial, start, 3, () -> {}, steps::add);
+        check(r.cached(partial, () -> false));
+        for (String range : new String[]{null, "bytes 0-2/3", "bytes 2-3/4", "bytes 2-2/*"}) {
+            try { UpdateTransfer.start(206, 2, 3, range, 1); check(false); }
+            catch (java.net.ProtocolException expected) { check(true); }
+        }
+        for (int status : new int[]{200, 206, 416, 503}) {
+            try { UpdateTransfer.start(status, 2, 3, "bytes 2-2/3", 2); check(false); }
+            catch (IOException expected) { check(true); }
+        }
+        try {
+            UpdateTransfer.write(new ByteArrayInputStream(content), partial, 0, 3,
+                () -> { throw new IOException("lost Wi-Fi"); }, steps::add);
+            check(false);
+        } catch (IOException expected) { check(r.cached(partial, () -> false)); }
+        try {
+            UpdateTransfer.write(new ByteArrayInputStream(content), partial, 0, 2, () -> {}, steps::add);
+            check(false);
+        } catch (java.net.ProtocolException expected) { check(partial.length() == 0); }
+        Release different = new Release(r.tag, r.digest.replace("ba78", "aa78"), 3);
+        File next = UpdateTransfer.partial(dir, different);
+        check(!partial.exists() && !next.equals(partial));
+    }
+
     public static void main(String[] args) throws Exception {
+        outputRates();
+        resume(new File(args[0]));
         routes();
         folders(new File(args[0]));
         release(new File(args[0]));
-        System.out.println("Mobile network, folder and update checks passed: " + count);
+        System.out.println("Mobile audio, network, folder and update checks passed: " + count);
     }
 }

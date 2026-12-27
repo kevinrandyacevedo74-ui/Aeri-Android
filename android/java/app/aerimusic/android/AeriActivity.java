@@ -235,8 +235,38 @@ public final class AeriActivity extends NativeActivity {
     }
 
     // JNI calls arrive on Rust threads. Browser and document requests wait on workers only.
+    // Ask about the media route, not every paired headset. Leave codec and
+    // routing decisions to Android, including calls and noisy-device handling.
+    private String mediaRate() {
+        AudioManager audio = getSystemService(AudioManager.class);
+        String preferred = audio.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE);
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                android.media.AudioAttributes music = new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build();
+                for (android.media.AudioDeviceInfo device : audio.getAudioDevicesForAttributes(music)) {
+                    switch (device.getType()) {
+                        case android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP:
+                        case android.media.AudioDeviceInfo.TYPE_BLE_HEADSET:
+                        case android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER:
+                        case android.media.AudioDeviceInfo.TYPE_BLE_BROADCAST:
+                            return MediaRate.choose(preferred, device.getSampleRates());
+                    }
+                }
+            } catch (RuntimeException ignored) { /* Route details unavailable on this device. */ }
+        }
+        return MediaRate.choose(preferred, null);
+    }
+
     public String request(String op, String arg) throws Exception {
         switch (op) {
+            case "media-rate": return mediaRate();
+            case "pcm-priority":
+                // Called synchronously by the decoder worker, never the UI.
+                try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO); }
+                catch (RuntimeException ignored) { /* Some vendors restrict priority changes. */ }
+                return "";
             case "system-languages": return android.content.res.Resources.getSystem().getConfiguration().getLocales().toLanguageTags();
             case "download-permit": return music.permit(arg, connections);
             case "music-choose": music.choose(true); return music.label();
@@ -305,6 +335,9 @@ public final class AeriActivity extends NativeActivity {
                     break;
                 case "data-saver": connections.saver("1".equals(arg)); break;
                 case "voice": voice(); break;
+                case "release-page":
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Release.LATEST_PAGE)));
+                    break;
                 case "updates": startActivity(new Intent(this, UpdateActivity.class)); break;
                 case "playlist-field": filter.place(arg); break;
                 case "playlist-close": filter.close(); break;

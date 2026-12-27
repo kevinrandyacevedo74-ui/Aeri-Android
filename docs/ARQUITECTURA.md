@@ -76,7 +76,7 @@ La [política de red](../src/android/policy.rs) limita las lecturas anticipadas 
 
 Al dejar de dibujar, el bucle nativo libera el decodificador de vídeo y suspende el análisis del espectro. El PiP visible mantiene su superficie. En páginas estáticas, el [temporizador](../src/ui/android_schedule.rs) solicita actualizar el progreso cada 100 a 250 ms. Tras cinco segundos sin actividad se cierra la salida de audio local, que se abre al reanudar. Los altavoces remotos mantienen el intervalo de 30 segundos.
 
-En Android, [la salida PCM](../src/android/pcm.rs) mantiene una reserva acotada de unos 80 ms a las frecuencias habituales. El mezclador y los efectos se ejecutan fuera de la llamada de audio del dispositivo. Si la canción empieza con menos de cinco segundos disponibles, la preparación inicial puede esperar hasta 650 ms por el segundo bloque. Los archivos locales completos y los saltos de posición omiten esa espera.
+En Android, [la salida PCM](../src/android/pcm.rs) mantiene una reserva acotada de unos 120 ms a las frecuencias habituales. La salida predeterminada usa el búfer adaptable de AAudio y consulta la frecuencia multimedia del sistema. En Android 13 o posterior se tiene en cuenta la salida A2DP o LE activa cuando declara sus frecuencias. El hilo que prepara las muestras solicita prioridad de audio. Si la reserva se agota, una rampa de 2 ms por canal reduce los chasquidos sin avanzar la fuente. El mezclador y los efectos se ejecutan fuera de la llamada de audio del dispositivo. Si la canción empieza con menos de cinco segundos disponibles, la preparación inicial puede esperar hasta 650 ms por el segundo bloque. Los archivos locales completos y los saltos de posición omiten esa espera.
 
 ## Descargas de música
 
@@ -85,6 +85,8 @@ En Android, [la salida PCM](../src/android/pcm.rs) mantiene una reserva acotada 
 El escritor original prepara el archivo temporal con las etiquetas y la portada. [El puente de documentos](../src/android/music.rs) publica el archivo en el directorio elegido y guarda una referencia privada a su URI. Las letras se conservan por separado para escucharlas sin conexión. El reproductor abre el descriptor del proveedor y también admite los archivos privados de versiones anteriores. Los APK de actualización tienen un flujo independiente.
 
 ## Actualizaciones
+
+[UpdateTransfer](../android/java/app/aerimusic/android/UpdateTransfer.java) identifica el archivo parcial por el SHA-256 esperado. Solo añade bytes si el servidor confirma el intervalo exacto. Si devuelve el cuerpo completo, la escritura comienza desde cero. La descarga manual y la programada comparten la misma exclusión mutua. El proveedor de instalación únicamente expone el APK después de verificarlo completo.
 
 [UpdateJob](../android/java/app/aerimusic/android/UpdateJob.java) se ejecuta en un proceso independiente del motor de audio. La tarea periódica persiste tras reiniciar el dispositivo y requiere Wi-Fi. La consulta comprueba además que Android haya validado el acceso a Internet. Si se deniegan las notificaciones, el aviso se puede mostrar al volver a la aplicación.
 

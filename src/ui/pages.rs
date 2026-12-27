@@ -3102,6 +3102,12 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
                         crate::android::send("updates", "");
                     }
                 });
+                divider(ui);
+                setting_row(ui, tr!("window-release-notes-github"), None, |ui| {
+                    if pill(ui, tr!("settings-open"), None, false).clicked() {
+                        crate::android::send("release-page", "");
+                    }
+                });
             });
             settings_about(app, ui);
             if !filtering() {
@@ -5266,7 +5272,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "7.0.0".to_owned();
+        let version = "8.0.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

@@ -1325,6 +1325,8 @@ impl Output {
         let config = device.and_then(|d| d.default_output_config().ok());
         let channels = config.as_ref().and_then(|c| std::num::NonZero::new(output_channels(c.channels()))).unwrap_or(std::num::NonZero::new(2).unwrap());
         let rate = config.as_ref().and_then(|c| std::num::NonZero::new(c.sample_rate())).unwrap_or(std::num::NonZero::new(48_000).unwrap());
+        #[cfg(target_os = "android")]
+        let rate = if card(&destination).is_none() { crate::android::pcm::media_rate().unwrap_or(rate) } else { rate };
         let (mixer, source) = rodio::mixer::mixer(channels, rate);
         let lost = Arc::new(AtomicBool::new(false));
         if destination.is_remote() {
@@ -1558,6 +1560,20 @@ impl Output {
         if stereo_sink.is_some() {
             log::info!("audio: {default_channels}-channel output device opened as stereo");
         }
+        // AAudio can tune its buffer after underruns only with Default.
+        // Prefer the active music route. Keep the existing fallback chain for
+        // devices that refuse this format and for explicitly selected cards.
+        #[cfg(target_os = "android")]
+        let stereo_sink = stereo_sink.or_else(|| {
+            if card(&self.destination).is_some() { return None; }
+            let mut builder = DeviceSinkBuilder::from_device(device.clone()).ok()?
+                .with_channels(std::num::NonZeroU16::new(2)?)
+                .with_buffer_size(rodio::cpal::BufferSize::Default);
+            if let Some(rate) = crate::android::pcm::media_rate() {
+                builder = builder.with_sample_rate(rate);
+            }
+            builder.with_error_callback(on_error.clone()).open_stream().ok()
+        });
         let opened = match stereo_sink {
             Some(s) => Ok(s),
             None => DeviceSinkBuilder::from_device(device).and_then(|b| b.with_error_callback(on_error).open_sink_or_fallback()),
@@ -2040,6 +2056,12 @@ impl Iterator for Bridge {
                 if st.boosts() {
                     self.limiter.boost();
                 }
+            }
+            // Protect stereo peaks before the final clamp and Bluetooth
+            // encoding, including when normalization is off.
+            #[cfg(target_os = "android")]
+            if self.frame.iter().any(|s| s.abs() > 1.0) {
+                self.limiter.boost();
             }
             // A song with its vocal turned down can peak where the vocal used to cancel out.
             if crate::sing::engaged() {

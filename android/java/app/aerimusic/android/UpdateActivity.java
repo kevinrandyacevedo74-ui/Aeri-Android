@@ -12,6 +12,7 @@ public final class UpdateActivity extends Activity {
     private Updates transfer;
     private AlertDialog progress;
     private Release release;
+    private AlertDialog prompt;
 
     @Override protected void onCreate(Bundle state) {
         AppLanguage.restore(this);
@@ -28,9 +29,11 @@ public final class UpdateActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     progress.dismiss();
-                    if (r == null || r.code <= installed) { message(R.string.no_new); return; }
+                    if (r == null) { message(R.string.update_error); return; }
+                    if (r.code <= installed) { message(R.string.no_new); return; }
                     release = r;
-                    new AlertDialog.Builder(this).setTitle(getString(R.string.update_title, r.tag))
+                    prompt = new AlertDialog.Builder(this).setTitle(getString(R.string.update_title, r.tag))
+                        .setNeutralButton("GitHub", (d,i) -> openPage())
                         .setMessage(R.string.install_question)
                         .setPositiveButton(R.string.download, (d,i) -> start())
                         .setNegativeButton(android.R.string.cancel, (d,i) -> finish())
@@ -40,6 +43,16 @@ public final class UpdateActivity extends Activity {
         }, "aeri-release-info").start();
     }
 
+    private void openPage() {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW,
+                Uri.parse(release == null ? Release.LATEST_PAGE : release.page())));
+        } catch (RuntimeException missing) {
+            Toast.makeText(this, R.string.update_error, Toast.LENGTH_LONG).show();
+        }
+        finish();
+    }
+
     private void start() {
         progress = new AlertDialog.Builder(this).setMessage(R.string.verifying)
             .setNegativeButton(android.R.string.cancel, (d,i) -> finish())
@@ -47,7 +60,10 @@ public final class UpdateActivity extends Activity {
         Updates run = transfer;
         new Thread(() -> {
             try {
-                run.download(this, release);
+                run.download(this, release, percent -> runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && progress.isShowing())
+                        progress.setMessage(getString(R.string.verifying) + " " + percent + " %");
+                }));
                 runOnUiThread(this::offer);
             } catch (Exception e) { runOnUiThread(() -> message(R.string.update_error)); }
         }, "aeri-verify-update").start();
@@ -57,7 +73,7 @@ public final class UpdateActivity extends Activity {
         if (isFinishing() || isDestroyed()) return;
         progress.dismiss();
         if (getPackageManager().canRequestPackageInstalls()) install();
-        else new AlertDialog.Builder(this).setMessage(R.string.install_permission)
+        else prompt = new AlertDialog.Builder(this).setMessage(R.string.install_permission)
             .setPositiveButton(android.R.string.ok, (d,i) -> {
                 try {
                     startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -69,7 +85,13 @@ public final class UpdateActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
-        if (code == permission) install();
+        if (code == permission) {
+            if (!getPackageManager().canRequestPackageInstalls()) { finish(); return; }
+            // Settings may have been open for a while. Recheck the private
+            // cached APK and the Wi-Fi route before invoking the installer.
+            transfer = new Updates(this);
+            start();
+        }
     }
 
     private void install() {
@@ -85,13 +107,17 @@ public final class UpdateActivity extends Activity {
 
     private void message(int text) {
         if (isFinishing() || isDestroyed()) return;
-        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
-        finish();
+        progress.dismiss();
+        prompt = new AlertDialog.Builder(this).setMessage(text)
+            .setPositiveButton(android.R.string.ok, (d,i) -> finish())
+            .setNeutralButton("GitHub", (d,i) -> openPage())
+            .setOnCancelListener(d -> finish()).show();
     }
 
     @Override protected void onDestroy() {
         if (transfer != null) transfer.cancel();
         if (progress != null) progress.dismiss();
+        if (prompt != null) prompt.dismiss();
         super.onDestroy();
     }
 }

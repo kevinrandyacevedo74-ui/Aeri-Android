@@ -792,33 +792,40 @@ fn focused_query_draws_actual_text_and_maps_android_offsets() {
 #[test]
 fn pcm_reserve_keeps_stereo_order_through_a_producer_pause() {
     use std::sync::mpsc::channel;
-    // Simulate a full queue, then block the producer, independent of host speed.
+    use std::time::Duration;
     for rate in [44100u32, 48000] {
-        let samples = rate as usize / 100 * 2;
+        let block = rate as usize / 100 * 2;
+        let buffered = block * 12;
+        let ramp = rate as usize / 500;
         let (tx, ready) = channel();
         let (resume, rx) = channel();
-        let src = (0..samples * 10).map(move |i| {
-            if i == samples * 8 { tx.send(()).unwrap(); rx.recv().unwrap(); }
-            i as f32 + 1.
+        let value = |i: usize| (1 + i % 64) as f32 / 128.0 * if i % 2 == 0 { 1.0 } else { -1.0 };
+        let src = (0..buffered + block * 2).map(move |i| {
+            if i == buffered { tx.send(()).unwrap(); rx.recv().unwrap(); }
+            if i == buffered + block { tx.send(()).unwrap(); }
+            value(i)
         });
         let mut output = pcm::Output::prepare(src, 2.try_into().unwrap(), rate.try_into().unwrap()).ok().unwrap();
         assert_eq!(output.rate.get(), rate);
-        ready.recv_timeout(std::time::Duration::from_secs(3)).unwrap();
-        for i in 0..samples * 8 { assert_eq!(output.next(), Some(i as f32 + 1.)); }
-        assert_eq!(output.next(), Some(0.));
+        assert_eq!(pcm::RESERVE_MS, 120);
+        ready.recv_timeout(Duration::from_secs(3)).unwrap();
+        for i in 0..buffered { assert_eq!(output.next(), Some(value(i))); }
+        for i in 0..ramp {
+            let gain = (ramp - i - 1) as f32 / ramp as f32;
+            for c in 0..2 { assert_eq!(output.next(), Some(value(buffered - 2 + c) * gain)); }
+        }
+        for _ in 0..(ramp * 2) { assert_eq!(output.next(), Some(0.)); }
         resume.send(()).unwrap();
-        assert_eq!(output.next(), Some(0.));
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-        for i in samples * 8..samples * 10 {
-            loop {
-                assert!(std::time::Instant::now() < deadline);
-                let value = output.next().unwrap();
-                if value != 0. { assert_eq!(value, i as f32 + 1.); break; }
-                std::thread::yield_now();
-            }
+        ready.recv_timeout(Duration::from_secs(3)).unwrap();
+        for i in 0..block {
+            let gain = ((i / 2 + 1) as f32 / ramp as f32).min(1.);
+            assert_eq!(output.next(), Some(value(buffered + i) * gain));
         }
     }
 }
+
+#[path = "../../../src/audio/limiter.rs"]
+mod limiter;
 
 #[test]
 fn cellular_limits_only_active_playback() {

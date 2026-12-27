@@ -6,7 +6,7 @@ import android.net.*;
 import android.os.Build;
 import java.io.*;
 import java.net.*;
-import java.security.MessageDigest;
+import java.util.function.IntConsumer;
 import java.util.Arrays;
 import java.util.zip.ZipFile;
 import org.json.*;
@@ -41,7 +41,9 @@ final class Updates {
     }
 
     // Bind even redirects to this network. Never retry on the new default route.
-    private long transfer(String address, OutputStream out, long limit, MessageDigest hash) throws IOException {
+    private void transfer(String address, ByteArrayOutputStream metadata, File partial,
+                          long limit, IntConsumer progress) throws IOException {
+        long offset = partial == null ? 0 : partial.length();
         URL url = new URL(address);
         for (int i = 0; i < 5; ++i) {
             check();
@@ -54,26 +56,31 @@ final class Updates {
                 conn.setInstanceFollowRedirects(false);
                 conn.setRequestProperty("User-Agent", "Aeri-Android");
                 conn.setRequestProperty("Accept-Encoding", "identity");
+                if (offset > 0) conn.setRequestProperty("Range", "bytes=" + offset + "-");
                 int status = conn.getResponseCode();
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     url = new URL(url, conn.getHeaderField("Location"));
                     continue;
                 }
-                if (status != 200 || conn.getContentLengthLong() > limit) throw new IOException("Bad response");
-                try (InputStream in = conn.getInputStream()) {
-                    long count = 0, nextCheck = 0;
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) != -1) {
-                        if (stopped || count+n > limit) throw new IOException();
-                        if (count >= nextCheck) { check(); nextCheck = count + 262144; }
-                        if (hash != null) hash.update(buf, 0, n);
-                        out.write(buf, 0, n);
-                        count += n;
+                if (partial != null) {
+                    long start = UpdateTransfer.start(status, offset, limit,
+                        conn.getHeaderField("Content-Range"), conn.getContentLengthLong());
+                    try (InputStream in = conn.getInputStream()) {
+                        UpdateTransfer.write(in, partial, start, limit, this::check, progress);
                     }
-                    check();
-                    return count;
+                } else {
+                    if (status != 200 || conn.getContentLengthLong() > limit) throw new IOException("Bad response");
+                    try (InputStream in = conn.getInputStream()) {
+                        byte[] buf = new byte[16384];
+                        int n;
+                        while ((n = in.read(buf)) != -1) {
+                            if (stopped || metadata.size() + n > limit) throw new IOException();
+                            metadata.write(buf, 0, n);
+                        }
+                    }
                 }
+                check();
+                return;
             } finally {
                 current = null;
                 conn.disconnect();
@@ -84,7 +91,7 @@ final class Updates {
 
     Release latest() throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        transfer("https://api.github.com/repos/" + Release.REPO + "/releases/latest", bytes, 1048576, null);
+        transfer("https://api.github.com/repos/" + Release.REPO + "/releases/latest", bytes, null, 1048576, null);
         JSONObject data = new JSONObject(bytes.toString("UTF-8"));
         if (data.getBoolean("prerelease") || data.getBoolean("draft")) return null;
         JSONArray assets = data.getJSONArray("assets");
@@ -106,27 +113,46 @@ final class Updates {
     // The manual and scheduled checks share one private APK in :updates.
     // Always verify a cached copy against the fresh GitHub digest.
     void download(Context ctx, Release r) throws Exception {
+        download(ctx, r, percent -> {});
+    }
+
+    void download(Context ctx, Release r, IntConsumer progress) throws Exception {
         synchronized (Updates.class) {
             check();
             if (r.cached(file(ctx), () -> stopped)) verify(ctx, file(ctx), r);
-            else fetch(ctx, r);
+            else fetch(ctx, r, progress);
             check();
         }
     }
 
-    private void fetch(Context ctx, Release r) throws Exception {
-        File temp = File.createTempFile("release-", ".apk", ctx.getCacheDir());
-        try {
-            MessageDigest sha = MessageDigest.getInstance("SHA-256");
-            try (FileOutputStream out = new FileOutputStream(temp)) {
-                long n = transfer(r.url(), out, r.size, sha);
-                if (!r.matches(sha.digest(), n)) throw new SecurityException();
-                out.getFD().sync();
-            }
-            verify(ctx, temp, r);
+    private void fetch(Context ctx, Release r, IntConsumer progress) throws Exception {
+        File partial = UpdateTransfer.partial(ctx.getCacheDir(), r);
+        for (int attempt = 0; ; attempt++) {
             check();
-            if (!temp.renameTo(file(ctx))) throw new IOException();
-        } finally { temp.delete(); }
+            try {
+                if (partial.length() < r.size)
+                    transfer(r.url(), null, partial, r.size, progress);
+                check();
+                // Always hash the complete APK, including bytes from earlier runs.
+                if (!r.cached(partial, () -> stopped)) {
+                    check();
+                    throw new java.net.ProtocolException("Update digest mismatch");
+                }
+                verify(ctx, partial, r);
+                check();
+                if (!partial.renameTo(file(ctx))) throw new IOException("Cannot save verified APK");
+                return;
+            } catch (IOException e) {
+                check();
+                // A stale range, bad digest or invalid length needs a clean request.
+                if (e instanceof ProtocolException && partial.exists() && !partial.delete()) throw e;
+                if (attempt != 0) throw e;
+                Thread.sleep(750);
+            } catch (SecurityException invalid) {
+                partial.delete();
+                throw invalid;
+            }
+        }
     }
 
     private void verify(Context ctx, File temp, Release r) throws Exception {
