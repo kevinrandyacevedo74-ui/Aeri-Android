@@ -27,6 +27,10 @@ flowchart TD
 
 ## Android TV y Google TV
 
+[variant.rs](../android/variant.rs) genera los metadatos de cada edición y empaqueta las bibliotecas por arquitectura. La variante móvil usa `arm64-v8a` y la de TV incluye también `armeabi-v7a`. Cada carpeta incluye su propia pareja de `libaeri.so` y `libc++_shared.so`. Ambas variantes mantienen el identificador, la firma y el código de versión para conservar los datos al cambiar de instalador.
+
+El proceso independiente de actualizaciones lee las constantes de distribución generadas al compilar. Busca `Aeri-Android-TV.apk` para TV y `Aeri-Android-arm64.apk` para móvil. Si falta el archivo esperado, el proceso espera a la siguiente comprobación.
+
 El punto de entrada Rust consulta el modo de interfaz de Android mediante el NDK. En modo televisión, [tv.rs](../src/ui/tv.rs) ajusta los puntos lógicos a la superficie de dibujo y reserva el mayor margen entre los insets del sistema y el 4,5 % de cada eje. Un panel 4K puede entregar una superficie Full HD. La ventana flotante sigue usando sus dimensiones propias.
 
 [NativePlayer](../src/ui/android_player.rs) convierte las teclas del mando en movimientos y pulsaciones sobre los controles que egui dibujó en el pase anterior. Los paneles registran su zona de desplazamiento. El foco recuerda hasta doce vistas y se recalcula al recibir eventos o durante una transición breve. Los editores conservan la entrada de texto y Android gestiona Inicio. La aplicación reutiliza el reproductor y la integración Android existentes.
@@ -96,7 +100,7 @@ El escritor original prepara el archivo temporal con las etiquetas y la portada.
 
 [UpdateJob](../android/java/app/aerimusic/android/UpdateJob.java) se ejecuta en un proceso independiente del motor de audio. La tarea periódica persiste tras reiniciar el dispositivo y requiere Wi-Fi. La consulta comprueba además que Android haya validado el acceso a Internet. Si se deniegan las notificaciones, el aviso se puede mostrar al volver a la aplicación.
 
-[Updates](../android/java/app/aerimusic/android/Updates.java) consulta la última publicación estable de este repositorio. Las solicitudes y redirecciones HTTPS quedan ligadas a la misma red. Antes de entregar el APK al sistema, comprueba el tamaño, el SHA-256 de GitHub, el nombre del paquete, el código creciente de versión, la etiqueta, el SDK mínimo, la biblioteca ARM64 y la coincidencia del certificado con la instalación actual. Un proveedor privado comparte únicamente el APK verificado en lectura con el instalador de Android. Las instalaciones hechas con otra clave no son intercambiables.
+[Updates](../android/java/app/aerimusic/android/Updates.java) consulta la última publicación estable de este repositorio. Las solicitudes y redirecciones HTTPS quedan ligadas a la misma red. Antes de entregar el APK al sistema, comprueba el tamaño, el SHA-256 de GitHub, el nombre del paquete, el código creciente de versión, la etiqueta, el SDK mínimo, las bibliotecas de cada arquitectura de la edición, su compatibilidad con el sistema y la coincidencia del certificado con la instalación actual. Un proveedor privado comparte únicamente el APK verificado en lectura con el instalador de Android. Las instalaciones hechas con otra clave no son intercambiables.
 
 La tarea se programa cada seis horas. Si cambia la red, Aeri cancela la transferencia. Vuelve a verificar la copia privada antes de reutilizarla. En Android 12 o superior, si Aeri cuenta con permiso, solicita una instalación sin intervención a PackageInstaller. Si el sistema exige confirmación, se conserva el APK y se ofrece el flujo manual. Aeri verifica el Wi-Fi al iniciar la entrega. Android controla la fase posterior.
 

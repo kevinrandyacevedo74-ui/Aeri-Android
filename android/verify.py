@@ -12,7 +12,10 @@ repo = Path(__file__).resolve().parent.parent
 apk = Path(sys.argv[1]) if len(sys.argv) > 1 else repo / "target/android/Aeri-arm64-debug.apk"
 tools = Path(os.environ.get("BUILD_TOOLS") or Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0")
 llvm = Path(os.environ["ANDROID_NDK_HOME"]) / "toolchains/llvm/prebuilt/linux-x86_64"
-system = llvm / "sysroot/usr/lib/aarch64-linux-android/28"
+architectures = {
+    "arm64-v8a": ("aarch64-linux-android", "AArch64", "ELF64"),
+    "armeabi-v7a": ("arm-linux-androideabi", "ARM", "ELF32"),
+}
 
 
 def require(ok, message):
@@ -29,24 +32,32 @@ def exports(elf):
     return {name for kind, name in symbols(elf) if kind not in ("U", "w", "v")}
 
 
-def check_elf(elf):
+def check_elf(elf, abi):
+    triple, machine, bits = architectures[abi]
+    system = llvm / "sysroot/usr/lib" / triple / "28"
     info = sp.check_output([llvm / "bin/llvm-readelf", "-hlWd", elf], text=True)
-    require("AArch64" in info, f"Unexpected architecture in {elf}")
+    require(re.search(r"Machine:\s+" + machine + r"\s", info) and bits in info, f"Unexpected architecture in {elf}")
     loads = [line.split() for line in info.splitlines() if line.strip().startswith("LOAD ")]
-    require(loads and all(int(row[-1], 16) >= 16384 for row in loads), f"Unaligned {elf}")
+    # The NDK r27d 32-bit C++ runtime targets ARM's 4 KiB pages.
+    alignment = 4096 if abi == "armeabi-v7a" and elf.name == "libc++_shared.so" else 16384
+    require(loads and all(int(row[-1], 16) >= alignment for row in loads), f"Unaligned {elf}")
     available = set()
     for name in re.findall(r"Shared library: \[(.*?)\]", info):
         lib = elf.parent / name
         available.update(exports(lib if lib.exists() else system / name))
     missing = {name for kind, name in symbols(elf) if kind == "U"} - available
     require(not missing, f"{elf.name}: unresolved on API 28: {sorted(missing)}")
-    print(elf.name, "ARM64, 16 KiB segments, required imports found on API 28")
+    print(elf.name, abi, alignment, "byte alignment, required imports found on API 28")
 
 
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='17' versionName='9.0.0-android.17'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+channel = "tv" if "application: label='Aeri TV'" in manifest else "mobile"
+abis = list(architectures) if channel == "tv" else ["arm64-v8a"]
+native_code = next(line for line in manifest.splitlines() if line.startswith("native-code:"))
+require(set(re.findall(r"'([^']+)'", native_code)) == set(abis), "Unexpected ABI set")
+for entry in ("package: name='app.aerimusic.android' versionCode='17' versionName='9.0.0-android.17'", "sdkVersion:'28'", "targetSdkVersion:'35'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-feature-not-required: name='android.hardware.touchscreen'",
@@ -114,12 +125,17 @@ with TemporaryDirectory() as tmp:
         for variant in ids[1:]:
             require(f"res/drawable/launcher_{variant}.png" in package.namelist(), "Missing icon " + variant)
         dex = Path(package.extract("classes.dex", tmp))
-        for name in ("libc++_shared.so", "libaeri.so"):
-            check_elf(Path(package.extract("lib/arm64-v8a/" + name, tmp)))
-    native = exports(Path(tmp) / "lib/arm64-v8a/libaeri.so")
+        for abi in abis:
+            for name in ("libc++_shared.so", "libaeri.so"):
+                check_elf(Path(package.extract(f"lib/{abi}/" + name, tmp)), abi)
     methods = {"ANativeActivity_onCreate", "android_main"}
     methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label", "insets"))
-    require(not methods - native, f"Missing JNI exports: {methods - native}")
+    for abi in abis:
+        native = exports(Path(tmp) / "lib" / abi / "libaeri.so")
+        require(not methods - native, f"Missing {abi} JNI exports: {methods - native}")
+    asset = "Aeri-Android-TV.apk" if channel == "tv" else "Aeri-Android-arm64.apk"
+    require(asset.encode() in dex.read_bytes(), "Missing update channel " + asset)
+    print("Update channel", asset, "OK")
     classes = sp.check_output([tools / "dexdump", dex], text=True)
     for name in ("PlaylistEditor", "AppLanguage", "InstallResult", "Route", "Connections", "Folder", "UpdateJob", "UpdateActivity", "Release", "Updates", "UpdateFile", "AeriActivity", "AeriActivity$Microphone", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
@@ -182,7 +198,16 @@ with TemporaryDirectory() as tmp:
         sp.run(["java", "-cp", tmp, f"app.aerimusic.android.{name}Test"], check=True)
 
     java = repo / "android/java/app/aerimusic/android"
-    sp.run(compiler + ["-d", tmp, java / "Route.java", java / "Folder.java", java / "Release.java",
+    tool = Path(tmp) / "variant"
+    sp.run(["rustc", "--edition=2024", repo / "android/variant.rs", "-o", tool], check=True)
+    sp.run([tool, channel, tmp, "metadata"], cwd=repo, check=True)
+    incomplete = Path(tmp) / "incomplete.apk"
+    with ZipFile(incomplete, "w") as sample:
+        for abi in abis:
+            sample.writestr(f"lib/{abi}/libaeri.so", b"player")
+        if channel == "tv":
+            sample.writestr("lib/arm64-v8a/libc++_shared.so", b"runtime")
+    sp.run(compiler + ["-d", tmp, Path(tmp) / "Distribution.java", java / "Route.java", java / "Folder.java", java / "Release.java",
                        java / "MediaRate.java", java / "UpdateTransfer.java",
                        repo / "android/tests/MobileTest.java"], check=True)
-    sp.run(["java", "-cp", tmp, "app.aerimusic.android.MobileTest", tmp], check=True)
+    sp.run(["java", "-cp", tmp, "app.aerimusic.android.MobileTest", tmp, apk, channel, incomplete], check=True)

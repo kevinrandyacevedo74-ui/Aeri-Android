@@ -4,6 +4,7 @@ import java.io.*;
 import java.net.URI;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.util.zip.ZipFile;
 
 public class MobileTest {
     private static int count;
@@ -151,6 +152,18 @@ public class MobileTest {
         routes();
         folders(new File(args[0]));
         release(new File(args[0]));
+        boolean tv = args[2].equals("tv");
+        check(Release.APK.equals(tv ? "Aeri-Android-TV.apk" : "Aeri-Android-arm64.apk"));
+        try (ZipFile apk = new ZipFile(args[1])) {
+            check(Release.supports(apk, new String[]{"arm64-v8a"}));
+            check(Release.supports(apk, new String[]{"arm64-v8a", "armeabi-v7a"}));
+            check(Release.supports(apk, new String[]{"armeabi-v7a"}) == tv);
+            check(!Release.supports(apk, new String[]{"x86", "x86_64"}));
+            check(!Release.supports(apk, new String[]{}));
+        }
+        try (ZipFile incomplete = new ZipFile(args[3])) {
+            check(!Release.supports(incomplete, new String[]{"arm64-v8a", "armeabi-v7a"}));
+        }
         System.out.println("Mobile audio, network, folder and update checks passed: " + count);
     }
 }

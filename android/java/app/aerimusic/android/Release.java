@@ -6,13 +6,14 @@ import java.util.function.BooleanSupplier;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Arrays;
+import java.util.zip.ZipFile;
 
 final class Release {
     static final String REPO = "kevinrandyacevedo74-ui/Aeri-Android";
     static final String LATEST_PAGE = "https://github.com/" + REPO + "/releases/latest";
     String page() { return "https://github.com/" + REPO + "/releases/tag/" + tag; }
 
-    static final String APK = "Aeri-Android-arm64.apk";
+    static final String APK = Distribution.APK;
     static final long LIMIT = 128L * 1024 * 1024;
     final String tag, digest;
     final long code, size;
@@ -57,9 +58,20 @@ final class Release {
         return matches(sha.digest(), total);
     }
 
+    // The TV update must retain both architectures even when checked on a
+    // 64-bit TV. Never mix the player and the C++ runtime from different ABIs.
+    static boolean supports(ZipFile zip, String[] device) {
+        for (String abi : Distribution.ABIS) {
+            String dir = "lib/" + abi + "/";
+            if (zip.getEntry(dir + "libaeri.so") == null ||
+                    zip.getEntry(dir + "libc++_shared.so") == null) return false;
+        }
+        return !java.util.Collections.disjoint(Arrays.asList(device), Arrays.asList(Distribution.ABIS));
+    }
+
     boolean compatible(String installed, String candidate, long current, long next,
-                       String name, int api, int min, boolean arm64, boolean sameSigner) {
+                       String name, int api, int min, boolean supportedAbi, boolean sameSigner) {
         return installed.equals(candidate) && code == next && code > current && tag.equals("v" + name)
-            && api >= min && arm64 && sameSigner;
+            && api >= min && supportedAbi && sameSigner;
     }
 }

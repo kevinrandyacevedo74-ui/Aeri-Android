@@ -2,7 +2,8 @@
 
 ## [Versión 9 · Aeri Android 9.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.0-android.17)
 
-- **Android TV y Google TV** comparten el APK de teléfonos y tablets. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
+- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
+- [Descargar el APK de TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/download/v9.0.0-android.17/Aeri-Android-TV.apk). El actualizador de esta edición comprueba ambas arquitecturas antes de entregar el APK a Android.
 - **Mando a distancia**. Las flechas mueven un marco blanco con borde negro entre los controles. Pulsa **OK** para seleccionar. En una barra deslizante, mantén **OK** y usa las flechas para ajustar el valor. **Atrás** cierra el panel o vuelve a la pantalla anterior. **Inicio** abre el menú del televisor.
 - **Rendimiento**. En TV, las pantallas estáticas actualizan el progreso como máximo cinco veces por segundo. El mando, el vídeo y las letras animadas pueden solicitar imágenes antes.
 

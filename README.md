@@ -4,12 +4,13 @@
   <p><strong>El cliente de YouTube Music de Aeri, adaptado a teléfonos, tablets, Android TV y Google TV.</strong></p>
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
-    <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
+    <img alt="TV ARM32 y ARM64" src="https://img.shields.io/badge/TV-ARM32%20%2B%20ARM64-464656?style=flat-square">
     <img alt="Versión 9.0.0" src="https://img.shields.io/badge/versión-9.0.0-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
-    <a href="https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk"><img alt="Descargar APK de Aeri Android para ARM64" src="https://img.shields.io/badge/Descargar_APK-ARM64-238636?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
+    <a href="https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk"><img alt="Descargar Aeri para teléfonos y tablets" src="https://img.shields.io/badge/Teléfonos_y_tablets-ARM64-238636?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
+    <a href="https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-TV.apk"><img alt="Descargar Aeri para Android TV y Google TV" src="https://img.shields.io/badge/Android_TV_y_Google_TV-ARM32_%2B_ARM64-6D42B8?style=for-the-badge&amp;logo=android&amp;logoColor=white"></a>
   </p>
   <p>
     <a href="https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases">Todas las descargas</a> ·
@@ -24,11 +25,11 @@
 Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://github.com/grapedjuice/ytm-rs). Reutiliza el reproductor, el cliente de YouTube Music y la interfaz de escritorio escrita en Rust. La capa de Android conecta esos componentes con la pantalla táctil, el mando del televisor, la sesión multimedia y el almacenamiento del dispositivo.
 
 > [!IMPORTANT]
-> **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
+> **Alcance de la verificación.** Hay pruebas automatizadas de los dos instaladores y sus componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
 ## Aeri Android 9.0.0
 
-- **Android TV y Google TV** comparten el APK de teléfonos y tablets. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
+- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
 - **Mando a distancia**. Las flechas mueven un marco blanco con borde negro entre los controles. Pulsa **OK** para seleccionar. En una barra deslizante, mantén **OK** y usa las flechas para ajustar el valor. **Atrás** cierra el panel o vuelve a la pantalla anterior. **Inicio** abre el menú del televisor.
 - **Rendimiento**. En TV, las pantallas estáticas actualizan el progreso como máximo cinco veces por segundo. El mando, el vídeo y las letras animadas pueden solicitar imágenes antes.
 
@@ -95,19 +96,27 @@ Si ya tienes Aeri con la misma firma, instala la versión 9 encima con Wi-Fi y p
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **9.0.0** y su código interno es 17.
+Se necesita **Android 9 o posterior** y **OpenGL ES 3.0**. En móviles se requiere ARM64. Para TV se admite ARM de 32 o 64 bits. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **9.0.0** y su código interno es 17.
 
-1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir la versión inicial en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
+### Instalación en teléfonos y tablets
+
+1. Pulsa **[Descargar APK para teléfonos y tablets](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir la versión inicial en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
 3. Pulsa **Instalar** o **Actualizar**. Una compilación propia con otra firma no se puede actualizar directamente con estos APK.
 
-Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Los archivos **Source code** en ZIP y TAR contienen el código para compilar. Desinstalar Aeri puede borrar tus datos y descargas.
+La edición móvil incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Los archivos **Source code** en ZIP y TAR contienen el código para compilar. Desinstalar Aeri puede borrar tus datos y descargas.
 
 ### Instalación en televisores
 
-El televisor debe ejecutar **Android 9 o posterior** con soporte para aplicaciones **ARM64** y **OpenGL ES 3.0**. Algunos televisores con procesador de 64 bits usan Android de 32 bits y no pueden instalar este APK. Con ADB puedes comprobar que aparezca `arm64-v8a` en `adb shell getprop ro.product.cpu.abilist`.
+[Descargar Aeri TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-TV.apk) · [Verificar SHA-256 para TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/SHA256SUMS-TV.txt)
 
-Copia el APK al televisor, ábrelo con un gestor de archivos e instala Aeri. Después, busca **Aeri** en Aplicaciones. El inicio de sesión, el micrófono, el selector de carpetas y la ventana flotante dependen de los servicios disponibles en cada equipo. La navegación y el rendimiento en televisores físicos quedan pendientes de validación.
+En **Xiaomi Mi TV, Mi Box, TV Stick** y otros equipos con Android TV o Google TV, descarga **Aeri-Android-TV.apk**. El instalador incluye `armeabi-v7a` y `arm64-v8a`. Android elige la arquitectura compatible, incluso si el equipo tiene un procesador de 64 bits y un sistema de 32 bits. Se requieren Android 9 o posterior y OpenGL ES 3.0.
+
+1. Copia el APK al televisor por USB o mediante un gestor de archivos de confianza. Abre el archivo en el televisor.
+2. Si Android lo pide, permite instalar aplicaciones desde ese gestor. Puedes retirar el permiso después de la instalación.
+3. Abre **Aeri TV** en Aplicaciones. Si ya tienes Aeri 9 instalado, abre el APK de TV manualmente para cambiar de edición. Ambas usan el mismo paquete y ocupan una sola entrada. Conserva la instalación anterior mientras compruebas la firma.
+
+Si Android rechaza el archivo, comprueba el espacio libre, la versión de Android y que la descarga esté completa. Con depuración autorizada, `adb shell getprop ro.product.cpu.abilist` muestra las arquitecturas y `adb install -r Aeri-Android-TV.apk` devuelve el motivo del rechazo. Un error `INSTALL_FAILED_NO_MATCHING_ABIS` indica que Android no encontró bibliotecas compatibles. El acceso al micrófono, el selector de carpetas y la ventana flotante dependen del equipo.
 
 ### Actualizaciones por Wi-Fi
 
@@ -122,15 +131,17 @@ En Linux x86-64, prepara Rust estable, JDK 17 o 21, el SDK de Android con la pla
 ```bash
 git clone https://github.com/kevinrandyacevedo74-ui/Aeri-Android.git
 cd Aeri-Android
-rustup target add aarch64-linux-android
+rustup target add aarch64-linux-android armv7-linux-androideabi
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
 export LIBCLANG_PATH=/usr/lib/llvm-19/lib
-./android/build.sh
+./android/build.sh mobile
 python3 android/verify.py
+./android/build.sh tv
+python3 android/verify.py target/android/Aeri-TV-debug.apk
 ```
 
-El script genera `target/android/Aeri-arm64-debug.apk` y usa una clave local de prueba. Conserva una copia privada de esa clave para tus propias actualizaciones. Las claves de firma quedan fuera de Git.
+El script genera `target/android/Aeri-arm64-debug.apk` o `target/android/Aeri-TV-debug.apk` y usa una clave local de prueba. Conserva una copia privada de esa clave para tus propias actualizaciones. Las claves de firma quedan fuera de Git.
 
 Con un dispositivo autorizado para depuración USB puedes instalar y abrir la app desde el equipo de desarrollo.
 

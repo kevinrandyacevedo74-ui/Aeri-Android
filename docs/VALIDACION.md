@@ -1,6 +1,6 @@
 # Verificación de Aeri Android 9
 
-El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py version9.apk version8.apk version7.apk version6.apk version5.apk version4.apk version3.apk version2.apk version1.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
+Ambas ediciones requieren Android 9 o posterior. El APK móvil usa ARM64 y el de TV admite ARMv7 y ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py version9.apk version8.apk version7.apk version6.apk version5.apk version4.apk version3.apk version2.apk version1.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
 
 | Área | Qué se comprueba |
 | --- | --- |
@@ -8,9 +8,11 @@ El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La compro
 | Cola y modelo | 72 pruebas del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
 | Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
-| Red y actualizaciones | 458 comprobaciones Java de frecuencia de audio, reanudación de descargas, transporte, validación, consentimiento, carpetas, límites, versión, URL, SHA-256, compatibilidad y decisión de firma. Además se simula la conexión inicial sin red, la validación de Wi-Fi, el cambio a datos móviles y la persistencia de la preferencia de ahorro. |
+| Red y actualizaciones | 465 comprobaciones Java de frecuencia de audio, reanudación de descargas, transporte, validación, consentimiento, carpetas, límites, versión, URL, SHA-256, compatibilidad y decisión de firma. Además se simula la conexión inicial sin red, la validación de Wi-Fi, el cambio a datos móviles y la persistencia de la preferencia de ahorro. |
 | Idiomas | Correspondencia de 29 recursos nativos y 16 mensajes específicos en 23 idiomas. Presencia de las 1.899 claves en español y comprobación de sus variables. |
-| Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y segmentos de 16 KiB. |
+| Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y, en TV, ARMv7. Los segmentos de Aeri se alinean a 16 KiB. El runtime C++ ARMv7 de NDK r27d usa páginas de 4 KiB. |
+
+El verificador identifica la edición por su etiqueta, comprueba la lista exacta de arquitecturas, los símbolos de las bibliotecas y el archivo de actualización del DEX. El actualizador se prueba con listas de arquitecturas de sistemas de 32 y 64 bits, un sistema x86 y un archivo incompleto. Estas simulaciones no ejecutan el instalador del televisor.
 
 Siete pruebas de TV en Rust simulan superficies de 1280 × 720, 1920 × 1080 y 3840 × 2160 con cuatro densidades, la posición del puntero, el foco en una cuadrícula, la restauración al volver, la repetición del mando, el arrastre con OK, la edición, los controles ocultos en Ajustes y el desplazamiento por ambos ejes. El verificador lee el manifiesto del APK para comprobar el banner, el acceso de TV en cada variante del icono y que se pueda instalar sin pantalla táctil.
 
@@ -33,7 +35,7 @@ Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validac
 
 ## Pruebas manuales de la versión 9
 
-- Prueba en Android TV y Google TV con sistema ARM64. Comprueba el banner en Aplicaciones y ábrelo con OK. Repite en HD, Full HD y 4K con el recorte de bordes activado y desactivado. Anota la resolución de la superficie que Android entrega a la aplicación.
+- Instala el APK de TV en Android TV y Google TV con sistemas ARM de 32 y de 64 bits. Anota el resultado de `adb shell getprop ro.product.cpu.abilist` y comprueba que abre Aeri TV. Comprueba el banner en Aplicaciones y ábrelo con OK. Repite en HD, Full HD y 4K con el recorte de bordes activado y desactivado. Anota la resolución de la superficie que Android entrega a la aplicación.
 - Recorre Inicio, una fila horizontal, Biblioteca, una playlist larga y los menús solo con el mando. Abre el buscador, escribe con el teclado del sistema, confirma y vuelve con Atrás. Comprueba que el marco no salte detrás de Ajustes y que una pulsación de OK produzca una sola acción.
 - Prueba el audio, la cola, el avance, las letras y el vídeo. Pulsa Inicio y vuelve desde el menú del televisor. En un equipo de poca memoria, compara consumo y fluidez con la misma lista en reposo, al desplazarte y durante la reproducción de vídeo.
 

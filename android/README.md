@@ -1,16 +1,20 @@
 # Aeri para Android · Versión 9
 
-Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 en móviles, ARM de 32 o 64 bits en TV y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
 ## Versión 9 · Android TV y Google TV
 
-- **Android TV y Google TV** comparten el APK de teléfonos y tablets. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
+- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
 - **Mando a distancia**. Las flechas mueven un marco blanco con borde negro entre los controles. Pulsa **OK** para seleccionar. En una barra deslizante, mantén **OK** y usa las flechas para ajustar el valor. **Atrás** cierra el panel o vuelve a la pantalla anterior. **Inicio** abre el menú del televisor.
 - **Rendimiento**. En TV, las pantallas estáticas actualizan el progreso como máximo cinco veces por segundo. El mando, el vídeo y las letras animadas pueden solicitar imágenes antes.
 
-El televisor debe ejecutar **Android 9 o posterior** con soporte para aplicaciones **ARM64** y **OpenGL ES 3.0**. Algunos televisores con procesador de 64 bits usan Android de 32 bits y no pueden instalar este APK. Con ADB puedes comprobar que aparezca `arm64-v8a` en `adb shell getprop ro.product.cpu.abilist`.
+En **Xiaomi Mi TV, Mi Box, TV Stick** y otros equipos con Android TV o Google TV, descarga **Aeri-Android-TV.apk**. El instalador incluye `armeabi-v7a` y `arm64-v8a`. Android elige la arquitectura compatible, incluso si el equipo tiene un procesador de 64 bits y un sistema de 32 bits. Se requieren Android 9 o posterior y OpenGL ES 3.0.
 
-Copia el APK al televisor, ábrelo con un gestor de archivos e instala Aeri. Después, busca **Aeri** en Aplicaciones. El inicio de sesión, el micrófono, el selector de carpetas y la ventana flotante dependen de los servicios disponibles en cada equipo. La navegación y el rendimiento en televisores físicos quedan pendientes de validación.
+1. Copia el APK al televisor por USB o mediante un gestor de archivos de confianza. Abre el archivo en el televisor.
+2. Si Android lo pide, permite instalar aplicaciones desde ese gestor. Puedes retirar el permiso después de la instalación.
+3. Abre **Aeri TV** en Aplicaciones. Si ya tienes Aeri 9 instalado, abre el APK de TV manualmente para cambiar de edición. Ambas usan el mismo paquete y ocupan una sola entrada. Conserva la instalación anterior mientras compruebas la firma.
+
+Si Android rechaza el archivo, comprueba el espacio libre, la versión de Android y que la descarga esté completa. Con depuración autorizada, `adb shell getprop ro.product.cpu.abilist` muestra las arquitecturas y `adb install -r Aeri-Android-TV.apk` devuelve el motivo del rechazo. Un error `INSTALL_FAILED_NO_MATCHING_ABIS` indica que Android no encontró bibliotecas compatibles. El acceso al micrófono, el selector de carpetas y la ventana flotante dependen del equipo.
 
 ## Versión 8 · Audio y actualizaciones
 
@@ -53,6 +57,8 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 8.0.0 | `8.0.0-android.16` | 16 |
 | 9.0.0 | `9.0.0-android.17` | 17 |
 
+Publica `Aeri-Android-arm64.apk` y `Aeri-Android-TV.apk` juntos en la misma versión estable. Genera `SHA256SUMS.txt` para el móvil y `SHA256SUMS-TV.txt` para TV. Cada edición busca exclusivamente su archivo. Si falta, la edición correspondiente no ofrece una actualización.
+
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
 ## Arquitectura y alcance
@@ -84,20 +90,22 @@ La cola limita su ancho a la ventana. Las cabeceras de colecciones, las pestaña
 
 ## Compilar y verificar
 
-Desde la raíz del repositorio en Linux x86-64 se necesita Rust estable con el destino ARM64, JDK 17 o 21, herramientas de compilación C/C++, Perl, Python 3.9+, zip y libclang para generar los enlaces de QuickJS. Instalar con el SDK de Android la plataforma 35, Build Tools 35.0.0 y NDK r27d. Ajustar las rutas al SDK y a libclang locales.
+Desde la raíz del repositorio en Linux x86-64 se necesita Rust estable con el destino ARM64 y, para TV, ARMv7, JDK 17 o 21, herramientas de compilación C/C++, Perl, Python 3.9+, zip y libclang para generar los enlaces de QuickJS. Instalar con el SDK de Android la plataforma 35, Build Tools 35.0.0 y NDK r27d. Ajustar las rutas al SDK y a libclang locales.
 
 ```bash
-rustup target add aarch64-linux-android
+rustup target add aarch64-linux-android armv7-linux-androideabi
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
 export LIBCLANG_PATH=/usr/lib/llvm-19/lib
-./android/build.sh
+./android/build.sh mobile
 python3 android/verify.py
+./android/build.sh tv
+python3 android/verify.py target/android/Aeri-TV-debug.apk
 ```
 
-Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y las variantes originales del icono extraídas por `launcher_icons.py` con Python 3.9 o superior. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
+Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y las variantes originales del icono extraídas por `launcher_icons.py` con Python 3.9 o superior. Genera `target/android/Aeri-arm64-debug.apk` o `target/android/Aeri-TV-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
 
-El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 793 anchos enteros y tres alturas, con y sin velocidad, y de navegación para ventanas de teléfono, tablet y televisión. Valida la conversión de planos YUV, la cola de vídeo, 17 escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
+El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB de Aeri y de 4 KiB de la biblioteca C++ del NDK para ARMv7 y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 793 anchos enteros y tres alturas, con y sin velocidad, y de navegación para ventanas de teléfono, tablet y televisión. Valida la conversión de planos YUV, la cola de vídeo, 17 escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 

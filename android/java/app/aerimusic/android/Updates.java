@@ -162,11 +162,10 @@ final class Updates {
                 throw new SecurityException();
             Signature[] a = base.signingInfo.getApkContentsSigners(), b = apk.signingInfo.getApkContentsSigners();
             try (ZipFile zip = new ZipFile(temp)) {
-                boolean arm64 = Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a")
-                    && zip.getEntry("lib/arm64-v8a/libaeri.so") != null;
+                boolean supportedAbi = Release.supports(zip, Build.SUPPORTED_ABIS);
                 if (!r.compatible(base.packageName, apk.packageName, base.getLongVersionCode(), apk.getLongVersionCode(),
                     apk.versionName, Build.VERSION.SDK_INT, apk.applicationInfo.minSdkVersion,
-                    arm64, a != null && a.length == 1 && Arrays.equals(a, b))) throw new SecurityException();
+                    supportedAbi, a != null && a.length == 1 && Arrays.equals(a, b))) throw new SecurityException();
             }
     }
 
