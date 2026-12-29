@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="TV ARM32 y ARM64" src="https://img.shields.io/badge/TV-ARM32%20%2B%20ARM64-464656?style=flat-square">
-    <img alt="Versión 9.0.0" src="https://img.shields.io/badge/versión-9.0.0-9B5DE5?style=flat-square">
+    <img alt="Versión 9.0.1" src="https://img.shields.io/badge/versión-9.0.1-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -27,9 +27,12 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay pruebas automatizadas de los dos instaladores y sus componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Aeri Android 9.0.0
+## Aeri Android 9.0.1
 
-- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
+- **Arranque en Android TV.** Se ajustó la comprobación de precisión de OpenGL ES que provocaba el error `P0001` en algunos controladores. El cambio conserva la selección de precisión y el diseño de Google TV.
+- **Almacenamiento.** Aeri comprueba su carpeta privada antes de iniciar los servicios. Si Android omite la ruta nativa, se consulta la carpeta de la actividad.
+- **Edición para TV.** La búsqueda funciona por texto con el mando y el teclado del sistema. Se retiran las descargas de música, el dictado, el reconocimiento de audio y el permiso de micrófono. Se mantienen las actualizaciones de la aplicación. El APK móvil conserva estas funciones.
+- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. En el APK de TV, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
 - **Mando a distancia**. Las flechas mueven un marco blanco con borde negro entre los controles. Pulsa **OK** para seleccionar. En una barra deslizante, mantén **OK** y usa las flechas para ajustar el valor. **Atrás** cierra el panel o vuelve a la pantalla anterior. **Inicio** abre el menú del televisor.
 - **Rendimiento**. En TV, las pantallas estáticas actualizan el progreso como máximo cinco veces por segundo. El mando, el vídeo y las letras animadas pueden solicitar imágenes antes.
 
@@ -47,8 +50,8 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 
 ### Funciones de la versión 6
 
-- **Canciones y playlists** — Abre el menú de una canción y pulsa **Descargar**. En una playlist, toca la flecha de descarga para guardar la lista completa. Aeri solicita la mejor calidad original disponible para tu cuenta y la fuente. Consulta el progreso y las canciones guardadas en **Biblioteca → Descargas**.
-- **Carpeta de destino** — En la primera descarga elige una carpeta en el selector de Android y pulsa **Usar esta carpeta**. Puedes cambiarla en **Ajustes → Descargas → Cambiar**. Las canciones ya guardadas conservan su ubicación. Con datos móviles, Aeri pide confirmación antes de descargar.
+- **Canciones y playlists en móviles y tablets** — Abre el menú de una canción y pulsa **Descargar**. En una playlist, toca la flecha de descarga para guardar la lista completa. Aeri solicita la mejor calidad original disponible para tu cuenta y la fuente. Consulta el progreso y las canciones guardadas en **Biblioteca → Descargas**.
+- **Carpeta de destino en móviles y tablets** — En la primera descarga elige una carpeta en el selector de Android y pulsa **Usar esta carpeta**. Puedes cambiarla en **Ajustes → Descargas → Cambiar**. Las canciones ya guardadas conservan su ubicación. Con datos móviles, Aeri pide confirmación antes de descargar.
 - **Buscador de playlists** — Aeri dibuja la consulta, el cursor y la selección dentro del campo mientras escribes. Android sigue gestionando el teclado y las acciones de copiar y pegar.
 - **Reproducción** — Un hilo prepara una pequeña reserva de audio para reducir los cortes breves. La reproducción tiene prioridad sobre las descargas de música.
 
@@ -65,7 +68,7 @@ Android controla las carpetas disponibles. Si no puedes seleccionar una ubicaci�
 
 ## Uso de la aplicación
 
-- Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
+- En teléfonos y tablets, con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
 
 ## Cómo moverte por Aeri
@@ -96,7 +99,7 @@ Si ya tienes Aeri con la misma firma, instala la versión 9 encima con Wi-Fi y p
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior** y **OpenGL ES 3.0**. En móviles se requiere ARM64. Para TV se admite ARM de 32 o 64 bits. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **9.0.0** y su código interno es 17.
+Se necesita **Android 9 o posterior** y **OpenGL ES 3.0**. En móviles se requiere ARM64. Para TV se admite ARM de 32 o 64 bits. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **9.0.1** y su código interno es 18.
 
 ### Instalación en teléfonos y tablets
 
@@ -152,7 +155,7 @@ adb shell am start -W -n app.aerimusic.android/.AeriActivity
 
 ## Pruebas y rendimiento
 
-Para esta entrega se ejecutan **132 pruebas de Rust** y comprobaciones Java de red, actualizaciones, carpetas, teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
+Para esta entrega se ejecutan **133 pruebas de Rust** y comprobaciones Java de red, actualizaciones, carpetas, teclado, márgenes, carátulas, sesión y cambio de icono. En una simulación de Inicio con 80 secciones, al desplazarse a la mitad se recalcularon 4 tras la medición inicial. La altura de la página se mantuvo. Este dato mide trabajo de distribución en la simulación. La tasa de fotogramas y el consumo de batería se miden en el teléfono.
 
 - [Resultados y alcance de las pruebas](docs/VALIDACION.md)
 - [Pruebas para teléfonos y tablets](android/README.md#validación-pendiente-en-dispositivo)

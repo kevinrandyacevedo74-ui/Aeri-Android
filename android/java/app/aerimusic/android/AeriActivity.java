@@ -20,23 +20,32 @@ public final class AeriActivity extends NativeActivity {
     private Keyboard keyboard;
     private PlaylistEditor filter;
     private Connections connections;
+    // <mobile-only>
     private static final int VOICE = 169, VOICE_PERMISSION = 170;
     private boolean voicePending, voiceAfterResume;
+    // </mobile-only>
     private Edges edges;
     static native void command(String event, long position);
+    // <mobile-only>
     private MusicTree music;
+    // </mobile-only>
     private final Documents documents = new Documents(this);
     private final Handler main = new Handler(Looper.getMainLooper());
     private Dialog browser;
+    // <mobile-only>
     private static final int MICROPHONE = 167;
     private boolean askingMic, startWhenResumed;
+    // </mobile-only>
     private volatile boolean foreground;
+    // <mobile-only>
     private volatile int generation;
+    // </mobile-only>
 
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
         connections.resume();
+        // <mobile-only>
         if (voiceAfterResume) {
             voiceAfterResume = false;
             voice();
@@ -45,15 +54,19 @@ public final class AeriActivity extends NativeActivity {
             startWhenResumed = false;
             command("microphone", 1);
         }
+        // </mobile-only>
     }
 
     @Override protected void onPause() {
         foreground = false;
         command("save-state", 0);
+        // <mobile-only>
         generation++;
+        // </mobile-only>
         super.onPause();
     }
 
+    // <mobile-only>
     private boolean allowed() {
         return checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -138,12 +151,15 @@ public final class AeriActivity extends NativeActivity {
     }
 
     public Microphone openMicrophone() { return new Microphone(); }
+    // </mobile-only>
 
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         AppLanguage.restore(this);
+        // <mobile-only>
         music = new MusicTree(this);
+        // </mobile-only>
         connections = new Connections(this);
         try { UpdateJob.schedule(this); }
         catch (RuntimeException e) { android.util.Log.w("Aeri", "JobScheduler unavailable"); }
@@ -167,7 +183,11 @@ public final class AeriActivity extends NativeActivity {
         // Navigation mode may have changed while the system settings were open.
         if (focused && edges != null) {
             edges.refresh();
-            if (foreground && !isInPictureInPictureMode() && !askingMic && !voicePending)
+            if (foreground && !isInPictureInPictureMode()
+                // <mobile-only>
+                && !askingMic && !voicePending
+                // </mobile-only>
+            )
                 UpdateJob.reminder(this);
         }
     }
@@ -186,6 +206,7 @@ public final class AeriActivity extends NativeActivity {
 
     @Override protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
+        // <mobile-only>
         if (request == VOICE) {
             voicePending = false;
             if (result == RESULT_OK) {
@@ -198,6 +219,7 @@ public final class AeriActivity extends NativeActivity {
             return;
         }
         music.finish(request, result, intent);
+        // </mobile-only>
         documents.finish(request, result, intent);
     }
 
@@ -228,7 +250,9 @@ public final class AeriActivity extends NativeActivity {
         command("pip", 0);
         Playback.stop(this);
         if (browser != null) browser.dismiss();
+        // <mobile-only>
         music.cancel();
+        // </mobile-only>
         documents.cancel();
         connections.close();
         super.onDestroy();
@@ -268,6 +292,7 @@ public final class AeriActivity extends NativeActivity {
                 catch (RuntimeException ignored) { /* Some vendors restrict priority changes. */ }
                 return "";
             case "system-languages": return android.content.res.Resources.getSystem().getConfiguration().getLocales().toLanguageTags();
+            // <mobile-only>
             case "download-permit": return music.permit(arg, connections);
             case "music-choose": music.choose(true); return music.label();
             case "music-label": return music.label();
@@ -276,11 +301,14 @@ public final class AeriActivity extends NativeActivity {
             case "music-exists": return music.exists(arg) ? "1" : "0";
             case "music-delete": music.delete(arg); return "";
             case "music-browse": main.post(() -> music.browse(arg)); return "";
+            // </mobile-only>
             case "launcher": return Launcher.select(this, arg);
+            // <mobile-only>
             case "mic-access":
                 if (allowed()) return foreground ? "ok" : "inactive";
                 main.post(this::askMicrophone);
                 return "pending";
+            // </mobile-only>
             case "seal": case "unseal": return Vault.protect(arg, op.equals("seal"));
             case "login": case "lyrics":
                 CompletableFuture<String> reply = new CompletableFuture<>();
@@ -334,7 +362,9 @@ public final class AeriActivity extends NativeActivity {
                     AppLanguage.save(this, arg);
                     break;
                 case "data-saver": connections.saver("1".equals(arg)); break;
+                // <mobile-only>
                 case "voice": voice(); break;
+                // </mobile-only>
                 case "release-page":
                     startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Release.LATEST_PAGE)));
                     break;

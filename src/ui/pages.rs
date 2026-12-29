@@ -250,14 +250,14 @@ fn offline(app: &mut App, ui: &mut Ui) {
     ui.add_space(20.0);
     let (retry, downloads) = (crate::tr!("ui-try-again"), LibTab::Downloads.label());
     let gap = 8.0 + ui.spacing().item_spacing.x;
-    let row = widgets::pill_width(ui, retry, None) + gap + widgets::pill_width(ui, downloads, Some(icon::DOWNLOAD));
+    let row = widgets::pill_width(ui, retry, None) + if cfg!(feature = "android-tv") { 0.0 } else { gap + widgets::pill_width(ui, downloads, Some(icon::DOWNLOAD)) };
     let bottom = ui.horizontal_wrapped(|ui| {
         ui.add_space(((ui.available_width() - row) / 2.0).max(0.0));
         if pill(ui, retry, None, false).clicked() {
             app.refresh();
         }
         ui.add_space(8.0);
-        if pill(ui, downloads, Some(icon::DOWNLOAD), false).clicked() {
+        if !cfg!(feature = "android-tv") && pill(ui, downloads, Some(icon::DOWNLOAD), false).clicked() {
             app.go(Page::Library(LibTab::Downloads));
         }
     }).response.rect.bottom();
@@ -698,7 +698,7 @@ fn selection_bar(app: &mut App, ctx: &egui::Context, page: &Page, area: Rect) {
                             if button(ui, crate::tr!("ui-add-queue"), icon::LIST_MUSIC, false).clicked() {
                                 acts.extend(picked.iter().cloned().map(Action::Enqueue));
                             }
-                            if !matches!(page, Page::Library(LibTab::Downloads)) && button(ui, crate::tr!("settings-download"), icon::DOWNLOAD, false).clicked() {
+                            if !cfg!(feature = "android-tv") && !matches!(page, Page::Library(LibTab::Downloads)) && button(ui, crate::tr!("settings-download"), icon::DOWNLOAD, false).clicked() {
                                 acts.push(Action::DownloadMany(None, String::new(), Some(picked.clone())));
                             }
                         }
@@ -1711,7 +1711,9 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
         return;
     }
     let rows = Rows::new(app, now);
+    #[cfg(not(feature = "android-tv"))]
     let downloaded = all_downloaded(app, id);
+    #[cfg(not(feature = "android-tv"))]
     let run = app.download_runs.iter().find(|r| r.key == id).map(|r| (r.done, r.total, r.cancelled));
     // A playlist can be kept downloaded, signed in; an album doesn't change, so its Download is enough.
     #[cfg(not(target_os = "android"))]
@@ -1888,6 +1890,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                                 acts.push(Action::SaveToLibrary(Target::Playlist(save_id), !saved));
                             }
                     }
+                    #[cfg(not(feature = "android-tv"))]
                     if let Some((.., true)) = run {
                         // Cancelled: the songs on their way finish first.
                         pill(ui, crate::tr!("ui-stopping"), None, false);
@@ -2622,8 +2625,10 @@ impl SettingsTab {
             (tr!("settings-group-accounts"), &[Account, Connections, Discord]),
             #[cfg(not(target_os = "android"))]
             (tr!("settings-group-app"), &[General, Downloads, Shortcuts, Advanced, About]),
-            #[cfg(target_os = "android")]
+            #[cfg(all(target_os = "android", not(feature = "android-tv")))]
             (tr!("settings-group-app"), &[General, Downloads, Advanced, About]),
+            #[cfg(all(target_os = "android", feature = "android-tv"))]
+            (tr!("settings-group-app"), &[General, Advanced, About]),
         ]
     }
 
@@ -2964,7 +2969,7 @@ fn settings_body(app: &mut App, ui: &mut Ui, rect: Rect) {
             ui.set_width(col);
             if filtering() {
                 for tab in SettingsTab::ALL {
-                    if cfg!(target_os = "android") && tab == SettingsTab::Shortcuts { continue; }
+                    if cfg!(target_os = "android") && tab == SettingsTab::Shortcuts || cfg!(feature = "android-tv") && tab == SettingsTab::Downloads { continue; }
                     FILTER.with_borrow_mut(|f| f.tab = tab.label());
                     settings_tab(app, ui, tab);
                 }
@@ -3081,6 +3086,7 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
             settings_home(app, ui);
             settings_window(app, ui);
         }
+        SettingsTab::Downloads if cfg!(feature = "android-tv") => {},
         SettingsTab::Downloads => settings_downloads(app, ui),
         SettingsTab::Shortcuts => {
             settings_section(ui, tab.label(), None, None, |ui| {
@@ -5277,7 +5283,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "9.0.0".to_owned();
+        let version = "9.0.1".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

@@ -1,5 +1,11 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 9.0.1 · Arranque en Android TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.1-android.18)
+
+- **Arranque en Android TV.** Se ajustó la comprobación de precisión de OpenGL ES que provocaba el error `P0001` en algunos controladores. El cambio conserva la selección de precisión y el diseño de Google TV.
+- **Almacenamiento.** Aeri comprueba su carpeta privada antes de iniciar los servicios. Si Android omite la ruta nativa, se consulta la carpeta de la actividad.
+- **Edición para TV.** La búsqueda funciona por texto con el mando y el teclado del sistema. Se retiran las descargas de música, el dictado, el reconocimiento de audio y el permiso de micrófono. Se mantienen las actualizaciones de la aplicación. El APK móvil conserva estas funciones.
+
 ## [Versión 9 · Aeri Android 9.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.0-android.17)
 
 - **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.

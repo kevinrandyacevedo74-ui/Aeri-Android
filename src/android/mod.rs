@@ -20,23 +20,50 @@ struct Host {
     vm: JavaVM,
     looper: android_activity::AndroidAppWaker,
     activity: GlobalRef,
-    dir: PathBuf,
 }
 
+// Workers can finish after the activity releases its Java references.
+// App-private storage belongs to the process and survives activity recreation.
+static DATA_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 static HOST: Mutex<Option<std::sync::Arc<Host>>> = Mutex::new(None);
 static CONTEXT: Mutex<Option<egui::Context>> = Mutex::new(None);
+
+fn host_for(app: &AndroidApp) -> anyhow::Result<Host> {
+    // Android owns these two pointers for the lifetime of the activity.
+    let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }?;
+    let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
+    let mut env = vm.attach_current_thread()?;
+    let activity = env.new_global_ref(activity)?;
+    let dir = match app.internal_data_path().filter(|path| path.is_absolute()) {
+        Some(dir) => dir,
+        None => {
+            // Some TV firmwares omit the NativeActivity path. Ask the same
+            // Activity for its private directory, never shared storage.
+            let file = env.call_method(&activity, "getFilesDir", "()Ljava/io/File;", &[])?.l()?;
+            let name = env.call_method(file, "getAbsolutePath", "()Ljava/lang/String;", &[])?.l()?;
+            PathBuf::from(String::from(env.get_string(&JString::from(name))?))
+        }
+    };
+    anyhow::ensure!(dir.is_absolute(), "Missing Android private files directory");
+    std::fs::create_dir_all(&dir)?;
+    DATA_DIR.get_or_init(|| dir);
+    drop(env);
+    Ok(Host { vm, activity, looper: app.create_waker() })
+}
 
 #[unsafe(no_mangle)]
 fn android_main(app: AndroidApp) {
     // Google TV and Android TV expose the same NDK television UI mode.
-    TV.store(app.config().ui_mode_type() == android_activity::ndk::configuration::UiModeType::Television,
+    TV.store(cfg!(feature = "android-tv") || app.config().ui_mode_type() == android_activity::ndk::configuration::UiModeType::Television,
         std::sync::atomic::Ordering::Relaxed);
-    let Some(dir) = app.internal_data_path() else { return };
-    // Both pointers are provided by android-activity for this activity's lifetime.
-    let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }.unwrap();
-    let activity = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
-    let activity = vm.attach_current_thread().unwrap().new_global_ref(activity).unwrap();
-    *HOST.lock().unwrap() = Some(std::sync::Arc::new(Host { vm, activity, dir, looper: app.create_waker() }));
+    let host = match host_for(&app) {
+        Ok(host) => host,
+        Err(error) => {
+            eprintln!("Aeri: Android initialization failed: {error:#}");
+            return;
+        }
+    };
+    *HOST.lock().unwrap() = Some(std::sync::Arc::new(host));
     if let Err(e) = crate::main(app) {
         log::error!("Android: {e}");
     }
@@ -45,7 +72,7 @@ fn android_main(app: AndroidApp) {
 }
 
 pub fn data_dir() -> PathBuf {
-    HOST.lock().unwrap().as_ref().unwrap().dir.clone()
+    DATA_DIR.get().expect("android_main initializes storage before the app").clone()
 }
 
 pub fn connect(ctx: &egui::Context) {
@@ -64,6 +91,10 @@ pub fn wake() {
 }
 
 pub fn call(action: &str, data: &str) -> anyhow::Result<String> {
+    #[cfg(feature = "android-tv")]
+    if matches!(action, "voice" | "mic-access" | "download-permit") || action.starts_with("music-") {
+        anyhow::bail!("Unavailable in Aeri TV");
+    }
     let host = HOST.lock().unwrap().clone().ok_or_else(|| anyhow::anyhow!("Activity closed"))?;
     let mut env = host.vm.attach_current_thread()?;
     let result = env.with_local_frame(8, |env| -> jni::errors::Result<String> {

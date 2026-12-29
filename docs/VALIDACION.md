@@ -4,17 +4,19 @@ Ambas ediciones requieren Android 9 o posterior. El APK móvil usa ARM64 y el de
 
 | Área | Qué se comprueba |
 | --- | --- |
-| Interfaz, eventos y servicios de música | 57 pruebas de mando, escala de TV, limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
+| Interfaz, eventos y servicios de música | 58 pruebas de mando, escala de TV, limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
 | Cola y modelo | 72 pruebas del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
 | Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
 | Red y actualizaciones | 465 comprobaciones Java de frecuencia de audio, reanudación de descargas, transporte, validación, consentimiento, carpetas, límites, versión, URL, SHA-256, compatibilidad y decisión de firma. Además se simula la conexión inicial sin red, la validación de Wi-Fi, el cambio a datos móviles y la persistencia de la preferencia de ahorro. |
 | Idiomas | Correspondencia de 29 recursos nativos y 16 mensajes específicos en 23 idiomas. Presencia de las 1.899 claves en español y comprobación de sus variables. |
-| Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y, en TV, ARMv7. Los segmentos de Aeri se alinean a 16 KiB. El runtime C++ ARMv7 de NDK r27d usa páginas de 4 KiB. |
+| Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio exclusivo de móviles y tablets, métodos DEX, JNI, bibliotecas ARM64 y, en TV, ARMv7. Los segmentos de Aeri se alinean a 16 KiB. El runtime C++ ARMv7 de NDK r27d usa páginas de 4 KiB. |
 
 El verificador identifica la edición por su etiqueta, comprueba la lista exacta de arquitecturas, los símbolos de las bibliotecas y el archivo de actualización del DEX. El actualizador se prueba con listas de arquitecturas de sistemas de 32 y 64 bits, un sistema x86 y un archivo incompleto. Estas simulaciones no ejecutan el instalador del televisor.
 
-Siete pruebas de TV en Rust simulan superficies de 1280 × 720, 1920 × 1080 y 3840 × 2160 con cuatro densidades, la posición del puntero, el foco en una cuadrícula, la restauración al volver, la repetición del mando, el arrastre con OK, la edición, los controles ocultos en Ajustes y el desplazamiento por ambos ejes. El verificador lee el manifiesto del APK para comprobar el banner, el acceso de TV en cada variante del icono y que se pueda instalar sin pantalla táctil.
+En la versión 9.0.1 se verifica en cada biblioteca de TV que los dos shaders no contengan la comparación numérica de precisión de la línea 18. En el APK móvil se verifica que se conserva. El DEX de TV debe omitir el acceso al micrófono, el dictado y el almacenamiento de canciones. Una prueba con Mesa y OpenGL ES 3.2 compiló y enlazó los shaders de TV con GLSL ES 100 y 300, con y sin tramado. Esta prueba no reproduce el controlador del televisor.
+
+Ocho pruebas de TV en Rust comprueban el inicio sin dimensiones válidas y simulan superficies de 1280 × 720, 1920 × 1080 y 3840 × 2160 con cuatro densidades, la posición del puntero, el foco en una cuadrícula, la restauración al volver, la repetición del mando, el arrastre con OK, la edición, los controles ocultos en Ajustes y el desplazamiento por ambos ejes. El verificador lee el manifiesto del APK para comprobar el banner, el acceso de TV en cada variante del icono y que se pueda instalar sin pantalla táctil.
 
 La simulación distingue un indicador de gestos de una barra de botones y verifica los márgenes tras volver al modo original. Comprueba que las áreas táctiles de transporte y herramientas están dentro del área útil y separadas entre sí. La prueba de teléfono usa un área de 720 × 1600 con márgenes y varias densidades. Mide las etiquetas españolas de reproducción con Inter y comprueba que el gesto vertical sobre los filtros conserva la inercia. La prueba de reconocimiento genera una huella local con bloques de audio a 16 kHz. La prueba de búsqueda usa muestras de respuestas JSON.
 
@@ -28,13 +30,14 @@ Cuatro pruebas comprueban los límites de precarga con datos móviles, la priori
 
 Se simulan salidas multimedia de 44,1 y 48 kHz, frecuencias no declaradas y formatos de voz. La prueba de reserva comprueba ambos canales antes y después de la interrupción, incluidas las rampas de 2 ms. Para el APK se comprueban respuestas completas y parciales, rangos incorrectos, pérdida de red, contenido incompleto, bytes sobrantes y archivos alterados.
 
-El verificador compara la firma del APK con las de las ocho versiones previas y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
+El verificador compara la firma del APK con las de las versiones anteriores indicadas y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
 
 Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validación-pendiente-en-dispositivo), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 
 
 ## Pruebas manuales de la versión 9
 
+- Comprueba el arranque en frío y el regreso desde Inicio en un Android TV que antes mostraba `P0001`. Comprueba también un Google TV, la búsqueda por texto, la ausencia de solicitudes de micrófono y la reproducción al volver de la suspensión.
 - Instala el APK de TV en Android TV y Google TV con sistemas ARM de 32 y de 64 bits. Anota el resultado de `adb shell getprop ro.product.cpu.abilist` y comprueba que abre Aeri TV. Comprueba el banner en Aplicaciones y ábrelo con OK. Repite en HD, Full HD y 4K con el recorte de bordes activado y desactivado. Anota la resolución de la superficie que Android entrega a la aplicación.
 - Recorre Inicio, una fila horizontal, Biblioteca, una playlist larga y los menús solo con el mando. Abre el buscador, escribe con el teclado del sistema, confirma y vuelve con Atrás. Comprueba que el marco no salte detrás de Ajustes y que una pulsación de OK produzca una sola acción.
 - Prueba el audio, la cola, el avance, las letras y el vídeo. Pulsa Inicio y vuelve desde el menú del televisor. En un equipo de poca memoria, compara consumo y fluidez con la misma lista en reposo, al desplazarte y durante la reproducción de vídeo.

@@ -57,6 +57,7 @@ struct Paused {
 /// Starts listening. Our own playback pauses meanwhile, so it hears the other app; not
 /// in a jam, where that would pause everyone.
 pub(super) fn start(app: &mut App) {
+    if cfg!(feature = "android-tv") { return; }
     if app.recognize.busy() {
         return;
     }
@@ -85,6 +86,7 @@ pub(super) fn start(app: &mut App) {
 /// The shortcut, the tray's item and the search box's button: starts, or stops what's
 /// under way.
 pub(super) fn toggle(app: &mut App) {
+    if cfg!(feature = "android-tv") { return; }
     if app.recognize.busy() {
         app.recognize.close();
     } else {

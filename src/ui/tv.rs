@@ -14,8 +14,14 @@ fn enabled() -> bool { true } // Host-side tests only.
 /// Prefer readable type at viewing distance, not more columns just because
 /// the panel has more pixels. Android may report a 1080p surface on a 4K TV.
 pub fn display(raw: &mut RawInput, zoom: f32) -> f32 {
-    let native = raw.viewport().native_pixels_per_point.unwrap_or(1.0).max(0.1);
+    let native = raw.viewports.entry(raw.viewport_id).or_default().native_pixels_per_point
+        .filter(|value| value.is_finite() && *value > 0.).unwrap_or(1.);
+    let zoom = if zoom.is_finite() && zoom > 0. { zoom } else { 1. };
     let Some(screen) = raw.screen_rect else { return native * zoom };
+    if !screen.is_finite() || !screen.is_positive() {
+        raw.screen_rect = None;
+        return native * zoom;
+    }
     let px = screen.size() * (native * zoom);
     let height = if px.y >= 1800.0 { 704. } else if px.y >= 1000. { 672. } else { 640. };
     let density = (px.y / height).max(0.75);
@@ -171,7 +177,7 @@ impl Remote {
     pub fn input(&mut self, ctx: &Context, raw: &mut RawInput, page: Id, editing: bool, sheet: bool) {
         let panes = ctx.data_mut(|d| d.remove_temp::<Vec<Pane>>(panes_id())).unwrap_or_default();
         let Some(screen) = raw.screen_rect.map(|s| s - raw.safe_area_insets.unwrap_or_default()) else { return };
-        if !raw.focused || editing {
+        if !screen.is_finite() || !screen.is_positive() || !raw.focused || editing {
             self.last_step = None;
             self.back_down = false;
             if let Some(pos) = self.held.take() {

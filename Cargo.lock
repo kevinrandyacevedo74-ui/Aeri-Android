@@ -1757,8 +1757,6 @@ dependencies = [
 [[package]]
 name = "egui_glow"
 version = "0.37.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9275ca5cc35a6b7c94e0e8cedf22542f66cb0cf45ed8ab2657c78ff49fec7268"
 dependencies = [
  "bytemuck",
  "egui",
@@ -8480,6 +8478,7 @@ dependencies = [
  "eframe",
  "egui",
  "egui_extras",
+ "egui_glow",
  "egui_system_font_provider",
  "env_logger",
  "flate2",
@@ -8544,8 +8543,8 @@ dependencies = [
  "uuid 1.27.0",
  "wgpu",
  "windows 0.62.2",
- "winresource",
  "winit",
+ "winresource",
  "wry",
  "x11rb",
  "zip",

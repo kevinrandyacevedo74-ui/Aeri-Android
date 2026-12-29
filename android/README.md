@@ -2,9 +2,12 @@
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 en móviles, ARM de 32 o 64 bits en TV y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Versión 9 · Android TV y Google TV
+## Versión 9.0.1 · Android TV y Google TV
 
-- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
+- **Arranque en Android TV.** Se ajustó la comprobación de precisión de OpenGL ES que provocaba el error `P0001` en algunos controladores. El cambio conserva la selección de precisión y el diseño de Google TV.
+- **Almacenamiento.** Aeri comprueba su carpeta privada antes de iniciar los servicios. Si Android omite la ruta nativa, se consulta la carpeta de la actividad.
+- **Edición para TV.** La búsqueda funciona por texto con el mando y el teclado del sistema. Se retiran las descargas de música, el dictado, el reconocimiento de audio y el permiso de micrófono. Se mantienen las actualizaciones de la aplicación. El APK móvil conserva estas funciones.
+- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. En el APK de TV, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
 - **Mando a distancia**. Las flechas mueven un marco blanco con borde negro entre los controles. Pulsa **OK** para seleccionar. En una barra deslizante, mantén **OK** y usa las flechas para ajustar el valor. **Atrás** cierra el panel o vuelve a la pantalla anterior. **Inicio** abre el menú del televisor.
 - **Rendimiento**. En TV, las pantallas estáticas actualizan el progreso como máximo cinco veces por segundo. El mando, el vídeo y las letras animadas pueden solicitar imágenes antes.
 
@@ -36,10 +39,10 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 
 - En **Ajustes → Cuenta**, elige Spotify o YouTube Music. Al validar la cuenta nueva se cierra la otra. Al migrar dos sesiones previas se conserva YouTube Music. **Conexiones** admite importar enlaces públicos de Spotify con YouTube Music conectado. Las listas privadas que requieren ambas cuentas a la vez dejan de estar disponibles para la transferencia.
 - En las playlists, la lupa abre el teclado incluso en listas cortas. El icono de copiar guarda el texto completo.
-- Descarga una canción desde su menú o una playlist completa con su botón de descarga. Android solicita acceso a la carpeta elegida. Puedes cambiar el destino en **Ajustes → Descargas** y ver las canciones en **Biblioteca → Descargas**.
+- En teléfonos y tablets, descarga una canción desde su menú o una playlist completa con su botón de descarga. Android solicita acceso a la carpeta elegida. Puedes cambiar el destino en **Ajustes → Descargas** y ver las canciones en **Biblioteca → Descargas**.
 - Inicio muestra el estado del ahorro de datos. Está desactivado de forma predeterminada en instalaciones nuevas y se respeta la preferencia anterior al actualizar.
 - En **Ajustes → General → Red**, el ahorro de datos mantiene audio, letras y portadas estáticas tanto con Wi-Fi como con datos móviles. Desactívalo para recuperar los controles de vídeo.
-- Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
+- En teléfonos y tablets, con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
 - **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Desde la versión 3, Aeri programa una consulta a GitHub cada seis horas. Android puede retrasarla. Aeri solo descarga el APK e inicia la instalación con Wi-Fi validada. Comprueba el SHA-256, la versión, la compatibilidad y la firma. En Android 12 o posterior intenta completar la instalación automáticamente si tiene permiso y el sistema lo admite. En los demás casos aparece un aviso para que confirmes la instalación.
 
@@ -56,6 +59,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 7.0.0 | `7.0.0-android.15` | 15 |
 | 8.0.0 | `8.0.0-android.16` | 16 |
 | 9.0.0 | `9.0.0-android.17` | 17 |
+| 9.0.1 | `9.0.1-android.18` | 18 |
 
 Publica `Aeri-Android-arm64.apk` y `Aeri-Android-TV.apk` juntos en la misma versión estable. Genera `SHA256SUMS.txt` para el móvil y `SHA256SUMS-TV.txt` para TV. Cada edición busca exclusivamente su archivo. Si falta, la edición correspondiente no ofrece una actualización.
 

@@ -1647,6 +1647,12 @@ impl Backend {
     }
 
     fn send(&self, req: Req, load: Option<u64>) {
+        // TV streams as usual, including prefetch. Never start a persistent
+        // music download, delete a saved song or reconcile an old download list.
+        #[cfg(feature = "android-tv")]
+        if matches!(&req, Req::Download { .. } | Req::DownloadMany { .. } | Req::Delete { .. } | Req::KeptListed { .. }) {
+            return;
+        }
         #[cfg(target_os = "android")]
         if crate::android::network::saving() && matches!(req, Req::VideoStream { .. } | Req::Canvas(_) | Req::MusicVideo(_)) {
             return;

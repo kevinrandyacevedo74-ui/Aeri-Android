@@ -57,9 +57,7 @@ channel = "tv" if "application: label='Aeri TV'" in manifest else "mobile"
 abis = list(architectures) if channel == "tv" else ["arm64-v8a"]
 native_code = next(line for line in manifest.splitlines() if line.startswith("native-code:"))
 require(set(re.findall(r"'([^']+)'", native_code)) == set(abis), "Unexpected ABI set")
-for entry in ("package: name='app.aerimusic.android' versionCode='17' versionName='9.0.0-android.17'", "sdkVersion:'28'", "targetSdkVersion:'35'",
-              "uses-permission: name='android.permission.RECORD_AUDIO'",
-              "uses-feature-not-required: name='android.hardware.microphone'",
+for entry in ("package: name='app.aerimusic.android' versionCode='18' versionName='9.0.1-android.18'", "sdkVersion:'28'", "targetSdkVersion:'35'",
               "uses-feature-not-required: name='android.hardware.touchscreen'",
               "uses-feature-not-required: name='android.hardware.faketouch'",
               "uses-feature-not-required: name='android.software.leanback'",
@@ -103,13 +101,15 @@ for variant in ids:
     require("android:enabled(0x0101000e)=(type 0x12)" + enabled in block, "Invalid default launcher " + variant)
     icons.update(re.findall(r"android:icon\(.*?\)=@(0x[0-9a-f]+)", block))
 require(len(icons) == len(ids), "Missing distinct launcher icons")
-print("Phone and TV launcher aliases, TV banner, native library metadata and microphone permissions OK", flush=True)
+for item in ("android.permission.RECORD_AUDIO", "android.hardware.microphone"):
+    require((item in manifest) == (channel == "mobile"), "Unexpected microphone declaration " + item)
+print("Launcher aliases, TV banner, native library metadata and " + channel + " permissions OK", flush=True)
 
 for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
     version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([0-9]+)'", old_manifest)
-    require(version and int(version[1]) < 17, "Expected an older Android build")
+    require(version and int(version[1]) < 18, "Expected an older Android build")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -117,7 +117,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 17 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 18 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -131,14 +131,26 @@ with TemporaryDirectory() as tmp:
     methods = {"ANativeActivity_onCreate", "android_main"}
     methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label", "insets"))
     for abi in abis:
-        native = exports(Path(tmp) / "lib" / abi / "libaeri.so")
+        library = Path(tmp) / "lib" / abi / "libaeri.so"
+        shader = library.read_bytes()
+        numeric = b"#if defined(GL_FRAGMENT_PRECISION_HIGH) && GL_FRAGMENT_PRECISION_HIGH == 1"
+        require(shader.count(numeric) == (2 if channel == "mobile" else 0), abi + " incorrect GLES variant")
+        if channel == "tv":
+            require(shader.count(b"#ifdef GL_FRAGMENT_PRECISION_HIGH") >= 2, abi + " missing TV shaders")
+        del shader
+        native = exports(library)
         require(not methods - native, f"Missing {abi} JNI exports: {methods - native}")
     asset = "Aeri-Android-TV.apk" if channel == "tv" else "Aeri-Android-arm64.apk"
-    require(asset.encode() in dex.read_bytes(), "Missing update channel " + asset)
+    bytecode = dex.read_bytes()
+    require(asset.encode() in bytecode, "Missing update channel " + asset)
     print("Update channel", asset, "OK")
     classes = sp.check_output([tools / "dexdump", dex], text=True)
-    for name in ("PlaylistEditor", "AppLanguage", "InstallResult", "Route", "Connections", "Folder", "UpdateJob", "UpdateActivity", "Release", "Updates", "UpdateFile", "AeriActivity", "AeriActivity$Microphone", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
+    for name in ("PlaylistEditor", "AppLanguage", "InstallResult", "Route", "Connections", "Folder", "UpdateJob", "UpdateActivity", "Release", "Updates", "UpdateFile", "AeriActivity", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
+    for symbol in (b"AeriActivity$Microphone;", b"/MusicTree;", b"android.permission.RECORD_AUDIO",
+                   b"android.speech.action.RECOGNIZE_SPEECH", b"music-store", b"mic-access"):
+        require((symbol in bytecode) == (channel == "mobile"), f"Wrong {channel} binding {symbol}")
+    print("GLES shaders, microphone and music storage bindings OK", flush=True)
     signatures = {
         "onStartJob": "(Landroid/app/job/JobParameters;)Z",
         "onStopJob": "(Landroid/app/job/JobParameters;)Z",
@@ -175,6 +187,9 @@ with TemporaryDirectory() as tmp:
         "label": "(Ljava/lang/String;)Ljava/lang/String;",
         "request": "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
     }
+    if channel == "tv":
+        for method in ("openMicrophone", "read", "close", "onRequestPermissionsResult"):
+            del signatures[method]
     for method, signature in signatures.items():
         pattern = rf"name\s*:\s*'{method}'\s+type\s*:\s*'{re.escape(signature)}'"
         require(re.search(pattern, classes), "Unexpected DEX signature for " + method)

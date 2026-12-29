@@ -26,7 +26,7 @@ cp -r "$root/android/res/." res/
 python3 "$root/android/launcher_icons.py" res/drawable
 aapt2 compile --dir res -o resources.zip
 aapt2 link -I "$platform" --manifest AndroidManifest.xml --java generated -o base.apk resources.zip
-sources=(Distribution.java "$root"/android/java/app/aerimusic/android/*.java generated/app/aerimusic/android/R.java)
+sources=(Distribution.java java/*.java generated/app/aerimusic/android/R.java)
 if [[ -n "${ECJ_JAR:-}" ]]; then
     java -jar "$ECJ_JAR" -proc:none -1.8 -bootclasspath "$platform:$tools/core-lambda-stubs.jar" -d classes "${sources[@]}"
 else

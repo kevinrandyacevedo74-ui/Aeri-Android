@@ -1083,3 +1083,17 @@ fn tv_settings_excludes_obscured_and_disabled_controls() {
     remote.input(&ctx, &mut raw, Id::unique("settings"), false, true);
     assert_eq!(raw.events[0], Event::PointerMoved(egui::pos2(290.,40.)));
 }
+
+#[test]
+fn tv_startup_handles_incomplete_surface_metrics() {
+    let mut raw = egui::RawInput::default();
+    raw.viewports.clear();
+    raw.screen_rect = Some(egui::Rect::ZERO);
+    assert_eq!(tv::display(&mut raw, f32::NAN), 1.);
+    assert!(raw.screen_rect.is_none());
+    raw.viewports.get_mut(&raw.viewport_id).unwrap().native_pixels_per_point = Some(0.);
+    raw.screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280., 720.)));
+    let scale = tv::display(&mut raw, 1.);
+    assert!(scale.is_finite() && scale > 0.);
+    assert!(raw.screen_rect.unwrap().is_positive());
+}

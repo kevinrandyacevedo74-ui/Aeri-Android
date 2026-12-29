@@ -140,9 +140,10 @@ pub enum LibTab {
 }
 
 impl LibTab {
-    pub(super) const ALL: [Self; 9] = [
+    pub(super) const ALL: [Self; 8 + (!cfg!(feature = "android-tv")) as usize] = [
         Self::Playlists, Self::Saved, Self::Songs, Self::Albums, Self::Artists,
         Self::Podcasts, Self::History, Self::Uploads,
+        #[cfg(not(feature = "android-tv"))]
         Self::Downloads,
     ];
 
@@ -177,7 +178,7 @@ pub use mini::set_hwnd as set_mini_hwnd;
 
 /// Settings › General › Window › Open on: the pages the app can start on, as saved and
 /// as listed.
-pub(super) const START_PAGES: [(&str, Page); 11] = [
+pub(super) const START_PAGES: [(&str, Page); 10 + (!cfg!(feature = "android-tv")) as usize] = [
     ("home", Page::Home),
     ("explore", Page::Explore),
     ("library", Page::Library(LibTab::Playlists)),
@@ -188,6 +189,7 @@ pub(super) const START_PAGES: [(&str, Page); 11] = [
     ("podcasts", Page::Library(LibTab::Podcasts)),
     ("history", Page::Library(LibTab::History)),
     ("uploads", Page::Library(LibTab::Uploads)),
+    #[cfg(not(feature = "android-tv"))]
     ("downloads", Page::Library(LibTab::Downloads)),
 ];
 
@@ -213,6 +215,8 @@ fn start_choice(saved: &str) -> Page {
 /// account's Library signed out, Podcasts hidden). The pick itself stays for next time.
 fn start_page(choice: &Page, logged_in: bool, podcasts: bool) -> Page {
     match choice {
+        #[cfg(feature = "android-tv")]
+        Page::Library(LibTab::Downloads) => Page::Home,
         Page::Library(LibTab::Podcasts) if !podcasts => Page::Home,
         Page::Library(t) if !logged_in && *t != LibTab::Downloads => Page::Home,
         p => p.clone(),
@@ -1373,21 +1377,24 @@ impl App {
         // one from before it did, or run as another (admin) account, doesn't, and an
         // all-users install gives them the icon of whoever ran it.
         crate::appicon::sync_shortcuts_at_launch(app_icon, backend.data_dir());
-        crate::downloads::init(
-            backend.data_dir(),
-            &get("download_dir").unwrap_or_default(),
-            &get("download_default").unwrap_or_default(),
-            get("download_folder_per_list").is_some_and(|v| v == "1"),
-            crate::downloads::FileLyrics::from_key(&get("download_lyrics").unwrap_or_default()),
-            #[cfg(target_os = "android")]
-            crate::downloads::FileFormat::Original,
-            #[cfg(not(target_os = "android"))]
-            crate::downloads::FileFormat::from_key(&get("download_format").unwrap_or_default()),
-            get("download_opus_only").is_some_and(|v| v == "1"),
-        );
-        crate::downloads::set_per_artist(get("download_folder_per_artist").is_some_and(|v| v == "1"));
-        crate::downloads::set_cleanup(get("kept_cleanup").is_some_and(|v| v == "1"));
-        crate::sources::set_downloads(get("sources_downloads").is_some_and(|v| v == "1"));
+        #[cfg(not(feature = "android-tv"))]
+        {
+            crate::downloads::init(
+                backend.data_dir(),
+                &get("download_dir").unwrap_or_default(),
+                &get("download_default").unwrap_or_default(),
+                get("download_folder_per_list").is_some_and(|v| v == "1"),
+                crate::downloads::FileLyrics::from_key(&get("download_lyrics").unwrap_or_default()),
+                #[cfg(target_os = "android")]
+                crate::downloads::FileFormat::Original,
+                #[cfg(not(target_os = "android"))]
+                crate::downloads::FileFormat::from_key(&get("download_format").unwrap_or_default()),
+                get("download_opus_only").is_some_and(|v| v == "1"),
+            );
+            crate::downloads::set_per_artist(get("download_folder_per_artist").is_some_and(|v| v == "1"));
+            crate::downloads::set_cleanup(get("kept_cleanup").is_some_and(|v| v == "1"));
+            crate::sources::set_downloads(get("sources_downloads").is_some_and(|v| v == "1"));
+        }
         crate::lastfm::init(backend.data_dir());
         let logged_in = backend.is_logged_in();
         saved::reset(logged_in);
@@ -1859,6 +1866,7 @@ impl App {
         app.find.hide_explicit = hide_explicit;
         app.find.sorts = get("list_sorts").and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default();
         app.request_liked(false);
+        #[cfg(not(feature = "android-tv"))]
         app.load_kept_downloaded();
         // Settings › Open on: in place, not a visit (nothing to go back to), and without
         // the page transition.
@@ -2004,6 +2012,8 @@ impl App {
         { self.controls_open = false; }
         // An episode's show stands where a song's artist does; it opens as the playlist it is.
         let page = match page {
+            #[cfg(feature = "android-tv")]
+            Page::Library(LibTab::Downloads) => Page::Home,
             Page::Artist(id) if crate::ytm::list_id(&id) != id => Page::Playlist(id),
             p => p,
         };
@@ -2695,6 +2705,7 @@ impl eframe::App for App {
             if !self.loading && network::RECONNECTED.swap(false, Ordering::AcqRel) && self.load_failed {
                 self.refresh();
             }
+            #[cfg(not(feature = "android-tv"))]
             if let Some(text) = network::VOICE.lock().unwrap().take() {
                 let query = text.trim();
                 if !query.is_empty() {
@@ -2738,6 +2749,7 @@ impl eframe::App for App {
             self.upload_files(files);
         }
         self.settings_file_picked(ctx, frame);
+        #[cfg(not(feature = "android-tv"))]
         self.poll_move_downloads(ctx, frame);
         self.themes_poll();
         transfer::poll(self, ctx, now);
@@ -2900,6 +2912,7 @@ impl eframe::App for App {
             // Woken for it to run out when nothing else draws (hidden, say).
             ctx.request_repaint_after(Duration::from_secs_f64((t + hold - wall).max(0.0) + 0.01));
         }
+        #[cfg(not(feature = "android-tv"))]
         recognize::tick(self, ctx);
         hook_preview::tick(self, ctx);
         // Frame pacing: idle costs nothing. While a song plays, the now-playing view and a
@@ -2964,6 +2977,7 @@ impl eframe::App for App {
         crate::shader::set_glass_on(self.glass_on);
         let now = ctx.input(|i| i.time);
         self.sync_ratings(&ctx, now);
+        #[cfg(not(feature = "android-tv"))]
         recognize::popout(self, &ctx);
         // In the tray, or minimized: nothing would be seen, so nothing is drawn. eframe skips
         // a minimized window itself, but not one hidden in the tray (it can't tell on Windows
@@ -3377,12 +3391,14 @@ impl eframe::App for App {
         }
         theme::set_mode(&ctx, bar_light);
         self.draw_dialog(&ctx);
+        #[cfg(not(feature = "android-tv"))]
         self.draw_move_downloads(&ctx, frame);
         palette::show(self, &ctx);
         hotkeys::capture_dialog(self, &ctx);
         notes::card(self, &ctx);
         notes::dialog(self, &ctx);
         shell::suggestions(self, &ctx);
+        #[cfg(not(feature = "android-tv"))]
         recognize::inline(self, &ctx);
         shell::toast(self, &ctx);
 
@@ -4145,6 +4161,8 @@ const ONLINE_WAIT_MOST: f64 = 60.0;
 fn offline_text(on_downloads: bool) -> &'static str {
     if crate::proxy::in_use() {
         crate::tr!("backend-offline-proxy")
+    } else if cfg!(feature = "android-tv") {
+        crate::tr!("backend-unreachable")
     } else if on_downloads {
         crate::tr!("backend-offline-in-downloads")
     } else {

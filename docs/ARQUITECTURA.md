@@ -29,6 +29,10 @@ flowchart TD
 
 [variant.rs](../android/variant.rs) genera los metadatos de cada edición y empaqueta las bibliotecas por arquitectura. La variante móvil usa `arm64-v8a` y la de TV incluye también `armeabi-v7a`. Cada carpeta incluye su propia pareja de `libaeri.so` y `libc++_shared.so`. Ambas variantes mantienen el identificador, la firma y el código de versión para conservar los datos al cambiar de instalador.
 
+En el APK de TV, el empaquetador Rust activa `android-tv` para las dos arquitecturas. Omite los bloques `mobile-only` del puente Android, la clase `MusicTree` y las declaraciones de micrófono. La interfaz excluye el dictado y las descargas de música. Las preferencias, el registro y la sesión usan la carpeta privada de la aplicación. Su ruta sigue disponible para las tareas que acaban al recrearse la actividad.
+
+La copia local de [egui_glow 0.37.0](../vendor/egui_glow/build.rs) cambia solo en TV la condición de precisión de los dos shaders. Comprueba si está definida `GL_FRAGMENT_PRECISION_HIGH` sin evaluar numéricamente su contenido. Las demás compilaciones usan los shaders originales.
+
 El proceso independiente de actualizaciones lee las constantes de distribución generadas al compilar. Busca `Aeri-Android-TV.apk` para TV y `Aeri-Android-arm64.apk` para móvil. Si falta el archivo esperado, el proceso espera a la siguiente comprobación.
 
 El punto de entrada Rust consulta el modo de interfaz de Android mediante el NDK. En modo televisión, [tv.rs](../src/ui/tv.rs) ajusta los puntos lógicos a la superficie de dibujo y reserva el mayor margen entre los insets del sistema y el 4,5 % de cada eje. Un panel 4K puede entregar una superficie Full HD. La ventana flotante sigue usando sus dimensiones propias.
@@ -54,7 +58,7 @@ El punto de entrada Rust consulta el modo de interfaz de Android mediante el NDK
 ## Integraciones con Android
 
 - [Launcher](../android/java/app/aerimusic/android/Launcher.java) cambia los alias que apuntan a la misma actividad. Desde Android 13 aplica los cambios juntos. En versiones anteriores habilita primero el nuevo.
-- [AeriActivity](../android/java/app/aerimusic/android/AeriActivity.java) gestiona el permiso de micrófono y entrega a Rust bloques de hasta 800 muestras mono PCM de 16 bits a 16 kHz. La captura se invalida al pausar la actividad. El [reconocedor](../src/recognize/mod.rs) genera la huella y consulta los servicios de identificación y búsqueda.
+- [AeriActivity](../android/java/app/aerimusic/android/AeriActivity.java) gestiona en teléfonos y tablets el permiso de micrófono y entrega a Rust bloques de hasta 800 muestras mono PCM de 16 bits a 16 kHz. La captura se invalida al pausar la actividad. El [reconocedor](../src/recognize/mod.rs) genera la huella y consulta los servicios de identificación y búsqueda.
 - [ytm_pages](../src/ytm_pages.rs) interpreta las respuestas de secciones y los comandos de continuación. El cliente descarta las respuestas de paginación que ya no corresponden al token solicitado.
 - En imagen en imagen, la pausa de Android permite dibujar si la actividad aún está iniciada y la superficie sigue disponible. [mini](../src/ui/mini.rs) encaja la imagen completa en la ventana y vuelve a calcular su proporción al cambiar el vídeo.
 
@@ -88,7 +92,7 @@ Al dejar de dibujar, el bucle nativo libera el decodificador de vídeo y suspend
 
 En Android, [la salida PCM](../src/android/pcm.rs) mantiene una reserva acotada de unos 120 ms a las frecuencias habituales. La salida predeterminada usa el búfer adaptable de AAudio y consulta la frecuencia multimedia del sistema. En Android 13 o posterior se tiene en cuenta la salida A2DP o LE activa cuando declara sus frecuencias. El hilo que prepara las muestras solicita prioridad de audio. Si la reserva se agota, una rampa de 2 ms por canal reduce los chasquidos sin avanzar la fuente. El mezclador y los efectos se ejecutan fuera de la llamada de audio del dispositivo. Si la canción empieza con menos de cinco segundos disponibles, la preparación inicial puede esperar hasta 650 ms por el segundo bloque. Los archivos locales completos y los saltos de posición omiten esa espera.
 
-## Descargas de música
+## Descargas de música en teléfonos y tablets
 
 [MusicTree](../android/java/app/aerimusic/android/MusicTree.java) solicita el acceso de lectura y escritura mediante el selector de directorios del sistema. El permiso se conserva para reproducir los documentos anteriores al cambiar de destino. Android decide qué ubicaciones se pueden autorizar. Aeri usa el formato original de mejor calidad disponible. La cola procesa una pista a la vez y da prioridad al audio en curso.
 
