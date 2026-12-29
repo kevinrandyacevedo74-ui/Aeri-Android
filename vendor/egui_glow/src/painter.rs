@@ -88,6 +88,8 @@ pub struct Painter {
     u_screen_size: glow::UniformLocation,
     u_sampler: glow::UniformLocation,
     is_webgl_1: bool,
+    #[cfg(feature = "android-tv")]
+    short_indices: Vec<u16>,
     vao: crate::vao::VertexArrayObject,
     srgb_textures: bool,
     supports_srgb_framebuffer: bool,
@@ -165,7 +167,14 @@ impl Painter {
         }
 
         let max_texture_side = unsafe { gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) } as usize;
-        let shader_version = shader_version.unwrap_or_else(|| ShaderVersion::get(&gl));
+        // The actual EGL context can be ES 2 even on a TV advertising ES 3.
+        // Use its core capabilities, independent of vendor extension strings.
+        let shader_version = if cfg!(feature = "android-tv") && gl.version().is_embedded && gl.version().major < 3 {
+            log::info!("Aeri TV: OpenGL ES 2 compatibility (16-bit elements)");
+            ShaderVersion::Es100
+        } else {
+            shader_version.unwrap_or_else(|| ShaderVersion::get(&gl))
+        };
         let is_webgl_1 = shader_version == ShaderVersion::Es100;
         let shader_version_declaration = shader_version.version_declaration();
         log::debug!("Shader header: {shader_version_declaration:?}.");
@@ -259,6 +268,8 @@ impl Painter {
                 u_screen_size,
                 u_sampler,
                 is_webgl_1,
+                #[cfg(feature = "android-tv")]
+                short_indices: Vec::new(),
                 vao,
                 srgb_textures,
                 supports_srgb_framebuffer,
@@ -467,38 +478,38 @@ impl Painter {
         }
     }
 
+    fn draw_mesh(&self, vertices: &[Vertex], indices: &[u8], kind: u32, count: usize) {
+        unsafe {
+            self.gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo));
+            self.gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytemuck::cast_slice(vertices), glow::STREAM_DRAW);
+            self.gl.bind_buffer(glow::ELEMENT_ARRAY_BUFFER, Some(self.element_array_buffer));
+            self.gl.buffer_data_u8_slice(glow::ELEMENT_ARRAY_BUFFER, indices, glow::STREAM_DRAW);
+            self.gl.draw_elements(glow::TRIANGLES, count as i32, kind, 0);
+        }
+    }
+
     #[inline(never)] // Easier profiling
     fn paint_mesh(&mut self, mesh: &Mesh) {
         debug_assert!(mesh.is_valid(), "Mesh is not valid");
         if let Some(texture) = self.texture(mesh.texture_id) {
-            unsafe {
-                self.gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.vbo));
-                self.gl.buffer_data_u8_slice(
-                    glow::ARRAY_BUFFER,
-                    bytemuck::cast_slice(&mesh.vertices),
-                    glow::STREAM_DRAW,
-                );
-
-                self.gl
-                    .bind_buffer(glow::ELEMENT_ARRAY_BUFFER, Some(self.element_array_buffer));
-                self.gl.buffer_data_u8_slice(
-                    glow::ELEMENT_ARRAY_BUFFER,
-                    bytemuck::cast_slice(&mesh.indices),
-                    glow::STREAM_DRAW,
-                );
-
-                self.gl.bind_texture(glow::TEXTURE_2D, Some(texture));
+            unsafe { self.gl.bind_texture(glow::TEXTURE_2D, Some(texture)) };
+            // UNSIGNED_INT is optional in ES 2. On unsupported drivers the
+            // entire UI disappears, including the background and text.
+            #[cfg(feature = "android-tv")]
+            if self.is_webgl_1 {
+                if mesh.vertices.len() <= u16::MAX as usize {
+                    self.short_indices.clear();
+                    self.short_indices.extend(mesh.indices.iter().map(|&i| i as u16));
+                    self.draw_mesh(&mesh.vertices, bytemuck::cast_slice(&self.short_indices), glow::UNSIGNED_SHORT, self.short_indices.len());
+                } else {
+                    for part in mesh.clone().split_to_u16() {
+                        self.draw_mesh(&part.vertices, bytemuck::cast_slice(&part.indices), glow::UNSIGNED_SHORT, part.indices.len());
+                    }
+                }
+                check_for_gl_error!(&self.gl, "paint_mesh ES2");
+                return;
             }
-
-            unsafe {
-                self.gl.draw_elements(
-                    glow::TRIANGLES,
-                    mesh.indices.len() as i32,
-                    glow::UNSIGNED_INT,
-                    0,
-                );
-            }
-
+            self.draw_mesh(&mesh.vertices, bytemuck::cast_slice(&mesh.indices), glow::UNSIGNED_INT, mesh.indices.len());
             check_for_gl_error!(&self.gl, "paint_mesh");
         } else {
             log::warn!("Failed to find texture {:?}", mesh.texture_id);

@@ -46,7 +46,7 @@ public class MobileTest {
 
     private static void release(File root) throws Exception {
         String digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        Release r = new Release("v9.0.1-android.18", digest, 3);
+        Release r = new Release("v9.0.2-android.19", digest, 3);
         byte[] sha = MessageDigest.getInstance("SHA-256").digest("abc".getBytes("UTF-8"));
         check(r.matches(sha, 3));
         check(!r.matches(sha, 2));
@@ -60,7 +60,7 @@ public class MobileTest {
         Files.delete(apk.toPath());
         sha[1] ^= 1;
         check(!r.matches(sha, 3));
-        for (String tag : new String[]{"android.10", "../", "v9.0.1-android.18/beta", "v9.0.1-android.0"}) {
+        for (String tag : new String[]{"android.10", "../", "v9.0.2-android.19/beta", "v9.0.2-android.0"}) {
             try { new Release(tag, digest, 3); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
@@ -72,16 +72,16 @@ public class MobileTest {
             try { new Release(r.tag, digest, size); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
-        String n = "9.0.1-android.18";
-        check(r.compatible("a","a",17,18,n,28,28,true,true));
-        check(!r.compatible("a","a",18,18,n,28,28,true,true));
-        check(!r.compatible("a","a",19,18,n,28,28,true,true));
-        check(!r.compatible("a","a",17,19,n,28,28,true,true));
-        check(!r.compatible("a","b",17,18,n,28,28,true,true));
-        check(!r.compatible("a","a",17,18,n,28,29,true,true));
-        check(!r.compatible("a","a",17,18,n,28,28,false,true));
-        check(!r.compatible("a","a",17,18,n,28,28,true,false));
-        check(!r.compatible("a","a",17,18,"other",28,28,true,true));
+        String n = "9.0.2-android.19";
+        check(r.compatible("a","a",18,19,n,28,28,true,true));
+        check(!r.compatible("a","a",19,19,n,28,28,true,true));
+        check(!r.compatible("a","a",20,19,n,28,28,true,true));
+        check(!r.compatible("a","a",18,20,n,28,28,true,true));
+        check(!r.compatible("a","b",18,19,n,28,28,true,true));
+        check(!r.compatible("a","a",18,19,n,28,29,true,true));
+        check(!r.compatible("a","a",18,19,n,28,28,false,true));
+        check(!r.compatible("a","a",18,19,n,28,28,true,false));
+        check(!r.compatible("a","a",18,19,"other",28,28,true,true));
         check(Release.trusted(URI.create(r.url()).toURL()));
         check(Release.trusted(URI.create("https://release-assets.githubusercontent.com/file").toURL()));
         check(!Release.trusted(URI.create("http://github.com/file").toURL()));
@@ -101,7 +101,7 @@ public class MobileTest {
     }
 
     private static void resume(File dir) throws Exception {
-        Release r = new Release("v9.0.1-android.18",
+        Release r = new Release("v9.0.2-android.19",
             "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", 3);
         check(r.page().equals("https://github.com/" + Release.REPO + "/releases/tag/" + r.tag));
         check(Release.LATEST_PAGE.equals("https://github.com/" + Release.REPO + "/releases/latest"));

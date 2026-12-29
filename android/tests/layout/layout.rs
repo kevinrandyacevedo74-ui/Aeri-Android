@@ -1097,3 +1097,24 @@ fn tv_startup_handles_incomplete_surface_metrics() {
     assert!(scale.is_finite() && scale > 0.);
     assert!(raw.screen_rect.unwrap().is_positive());
 }
+
+#[test]
+fn tv_launcher_keyboard_cannot_collapse_the_first_frame() {
+    for (w, h) in [(1280., 720.), (1920., 1080.), (3840., 2160.)] {
+        let mut raw = input(w, h, 1., [0.; 4]);
+        let scale = tv::display(&mut raw, 1.);
+        let screen = raw.screen_rect.unwrap();
+        let mut ime = SafeAreaInsets::default();
+        ime.0.bottom = h / scale;
+        raw.safe_area_insets = Some(ime);
+        tv::safe_area(&mut raw);
+        let visible = screen - raw.safe_area_insets.unwrap();
+        assert!(visible.is_positive() && visible.height() > screen.height() * 0.9);
+
+        // A real keyboard occupying part of the screen still reserves space.
+        ime.0.bottom = screen.height() * 0.4;
+        raw.safe_area_insets = Some(ime);
+        tv::safe_area(&mut raw);
+        assert_eq!(raw.safe_area_insets.unwrap().0.bottom, ime.0.bottom);
+    }
+}

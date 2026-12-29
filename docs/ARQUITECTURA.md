@@ -33,6 +33,10 @@ En el APK de TV, el empaquetador Rust activa `android-tv` para las dos arquitect
 
 La copia local de [egui_glow 0.37.0](../vendor/egui_glow/build.rs) cambia solo en TV la condición de precisión de los dos shaders. Comprueba si está definida `GL_FRAGMENT_PRECISION_HIGH` sin evaluar numéricamente su contenido. Las demás compilaciones usan los shaders originales.
 
+La edición de TV inicia la ventana con `stateAlwaysHidden|adjustNothing`. El editor de texto permanece invisible hasta que se solicita desde Rust. Se evita que winit pida otra conexión de entrada sobre la superficie nativa. Al cambiar el foco o el área de contenido, winit solicita un nuevo dibujo. Los márgenes que ocuparían toda la ventana se descartan para ese fotograma.
+
+En un contexto ES 2, [el dibujante de TV](../vendor/egui_glow/src/painter.rs) usa índices de 16 bits y el manejo de atributos sin VAO. Las mallas grandes se dividen antes de enviarlas a la GPU. Se omiten los efectos que necesitan ES 3 y se conserva el degradado de respaldo de Aeri. Los contextos ES 3 mantienen los índices de 32 bits y los efectos originales.
+
 El proceso independiente de actualizaciones lee las constantes de distribución generadas al compilar. Busca `Aeri-Android-TV.apk` para TV y `Aeri-Android-arm64.apk` para móvil. Si falta el archivo esperado, el proceso espera a la siguiente comprobación.
 
 El punto de entrada Rust consulta el modo de interfaz de Android mediante el NDK. En modo televisión, [tv.rs](../src/ui/tv.rs) ajusta los puntos lógicos a la superficie de dibujo y reserva el mayor margen entre los insets del sistema y el 4,5 % de cada eje. Un panel 4K puede entregar una superficie Full HD. La ventana flotante sigue usando sus dimensiones propias.

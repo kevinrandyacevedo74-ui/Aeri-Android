@@ -88,6 +88,9 @@ fn metadata(name: &str, variant: &Variant, work: &Path) {
         let label = r#"android:label="Aeri""#;
         assert!(manifest.contains(label));
         manifest = manifest.replacen(label, r#"android:label="Aeri TV""#, 1);
+        let input = r#"android:windowSoftInputMode="adjustResize""#;
+        assert!(manifest.contains(input));
+        manifest = manifest.replacen(input, r#"android:windowSoftInputMode="stateAlwaysHidden|adjustNothing""#, 1);
         manifest = manifest
             .lines()
             .filter(|line| {
@@ -100,7 +103,8 @@ fn metadata(name: &str, variant: &Variant, work: &Path) {
     fs::write(work.join("AndroidManifest.xml"), manifest).unwrap();
     let abis: Vec<_> = variant.targets.iter().map(|t| t.abi).collect();
     let source = format!(
-        "package app.aerimusic.android;\nfinal class Distribution {{\n    static final String APK = \"{}\";\n    static final String[] ABIS = {{{}}};\n}}\n",
+        "package app.aerimusic.android;\nfinal class Distribution {{\n    static final boolean TV = {};\n    static final String APK = \"{}\";\n    static final String[] ABIS = {{{}}};\n}}\n",
+        name == "tv",
         variant.asset,
         abis.iter()
             .map(|s| format!("{s:?}"))

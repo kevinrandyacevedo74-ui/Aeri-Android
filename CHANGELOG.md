@@ -1,5 +1,11 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 9.0.2 · Pantalla negra y teclado en TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.2-android.19)
+
+- **Teclado en TV.** El editor se mantiene oculto al abrir la aplicación. Para escribir, selecciona el buscador con el mando y pulsa **OK**. Al cerrarlo, el teclado libera el foco.
+- **Pantalla negra.** Aeri vuelve a dibujar al recuperar el foco o cambiar el área visible. Descarta los márgenes transitorios que cubrirían toda la ventana.
+- **Compatibilidad gráfica.** Cuando el controlador entrega un contexto OpenGL ES 2, Aeri dibuja la interfaz con índices de 16 bits y usa el degradado existente. Los equipos que entregan OpenGL ES 3 conservan los efectos habituales.
+
 ## [Aeri Android 9.0.1 · Arranque en Android TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.1-android.18)
 
 - **Arranque en Android TV.** Se ajustó la comprobación de precisión de OpenGL ES que provocaba el error `P0001` en algunos controladores. El cambio conserva la selección de precisión y el diseño de Google TV.

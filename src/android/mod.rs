@@ -7,7 +7,7 @@ pub mod playlist;
 pub mod video_cache;
 pub(crate) mod policy;
 
-pub static TV: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub use winit::platform::android::task::TV;
 pub static SAVE_NOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HIDE_SEARCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 

@@ -115,6 +115,11 @@ impl VertexArrayObject {
 // ----------------------------------------------------------------------------
 
 fn supports_vao(gl: &glow::Context) -> bool {
+    // Some TV drivers expose only the OES entry points, not core ES 3 VAOs.
+    if cfg!(feature = "android-tv") && gl.version().is_embedded && gl.version().major < 3 {
+        return false;
+    }
+
     const WEBGL_PREFIX: &str = "WebGL ";
     const OPENGL_ES_PREFIX: &str = "OpenGL ES ";
 

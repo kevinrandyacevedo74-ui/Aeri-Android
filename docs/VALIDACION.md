@@ -4,7 +4,7 @@ Ambas ediciones requieren Android 9 o posterior. El APK móvil usa ARM64 y el de
 
 | Área | Qué se comprueba |
 | --- | --- |
-| Interfaz, eventos y servicios de música | 58 pruebas de mando, escala de TV, limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
+| Interfaz, eventos y servicios de música | 59 pruebas de mando, escala de TV, limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
 | Cola y modelo | 72 pruebas del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
 | Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
@@ -16,7 +16,7 @@ El verificador identifica la edición por su etiqueta, comprueba la lista exacta
 
 En la versión 9.0.1 se verifica en cada biblioteca de TV que los dos shaders no contengan la comparación numérica de precisión de la línea 18. En el APK móvil se verifica que se conserva. El DEX de TV debe omitir el acceso al micrófono, el dictado y el almacenamiento de canciones. Una prueba con Mesa y OpenGL ES 3.2 compiló y enlazó los shaders de TV con GLSL ES 100 y 300, con y sin tramado. Esta prueba no reproduce el controlador del televisor.
 
-Ocho pruebas de TV en Rust comprueban el inicio sin dimensiones válidas y simulan superficies de 1280 × 720, 1920 × 1080 y 3840 × 2160 con cuatro densidades, la posición del puntero, el foco en una cuadrícula, la restauración al volver, la repetición del mando, el arrastre con OK, la edición, los controles ocultos en Ajustes y el desplazamiento por ambos ejes. El verificador lee el manifiesto del APK para comprobar el banner, el acceso de TV en cada variante del icono y que se pueda instalar sin pantalla táctil.
+Nueve pruebas de TV en Rust comprueban el inicio sin dimensiones válidas, los márgenes de un teclado que cubre la ventana y simulan superficies de 1280 × 720, 1920 × 1080 y 3840 × 2160 con cuatro densidades, la posición del puntero, el foco en una cuadrícula, la restauración al volver, la repetición del mando, el arrastre con OK, la edición, los controles ocultos en Ajustes y el desplazamiento por ambos ejes. El verificador lee el manifiesto del APK para comprobar el banner, el acceso de TV en cada variante del icono y que se pueda instalar sin pantalla táctil.
 
 La simulación distingue un indicador de gestos de una barra de botones y verifica los márgenes tras volver al modo original. Comprueba que las áreas táctiles de transporte y herramientas están dentro del área útil y separadas entre sí. La prueba de teléfono usa un área de 720 × 1600 con márgenes y varias densidades. Mide las etiquetas españolas de reproducción con Inter y comprueba que el gesto vertical sobre los filtros conserva la inercia. La prueba de reconocimiento genera una huella local con bloques de audio a 16 kHz. La prueba de búsqueda usa muestras de respuestas JSON.
 
@@ -35,7 +35,22 @@ El verificador compara la firma del APK con las de las versiones anteriores indi
 Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validación-pendiente-en-dispositivo), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 
 
+## Pantalla negra de TV en 9.0.2
+
+El verificador comprueba el modo de teclado del manifiesto según la edición. La prueba del editor simula la apertura, el cierre y el regreso a Buscar. El editor oculto debe rechazar el foco y las entradas antiguas.
+
+En Linux con Mesa y `libEGL.so.1`, esta prueba adicional usa el renderizador real de la edición para TV y una superficie sin ventana. En ES 2 simula un controlador que rechaza índices de 32 bits. Comprueba los píxeles de un primer dibujo y de una malla con más de 65.535 vértices. En ES 3 comprueba que se conserva el formato de índices habitual.
+
+```bash
+for version in 2.0 3.0; do
+  MESA_GLES_VERSION_OVERRIDE="$version" LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless \
+    cargo test --locked --manifest-path android/tests/layout/Cargo.toml --features egui_glow --test tv_gl -- --nocapture
+done
+```
+
 ## Pruebas manuales de la versión 9
+
+- Enciende el televisor, abre Aeri y comprueba que aparece Inicio sin teclado. Selecciona Buscar con OK, escribe, cierra el teclado y vuelve a navegar. Repite después de pulsar Inicio en el mando y regresar a la aplicación.
 
 - Comprueba el arranque en frío y el regreso desde Inicio en un Android TV que antes mostraba `P0001`. Comprueba también un Google TV, la búsqueda por texto, la ausencia de solicitudes de micrófono y la reproducción al volver de la suspensión.
 - Instala el APK de TV en Android TV y Google TV con sistemas ARM de 32 y de 64 bits. Anota el resultado de `adb shell getprop ro.product.cpu.abilist` y comprueba que abre Aeri TV. Comprueba el banner en Aplicaciones y ábrelo con OK. Repite en HD, Full HD y 4K con el recorte de bordes activado y desactivado. Anota la resolución de la superficie que Android entrega a la aplicación.

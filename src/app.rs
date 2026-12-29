@@ -359,8 +359,17 @@ fn main(#[cfg(target_os = "android")] activity: android_activity::AndroidApp) ->
             }
             // The animated background needs the GPU context; without it the UI falls back
             // to a flat gradient.
-            let shader = std::env::var_os("YTM_NO_SHADER").is_none();
-            if let Some(gl) = &cc.gl {
+            // The animated grid and glass passes require gl_VertexID and
+            // framebuffers from ES 3. Use the existing gradient on ES 2.
+            #[cfg(feature = "android-tv")]
+            let legacy_gl = cc.gl.as_ref().is_some_and(|gl| {
+                use eframe::glow::HasContext;
+                gl.version().is_embedded && gl.version().major < 3
+            });
+            #[cfg(not(feature = "android-tv"))]
+            let legacy_gl = false;
+            let shader = !legacy_gl && std::env::var_os("YTM_NO_SHADER").is_none();
+            if !legacy_gl && let Some(gl) = &cc.gl {
                 shader::install_glass(gl);
             }
             let bg = match (&cc.gl, &cc.wgpu_render_state) {

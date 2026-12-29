@@ -2,8 +2,11 @@
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 en móviles, ARM de 32 o 64 bits en TV y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Versión 9.0.1 · Android TV y Google TV
+## Versión 9.0.2 · Android TV y Google TV
 
+- **Teclado en TV.** El editor se mantiene oculto al abrir la aplicación. Para escribir, selecciona el buscador con el mando y pulsa **OK**. Al cerrarlo, el teclado libera el foco.
+- **Pantalla negra.** Aeri vuelve a dibujar al recuperar el foco o cambiar el área visible. Descarta los márgenes transitorios que cubrirían toda la ventana.
+- **Compatibilidad gráfica.** Cuando el controlador entrega un contexto OpenGL ES 2, Aeri dibuja la interfaz con índices de 16 bits y usa el degradado existente. Los equipos que entregan OpenGL ES 3 conservan los efectos habituales.
 - **Arranque en Android TV.** Se ajustó la comprobación de precisión de OpenGL ES que provocaba el error `P0001` en algunos controladores. El cambio conserva la selección de precisión y el diseño de Google TV.
 - **Almacenamiento.** Aeri comprueba su carpeta privada antes de iniciar los servicios. Si Android omite la ruta nativa, se consulta la carpeta de la actividad.
 - **Edición para TV.** La búsqueda funciona por texto con el mando y el teclado del sistema. Se retiran las descargas de música, el dictado, el reconocimiento de audio y el permiso de micrófono. Se mantienen las actualizaciones de la aplicación. El APK móvil conserva estas funciones.
@@ -60,6 +63,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 8.0.0 | `8.0.0-android.16` | 16 |
 | 9.0.0 | `9.0.0-android.17` | 17 |
 | 9.0.1 | `9.0.1-android.18` | 18 |
+| 9.0.2 | `9.0.2-android.19` | 19 |
 
 Publica `Aeri-Android-arm64.apk` y `Aeri-Android-TV.apk` juntos en la misma versión estable. Genera `SHA256SUMS.txt` para el móvil y `SHA256SUMS-TV.txt` para TV. Cada edición busca exclusivamente su archivo. Si falta, la edición correspondiente no ofrece una actualización.
 

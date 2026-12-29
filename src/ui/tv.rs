@@ -41,7 +41,17 @@ pub fn display(raw: &mut RawInput, zoom: f32) -> f32 {
 pub fn safe_area(raw: &mut RawInput) {
     if let Some(rect) = raw.screen_rect {
         let margin = raw.safe_area_insets.get_or_insert_default();
+        // An IME left over from the launcher can cover the entire window
+        // during focus transfer. Never pass an empty content area to egui.
         let guard = rect.size() * 0.045;
+        if margin.0.top + margin.0.bottom + 2. * guard.y >= rect.height() {
+            margin.0.top = 0.;
+            margin.0.bottom = 0.;
+        }
+        if margin.0.left + margin.0.right + 2. * guard.x >= rect.width() {
+            margin.0.left = 0.;
+            margin.0.right = 0.;
+        }
         margin.0.left = margin.0.left.max(guard.x);
         margin.0.right = margin.0.right.max(guard.x);
         margin.0.top = margin.0.top.max(guard.y);

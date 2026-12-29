@@ -57,7 +57,7 @@ channel = "tv" if "application: label='Aeri TV'" in manifest else "mobile"
 abis = list(architectures) if channel == "tv" else ["arm64-v8a"]
 native_code = next(line for line in manifest.splitlines() if line.startswith("native-code:"))
 require(set(re.findall(r"'([^']+)'", native_code)) == set(abis), "Unexpected ABI set")
-for entry in ("package: name='app.aerimusic.android' versionCode='18' versionName='9.0.1-android.18'", "sdkVersion:'28'", "targetSdkVersion:'35'",
+for entry in ("package: name='app.aerimusic.android' versionCode='19' versionName='9.0.2-android.19'", "sdkVersion:'28'", "targetSdkVersion:'35'",
               "uses-feature-not-required: name='android.hardware.touchscreen'",
               "uses-feature-not-required: name='android.hardware.faketouch'",
               "uses-feature-not-required: name='android.software.leanback'",
@@ -79,6 +79,10 @@ def component(name):
     return block
 
 
+# TV uses stateAlwaysHidden | adjustNothing. Mobile retains adjustResize.
+mode = "0x33" if channel == "tv" else "0x10"
+require("android:windowSoftInputMode(0x0101022b)=(type 0x11)" + mode in component("AeriActivity"),
+        "Wrong launcher keyboard policy for " + channel)
 private = "android:exported(0x01010010)=(type 0x12)0x0"
 require(private in component("Playback") and "android:stopWithTask(0x0101036a)=(type 0x12)0x0" in component("Playback"),
         "Playback must receive task removal")
@@ -109,7 +113,7 @@ for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
     version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([0-9]+)'", old_manifest)
-    require(version and int(version[1]) < 18, "Expected an older Android build")
+    require(version and int(version[1]) < 19, "Expected an older Android build")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -117,7 +121,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 18 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 19 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -137,6 +141,8 @@ with TemporaryDirectory() as tmp:
         require(shader.count(numeric) == (2 if channel == "mobile" else 0), abi + " incorrect GLES variant")
         if channel == "tv":
             require(shader.count(b"#ifdef GL_FRAGMENT_PRECISION_HIGH") >= 2, abi + " missing TV shaders")
+        require((b"Aeri TV: OpenGL ES 2 compatibility" in shader) == (channel == "tv"),
+                abi + " incorrect TV renderer")
         del shader
         native = exports(library)
         require(not methods - native, f"Missing {abi} JNI exports: {methods - native}")
