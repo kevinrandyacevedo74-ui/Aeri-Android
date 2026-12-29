@@ -4,7 +4,7 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 use eframe::{App as FrameApp, Frame};
 use super::App;
 
-pub(crate) struct NativePlayer(Rc<RefCell<App>>);
+pub(crate) struct NativePlayer(Rc<RefCell<App>>, Option<super::tv::Remote>);
 
 impl NativePlayer {
     pub(crate) fn new(app: App, ctx: egui::Context) -> Self {
@@ -45,7 +45,7 @@ impl NativePlayer {
             let timed = app.ab_stretch().is_some() || (app.sponsorblock && app.segments.as_ref().is_some_and(|(_, segments)| !segments.is_empty()));
             super::android_schedule::wait(app.hidden_wait(playing), playing, timed)
         })));
-        Self(owner)
+        Self(owner, super::tv::enabled().then(super::tv::Remote::default))
     }
 }
 
@@ -62,11 +62,29 @@ impl FrameApp for NativePlayer {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut Frame) {
-        self.0.borrow_mut().ui(ui, frame);
+        let mut app = self.0.borrow_mut();
+        app.ui(ui, frame);
+        if let Some(remote) = &self.1
+            && !crate::android::PIP.load(std::sync::atomic::Ordering::Acquire)
+            && !super::android_layout::playlist_editing(ui.ctx())
+        {
+            remote.paint(ui.ctx(), app.accent_color());
+        }
     }
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
-        self.0.borrow_mut().raw_input_hook(ctx, raw);
+        let mut app = self.0.borrow_mut();
+        app.raw_input_hook(ctx, raw);
+        if let Some(remote) = &mut self.1
+            && !crate::android::PIP.load(std::sync::atomic::Ordering::Acquire)
+        {
+            let page = egui::Id::unique((&app.page, app.np_open, app.queue_open, app.settings_open, app.fullscreen, app.video_full));
+            let editing = ctx.text_edit_focused() || super::android_layout::playlist_editing(ctx);
+            if app.video_full && raw.events.iter().any(|e| matches!(e, egui::Event::Key { pressed: true, .. })) {
+                super::nowplaying::wake_video_controls(ctx);
+            }
+            remote.input(ctx, raw, page, editing, app.settings_open);
+        }
     }
 
     fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {

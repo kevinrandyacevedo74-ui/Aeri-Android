@@ -46,9 +46,13 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='16' versionName='8.0.0-android.16'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='17' versionName='9.0.0-android.17'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
+              "uses-feature-not-required: name='android.hardware.touchscreen'",
+              "uses-feature-not-required: name='android.hardware.faketouch'",
+              "uses-feature-not-required: name='android.software.leanback'",
+              "banner='res/drawable/tv_banner.xml'",
               "uses-permission: name='android.permission.INTERNET'"):
     require(entry in manifest, "Missing manifest entry " + entry)
 
@@ -81,19 +85,20 @@ icons = set()
 for variant in ids:
     block = next((b for b in aliases if f'".Launcher_{variant}"' in b), "")
     for entry in ('".AeriActivity"', '"android.intent.action.MAIN"', '"android.intent.category.LAUNCHER"',
+                  '"android.intent.category.LEANBACK_LAUNCHER"',
                   '"android.app.lib_name"', '"aeri"', "android:exported(0x01010010)=(type 0x12)0xffffffff"):
         require(entry in block, f"Missing launcher entry {entry} for {variant}")
     enabled = "0xffffffff" if variant == "classic" else "0x0"
     require("android:enabled(0x0101000e)=(type 0x12)" + enabled in block, "Invalid default launcher " + variant)
     icons.update(re.findall(r"android:icon\(.*?\)=@(0x[0-9a-f]+)", block))
 require(len(icons) == len(ids), "Missing distinct launcher icons")
-print("Launcher aliases, native library metadata and microphone permissions OK", flush=True)
+print("Phone and TV launcher aliases, TV banner, native library metadata and microphone permissions OK", flush=True)
 
 for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
     version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([0-9]+)'", old_manifest)
-    require(version and int(version[1]) < 16, "Expected an older Android build")
+    require(version and int(version[1]) < 17, "Expected an older Android build")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -101,7 +106,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 16 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 17 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:

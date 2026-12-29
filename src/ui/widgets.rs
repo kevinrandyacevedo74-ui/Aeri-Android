@@ -1634,8 +1634,10 @@ pub(super) fn menu_list(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui))
     menu_body(ui, width);
     if cfg!(target_os = "android") {
         let room = (ui.ctx().content_rect().height() - 64.0).max(48.0);
-        egui::ScrollArea::vertical().max_height(room).min_scrolled_height(40.0)
+        let _menu = egui::ScrollArea::vertical().max_height(room).min_scrolled_height(40.0)
             .auto_shrink([false, true]).show(ui, contents);
+        #[cfg(target_os = "android")]
+        super::tv::pane(ui, &_menu, false);
     } else {
         contents(ui);
     }
@@ -3196,6 +3198,8 @@ fn scroll_strip<R>(
         // Not `inner_rect`'s height: that's all the room left below, over the next shelves.
         d.insert_temp(size_id, vec2(out.inner_rect.width(), out.content_size.y));
     });
+    #[cfg(target_os = "android")]
+    super::tv::pane(ui, &out, true);
     // For the header's next frame: it's drawn before the shelf.
     let at = target.unwrap_or(out.state.clamped_offset().x);
     let goes = |nudge| shelf_offset_target(stops, at, nudge);

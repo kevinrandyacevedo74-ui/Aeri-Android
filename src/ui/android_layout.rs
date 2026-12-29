@@ -27,6 +27,8 @@ pub fn filters(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
                 add(ui);
             });
         });
+    #[cfg(target_os = "android")]
+    super::tv::pane(ui, &out, true);
     nested_drag(ui, out.id);
 }
 

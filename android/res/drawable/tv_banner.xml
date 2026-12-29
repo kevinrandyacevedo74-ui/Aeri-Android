@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320 × 180 at xhdpi. The mark uses assets/fonts/Inter-ExtraBold.ttf (OFL). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="160dp" android:height="90dp" />
+            <gradient android:angle="0" android:startColor="#201421" android:endColor="#09090E" />
+        </shape>
+    </item>
+    <item android:width="48dp" android:height="48dp" android:left="16dp"
+        android:gravity="left|center_vertical" android:drawable="@drawable/icon" />
+    <item android:width="70dp" android:height="36dp" android:right="16dp"
+        android:gravity="right|center_vertical">
+        <vector android:width="70dp" android:height="36dp"
+            android:viewportWidth="4246" android:viewportHeight="2184">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M47 1910 544 420H1017L1529 1910H1133L1032 1593H536L439 1910ZM619 1323H946L926 1259Q887 1131 850 991Q813 851 777 701Q743 852 710 992Q676 1132 639 1259ZM2212 1931Q1949 1931 1798 1778Q1648 1624 1648 1355Q1648 1183 1716 1053Q1783 923 1907 850Q2031 778 2199 778Q2356 778 2478 844Q2599 909 2668 1036Q2738 1164 2738 1348V1436H1991Q1996 1557 2058 1618Q2119 1678 2218 1678Q2288 1678 2339 1648Q2390 1619 2411 1563L2722 1614Q2680 1759 2548 1845Q2415 1931 2212 1931ZM1993 1233H2407Q2397 1138 2345 1084Q2293 1031 2202 1031Q2110 1031 2056 1086Q2003 1140 1993 1233ZM2921 1910V792H3260V996H3272Q3302 886 3372 832Q3441 778 3533 778Q3584 778 3632 790V1094Q3607 1085 3566 1080Q3526 1076 3494 1076Q3397 1076 3334 1138Q3270 1200 3270 1300V1910ZM3781 1910V792H4130V1910ZM3955 661Q3881 661 3828 612Q3775 563 3775 493Q3775 423 3828 374Q3881 325 3955 325Q4030 325 4083 374Q4136 423 4136 493Q4136 563 4083 612Q4030 661 3955 661Z" />
+        </vector>
+    </item>
+</layer-list>

@@ -1,6 +1,16 @@
-# Aeri para Android · Versión 8
+# Aeri para Android · Versión 9
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+
+## Versión 9 · Android TV y Google TV
+
+- **Android TV y Google TV** comparten el APK de teléfonos y tablets. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
+- **Mando a distancia**. Las flechas mueven un marco blanco con borde negro entre los controles. Pulsa **OK** para seleccionar. En una barra deslizante, mantén **OK** y usa las flechas para ajustar el valor. **Atrás** cierra el panel o vuelve a la pantalla anterior. **Inicio** abre el menú del televisor.
+- **Rendimiento**. En TV, las pantallas estáticas actualizan el progreso como máximo cinco veces por segundo. El mando, el vídeo y las letras animadas pueden solicitar imágenes antes.
+
+El televisor debe ejecutar **Android 9 o posterior** con soporte para aplicaciones **ARM64** y **OpenGL ES 3.0**. Algunos televisores con procesador de 64 bits usan Android de 32 bits y no pueden instalar este APK. Con ADB puedes comprobar que aparezca `arm64-v8a` en `adb shell getprop ro.product.cpu.abilist`.
+
+Copia el APK al televisor, ábrelo con un gestor de archivos e instala Aeri. Después, busca **Aeri** en Aplicaciones. El inicio de sesión, el micrófono, el selector de carpetas y la ventana flotante dependen de los servicios disponibles en cada equipo. La navegación y el rendimiento en televisores físicos quedan pendientes de validación.
 
 ## Versión 8 · Audio y actualizaciones
 
@@ -41,6 +51,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 6.0.0 | `6.0.0-android.14` | 14 |
 | 7.0.0 | `7.0.0-android.15` | 15 |
 | 8.0.0 | `8.0.0-android.16` | 16 |
+| 9.0.0 | `9.0.0-android.17` | 17 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
@@ -86,7 +97,7 @@ python3 android/verify.py
 
 Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y las variantes originales del icono extraídas por `launcher_icons.py` con Python 3.9 o superior. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
 
-El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 793 anchos enteros y tres alturas, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, 17 escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
+El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 793 anchos enteros y tres alturas, con y sin velocidad, y de navegación para ventanas de teléfono, tablet y televisión. Valida la conversión de planos YUV, la cola de vídeo, 17 escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
@@ -94,7 +105,7 @@ El verificador también ejecuta las pruebas originales del modelo, la cola y el 
 
 ## Comprobación del teclado
 
-1. Instala la versión 8 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
+1. Instala la versión 9 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
 2. En vertical y horizontal, toca el filtro con un teclado alto y con uno compacto. Comprueba que mantiene el foco, que la consulta sigue visible y que los resultados se filtran al escribir.
 3. Mantén pulsada la consulta, pégala de nuevo y comprueba los acentos. Prueba también las acciones del portapapeles desde el teclado si este las ofrece.
 4. Cierra el teclado, desplázate por los resultados y abre otra playlist. Comprueba que la consulta y el foco no pasan a la siguiente lista.

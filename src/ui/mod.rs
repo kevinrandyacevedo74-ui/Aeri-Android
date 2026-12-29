@@ -11,6 +11,8 @@ pub(crate) mod android_layout;
 #[cfg(target_os = "android")]
 mod android_player;
 #[cfg(target_os = "android")]
+mod tv;
+#[cfg(target_os = "android")]
 mod android_schedule;
 #[cfg(target_os = "android")]
 pub(crate) use android_player::NativePlayer;
@@ -2929,6 +2931,10 @@ impl eframe::App for App {
             // moves a few pixels a second, about one a frame at 10 fps.
             #[cfg(target_os = "android")]
             let gap = android_schedule::progress_gap(ctx.content_rect().width(), self.audio.status.duration(), self.audio.status.speed());
+            // TV surfaces can be 4K even on a low-power SoC. Limit only the
+            // static progress timer. Input, lyrics and video wake independently.
+            #[cfg(target_os = "android")]
+            let gap = if tv::enabled() { gap.max(Duration::from_millis(200)) } else { gap };
             #[cfg(not(target_os = "android"))]
             let gap = Duration::from_millis(100);
             pace::repaint_after(ctx, gap);
@@ -3404,7 +3410,10 @@ impl eframe::App for App {
         self.zoom = ctx.zoom_factor();
         #[cfg(target_os = "android")]
         {
-            crate::android::input(raw, ctx.pixels_per_point());
+            let tv = tv::enabled() && !crate::android::PIP.load(Ordering::Acquire);
+            let scale = if tv { tv::display(raw, self.zoom) } else { ctx.pixels_per_point() };
+            crate::android::input(raw, scale);
+            if tv { tv::safe_area(raw); }
             for event in &mut raw.events {
                 if let egui::Event::Key { key: key @ egui::Key::BrowserBack, .. } = event {
                     *key = egui::Key::Escape;

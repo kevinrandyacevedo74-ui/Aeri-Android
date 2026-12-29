@@ -461,7 +461,7 @@ pub fn drawer(app: &mut App, ctx: &egui::Context, frame: egui::Frame) {
         menu.set_clip_rect(rect.intersect(screen));
         let before = app.actions.len();
         let mut selected = false;
-        egui::ScrollArea::vertical().id_salt("nav-scroll").auto_shrink(false).show(&mut menu, |ui| {
+        let _drawer = egui::ScrollArea::vertical().id_salt("nav-scroll").auto_shrink(false).show(&mut menu, |ui| {
             ui.set_height(inner.height().max(620.0));
             ui.horizontal(|ui| {
                 navigation_buttons(app, ui);
@@ -470,6 +470,8 @@ pub fn drawer(app: &mut App, ctx: &egui::Context, frame: egui::Frame) {
             ui.add_space(8.0);
             sidebar(app, ui);
         });
+        #[cfg(target_os = "android")]
+        super::tv::pane(&menu, &_drawer, false);
         if selected || outside.clicked() || app.actions.len() != before {
             set_drawer(ctx, false);
         }
@@ -942,7 +944,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             }
         }
         // No taller than the room left, however low the window.
-        egui::ScrollArea::vertical().id_salt("sidebar-pl").auto_shrink(false).min_scrolled_height(0.0).scroll_bar_visibility(bars).show(ui, |ui| {
+        let _sidebar = egui::ScrollArea::vertical().id_salt("sidebar-pl").auto_shrink(false).min_scrolled_height(0.0).scroll_bar_visibility(bars).show(ui, |ui| {
             // Last launch's list until the library arrives.
             let Some(playlists) = app.library.as_ref().map(|l| &l.playlists).or(app.sidebar_cache.as_ref()) else {
                 // The spinner animates every frame: give up on a request that never answered.
@@ -1062,6 +1064,8 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
                 None => {}
             }
         });
+        #[cfg(target_os = "android")]
+        super::tv::pane(ui, &_sidebar, false);
     });
     if !item.hide_divider {
         ui.add_space(8.0);
@@ -3424,7 +3428,7 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
     // A pick made while picking goes on `sel` once the list is done with `app.queue`; the
     // click itself is read inside, where it's borrowed.
     let mut picked_click = None;
-    area.show(ui, |ui| {
+    let _queue = area.show(ui, |ui| {
         let accent = app.accent_color();
         // Songs played from your own playlist can come out of it, by their row.
         let (editing, deleting) = (app.editing(), app.deleting().map(str::to_owned));
@@ -3480,6 +3484,8 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
             ui.add_space(64.0);
         }
     });
+    #[cfg(target_os = "android")]
+    super::tv::pane(ui, &_queue, false);
     if let Some((i, pick)) = picked_click {
         app.queue.sel.click(i, pick);
     }

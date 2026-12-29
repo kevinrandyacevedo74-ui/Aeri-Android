@@ -25,6 +25,12 @@ flowchart TD
 3. Una acción del usuario actualiza la [cola](../src/ui/queue.rs). El [backend](../src/backend.rs) resuelve las solicitudes de contenido. El [motor de audio](../src/audio.rs) comunica los cambios de estado y el final de cada pista.
 4. [Playback](../android/java/app/aerimusic/android/Playback.java) publica la carátula, el título, la duración y los controles del sistema. Las órdenes vuelven a Rust mediante [JNI](../src/android/mod.rs) y se aplican a la misma cola.
 
+## Android TV y Google TV
+
+El punto de entrada Rust consulta el modo de interfaz de Android mediante el NDK. En modo televisión, [tv.rs](../src/ui/tv.rs) ajusta los puntos lógicos a la superficie de dibujo y reserva el mayor margen entre los insets del sistema y el 4,5 % de cada eje. Un panel 4K puede entregar una superficie Full HD. La ventana flotante sigue usando sus dimensiones propias.
+
+[NativePlayer](../src/ui/android_player.rs) convierte las teclas del mando en movimientos y pulsaciones sobre los controles que egui dibujó en el pase anterior. Los paneles registran su zona de desplazamiento. El foco recuerda hasta doce vistas y se recalcula al recibir eventos o durante una transición breve. Los editores conservan la entrada de texto y Android gestiona Inicio. La aplicación reutiliza el reproductor y la integración Android existentes.
+
 ## Interfaz táctil
 
 [android_bar.rs](../src/ui/android_bar.rs) utiliza los mismos destinos, acciones de reproducción y carátulas que [shell.rs](../src/ui/shell.rs). La estructura `Dock` de [android_layout.rs](../src/ui/android_layout.rs) determina el espacio reservado por el panel inferior y las zonas táctiles. La barra compacta comparte el control de reproducción, la posición y el gesto vertical con la vista completa. Al expandirla, se recuperan las herramientas del reproductor original. La distribución se recalcula con las dimensiones útiles de la ventana en cada orientación.

@@ -7,6 +7,7 @@ pub mod playlist;
 pub mod video_cache;
 pub(crate) mod policy;
 
+pub static TV: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static SAVE_NOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HIDE_SEARCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -27,6 +28,9 @@ static CONTEXT: Mutex<Option<egui::Context>> = Mutex::new(None);
 
 #[unsafe(no_mangle)]
 fn android_main(app: AndroidApp) {
+    // Google TV and Android TV expose the same NDK television UI mode.
+    TV.store(app.config().ui_mode_type() == android_activity::ndk::configuration::UiModeType::Television,
+        std::sync::atomic::Ordering::Relaxed);
     let Some(dir) = app.internal_data_path() else { return };
     // Both pointers are provided by android-activity for this activity's lifetime.
     let vm = unsafe { JavaVM::from_raw(app.vm_as_ptr().cast()) }.unwrap();

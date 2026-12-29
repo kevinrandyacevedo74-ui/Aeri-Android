@@ -1,3 +1,5 @@
+#[path = "../../../src/ui/tv.rs"]
+mod tv;
 #[path = "../../../src/ui/android_layout.rs"]
 mod android_layout;
 #[path = "../../../src/android/playlist.rs"]
@@ -877,4 +879,207 @@ fn static_progress_pacing_adapts_to_width_length_and_playback_speed() {
     assert_eq!(gap(1200., 180, 2.), 100);
     assert_eq!(gap(360., 20, 1.), 100);
     assert_eq!(schedule::progress_gap(360., None, 1.), Duration::from_millis(100));
+}
+
+#[test]
+fn tv_scale_and_safe_area_follow_surface_not_panel_density() {
+    for (w, h) in [(1280., 720.), (1920., 1080.), (3840., 2160.)] {
+        for density in [1., 1.5, 2., 3.] {
+            let mut raw = input(w, h, density, [0.; 4]);
+            raw.events.push(egui::Event::PointerMoved(raw.screen_rect.unwrap().center()));
+            let ppp = tv::display(&mut raw, 1.);
+            tv::safe_area(&mut raw);
+            let screen = raw.screen_rect.unwrap();
+            assert!((screen.size() * ppp - vec2(w, h)).length() < 0.01);
+            let egui::Event::PointerMoved(pos) = raw.events[0] else { panic!() };
+            assert!(pos.distance(screen.center()) < 0.01);
+            let safe = screen - raw.safe_area_insets.unwrap();
+            assert!(!responsive::drawer(safe.width(), safe.height()));
+            assert!(safe.width() > 1000. && safe.width() < 1200.);
+            assert!(safe.left() >= screen.width() * 0.04);
+
+            // Feed the scaled viewport through egui itself. Even the last
+            // button near the safe edge must receive a real click on key-up.
+            let ctx = Context::default();
+            let mut remote = tv::Remote::default();
+            let mut clicks = 0;
+            let mut painted = false;
+            for step in 0..4 {
+                let mut frame = raw.clone();
+                frame.events = match step {
+                    1 => vec![remote_key(egui::Key::ArrowRight,true,false), remote_key(egui::Key::ArrowRight,false,false)],
+                    2 => vec![remote_key(egui::Key::Enter,true,false)],
+                    3 => vec![remote_key(egui::Key::Enter,false,false)],
+                    _ => vec![],
+                };
+                remote.input(&ctx, &mut frame, egui::Id::unique("screen"), false, false);
+                let mut output = ctx.run_ui(frame, |root| {
+                    let ui = android_layout::content(root);
+                    let bounds = ui.max_rect();
+                    assert!(bounds.center().distance(safe.center()) < 1.);
+                    let left = Rect::from_min_size(bounds.min, vec2(80., 40.));
+                    let right = left.translate(vec2(bounds.width() - 80., 0.));
+                    assert!(!ui.interact(left, egui::Id::unique("left"), Sense::click()).clicked());
+                    if ui.interact(right, egui::Id::unique("right"), Sense::click()).clicked() {
+                        clicks += 1;
+                    }
+                    remote.paint(&ctx, egui::Color32::RED);
+                });
+                assert!((output.pixels_per_point - ppp).abs() < 0.01);
+                painted |= output.shapes.len() >= 2;
+                output.textures_delta.clear();
+            }
+            assert!(painted);
+            assert_eq!(clicks, 1);
+            raw.safe_area_insets.as_mut().unwrap().0.top = 60.;
+            tv::safe_area(&mut raw);
+            assert_eq!(raw.safe_area_insets.unwrap().0.top, 60.);
+        }
+    }
+}
+
+fn remote_key(key: egui::Key, pressed: bool, repeat: bool) -> egui::Event {
+    egui::Event::Key { key, physical_key: None, modifiers: egui::Modifiers::NONE, pressed, repeat }
+}
+
+fn tv_grid(ctx: &Context, remote: &mut tv::Remote, page: u8, events: Vec<egui::Event>) -> Vec<usize> {
+    let mut raw = input(1000., 600., 1., [0.; 4]);
+    raw.events = events;
+    remote.input(ctx, &mut raw, egui::Id::unique(page), false, false);
+    let mut clicks = Vec::new();
+    let mut output = ctx.run_ui(raw, |ui| {
+        for n in 0..6 {
+            let min = egui::pos2(40. + (n % 3) as f32 * 120., 40. + (n / 3) as f32 * 90.);
+            let rect = Rect::from_min_size(min, vec2(90., 50.));
+            if ui.interact(rect, egui::Id::unique((page,n)), Sense::click()).clicked() {
+                clicks.push(n);
+            }
+        }
+        remote.paint(ctx, egui::Color32::RED);
+    });
+    output.textures_delta.clear();
+    clicks
+}
+
+#[test]
+fn tv_arrows_return_and_ok_click_once_even_with_auto_repeat() {
+    use egui::Key::*;
+    let ctx = Context::default();
+    let mut remote = tv::Remote::default();
+    tv_grid(&ctx, &mut remote, 0, vec![]);
+    for k in [ArrowRight, ArrowRight, ArrowDown, ArrowLeft, ArrowUp, ArrowDown] {
+        tv_grid(&ctx, &mut remote, 0, vec![remote_key(k,true,false),remote_key(k,false,false)]);
+    }
+    tv_grid(&ctx, &mut remote, 1, vec![]);
+    tv_grid(&ctx, &mut remote, 1, vec![]);
+    tv_grid(&ctx, &mut remote, 0, vec![]);
+    assert!(tv_grid(&ctx, &mut remote, 0, vec![remote_key(Enter,true,false)]).is_empty());
+    assert!(tv_grid(&ctx, &mut remote, 0, vec![remote_key(Enter,true,true)]).is_empty());
+    assert_eq!(tv_grid(&ctx, &mut remote, 0, vec![remote_key(Enter,false,false)]), [4]);
+    assert!(tv_grid(&ctx, &mut remote, 0, vec![remote_key(Enter,false,false)]).is_empty());
+}
+
+#[test]
+fn tv_keeps_back_home_and_text_input_and_releases_held_selection() {
+    use egui::{Event, Key::*};
+    let ctx = Context::default();
+    let mut remote = tv::Remote::default();
+    tv_grid(&ctx, &mut remote, 0, vec![]);
+    let page = egui::Id::unique(0u8);
+    let mut raw = input(1000., 600., 1., [0.; 4]);
+    raw.events = vec![remote_key(Escape,true,false), remote_key(Home,true,false)];
+    let expected = raw.events.clone();
+    remote.input(&ctx, &mut raw, page, false, false);
+    assert_eq!(raw.events, expected);
+    tv_grid(&ctx, &mut remote, 0, vec![remote_key(Enter,true,false)]);
+    let edit = vec![remote_key(ArrowLeft,true,false),Event::Text("á".into()), remote_key(Enter,true,false)];
+    raw.events = edit.clone();
+    remote.input(&ctx, &mut raw, page, true, false);
+    assert!(raw.events.starts_with(&edit));
+    assert!(raw.events.iter().any(|e| matches!(e, Event::PointerButton {pressed:false,..})));
+}
+
+#[test]
+fn tv_hold_ok_moves_a_slider_and_restores_directional_navigation() {
+    use egui::{Event, Key::*};
+    let ctx = Context::default();
+    let mut remote = tv::Remote::default();
+    tv_grid(&ctx, &mut remote, 0, vec![]);
+    let mut raw = input(1000.,600.,1.,[0.;4]);
+    raw.events = vec![remote_key(Enter,true,false),remote_key(ArrowRight,true,false),remote_key(Enter,false,false)];
+    remote.input(&ctx, &mut raw, egui::Id::unique(0u8), false, false);
+    let [_, Event::PointerButton{pos:a,pressed:true,..}, Event::PointerMoved(b), Event::PointerButton{pos:c,pressed:false,..}] = &raw.events[..] else { panic!("{:?}",raw.events) };
+    assert_eq!(b,c);
+    assert_eq!(*b - *a, vec2(12.,0.));
+}
+
+#[test]
+fn tv_can_scroll_past_the_visible_items_on_both_axes() {
+    for horizontal in [false,true] {
+        let ctx = Context::default();
+        let mut remote = tv::Remote::default();
+        let key = if horizontal { egui::Key::ArrowRight } else { egui::Key::ArrowDown };
+        let mut offset = 0.;
+        for step in 0..24 {
+            let mut raw = input(600.,360.,1.,[0.;4]);
+            raw.time = Some(step as f64 * 0.12);
+            if step > 0 { raw.events = vec![remote_key(key,true,false),remote_key(key,false,false)]; }
+            remote.input(&ctx, &mut raw, egui::Id::unique("list"), false, false);
+            let mut output = ctx.run_ui(raw, |ui| {
+                let area = egui::ScrollArea::new([horizontal,!horizontal]).auto_shrink(false);
+                let out = area.show(ui, |ui| {
+                    let layout = if horizontal { egui::Layout::left_to_right(egui::Align::Min) }
+                                 else { egui::Layout::top_down(egui::Align::Min) };
+                    ui.with_layout(layout, |ui| {
+                        for _ in 0..50 { ui.allocate_exact_size(vec2(96.,56.),Sense::click()); }
+                    });
+                });
+                tv::pane(ui, &out, horizontal);
+                offset = out.state.clamped_offset()[usize::from(!horizontal)];
+            });
+            output.textures_delta.clear();
+        }
+        assert!(offset > 100., "horizontal={horizontal}, offset={offset}");
+    }
+}
+
+#[test]
+fn tv_distinguishes_unmarked_key_repeats_from_individual_presses() {
+    use egui::Key::*;
+    let ctx = Context::default();
+    let mut remote = tv::Remote::default();
+    tv_grid(&ctx, &mut remote, 0, vec![]);
+    let mut raw = input(1000.,600.,1.,[0.;4]);
+    raw.time = Some(1.);
+    raw.events = vec![
+        remote_key(ArrowRight,true,false), remote_key(ArrowRight,true,false),
+        remote_key(ArrowRight,false,false), remote_key(ArrowRight,true,false),
+        remote_key(Escape,true,false), remote_key(Escape,true,false),
+    ];
+    remote.input(&ctx, &mut raw, egui::Id::unique(0u8), false, false);
+    assert_eq!(raw.events.len(), 3);
+    assert_eq!(raw.events[0], egui::Event::PointerMoved(egui::pos2(205.,65.)));
+    assert_eq!(raw.events[1], egui::Event::PointerMoved(egui::pos2(325.,65.)));
+    assert_eq!(raw.events[2], remote_key(Escape,true,false));
+}
+
+#[test]
+fn tv_settings_excludes_obscured_and_disabled_controls() {
+    use egui::{Event, Key, Id};
+    let ctx = Context::default();
+    let mut remote = tv::Remote::default();
+    let mut output = ctx.run_ui(input(1000.,600.,1.,[0.;4]), |ui| {
+        let button = |x| Rect::from_min_size(egui::pos2(x,20.), vec2(80.,40.));
+        ui.interact(button(10.), Id::unique("behind"), Sense::click());
+        ui.allocate_rect(ui.max_rect(), Sense::click());
+        ui.add_enabled_ui(false, |ui| {
+            ui.interact(button(120.), Id::unique("disabled"), Sense::click());
+        });
+        ui.interact(button(250.), Id::unique("visible"), Sense::click());
+    });
+    output.textures_delta.clear();
+    let mut raw = input(1000.,600.,1.,[0.;4]);
+    raw.events = vec![remote_key(Key::Enter,true,false)];
+    remote.input(&ctx, &mut raw, Id::unique("settings"), false, true);
+    assert_eq!(raw.events[0], Event::PointerMoved(egui::pos2(290.,40.)));
 }

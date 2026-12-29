@@ -94,6 +94,7 @@ pub fn page(app: &mut App, ui: &mut Ui, now: f64) {
     });
     #[cfg(target_os = "android")]
     {
+        if !app.settings_open { super::tv::pane(ui, &out, false); }
         // Maintain the display cadence while coasting. egui requests its
         // own frames and stops doing so when the motion has settled.
         app.full_rate_frame |= super::android_layout::coasting(&out.state);
@@ -2955,7 +2956,7 @@ fn settings_body(app: &mut App, ui: &mut Ui, rect: Rect) {
     }
     let mut column = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)));
     column.set_clip_rect(rect.intersect(ui.clip_rect()));
-    area.show_viewport(&mut column, |ui, viewport| {
+    let _body = area.show_viewport(&mut column, |ui, viewport| {
         let w = ui.available_width();
         let col = (w - if w < 520.0 { 20.0 } else { 48.0 }).clamp(0.0, SETTINGS_COLUMN);
         let side = ((w - col) / 2.0).min(127.0) as i8;
@@ -2993,6 +2994,8 @@ fn settings_body(app: &mut App, ui: &mut Ui, rect: Rect) {
             }
         }
     });
+    #[cfg(target_os = "android")]
+    super::tv::pane(ui, &_body, false);
 }
 
 /// Empty room under the settings, `h` tall now, when a section folds away (Discord's,
@@ -3122,7 +3125,7 @@ fn settings_tab(app: &mut App, ui: &mut Ui, tab: SettingsTab) {
 fn settings_nav(app: &mut App, ui: &mut Ui, chevrons: bool) {
     let accent = app.accent_color();
     let mut pick = None;
-    egui::ScrollArea::vertical().id_salt("settings-nav").auto_shrink(false).show(ui, |ui| {
+    let _nav = egui::ScrollArea::vertical().id_salt("settings-nav").auto_shrink(false).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 2.0;
         for (i, (group, tabs)) in SettingsTab::groups().into_iter().enumerate() {
             let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), if i == 0 { 24.0 } else { 34.0 }), Sense::hover());
@@ -3136,6 +3139,8 @@ fn settings_nav(app: &mut App, ui: &mut Ui, chevrons: bool) {
         }
         ui.add_space(10.0);
     });
+    #[cfg(target_os = "android")]
+    super::tv::pane(ui, &_nav, false);
     if let Some(t) = pick {
         settings_open(app, t);
     }
@@ -5272,7 +5277,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "8.0.0".to_owned();
+        let version = "9.0.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);
@@ -6180,6 +6185,8 @@ fn dropdown_list(ui: &mut Ui, max_height: f32, add: impl FnOnce(&mut Ui)) {
         }
         add(ui);
     });
+    #[cfg(target_os = "android")]
+    super::tv::pane(ui, &out, false);
     ui.data_mut(|d| d.insert_temp(key, out.content_size.y > out.inner_rect.height() + 0.5));
 }
 
