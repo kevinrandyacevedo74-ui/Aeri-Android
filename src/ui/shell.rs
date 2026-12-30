@@ -724,6 +724,7 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
 /// One layout for both states, so collapsing animates: the panel narrows while icons
 /// and covers keep their column (24 pt from the left) and the labels fade and clip.
 pub fn sidebar(app: &mut App, ui: &mut Ui) {
+    let local_playlists = app.show_local_playlists();
     const ICON_X: f32 = 24.0;
     let t = if needs_drawer(ui.ctx()) { 0.0 } else { sidebar_collapse(app, ui.ctx()) };
     let collapsed = !needs_drawer(ui.ctx()) && is_rail(app);
@@ -887,7 +888,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
     let list_h = (ui.available_height() - bottom_h).max(0.0);
     let bars = if t > 0.0 { egui::scroll_area::ScrollBarVisibility::AlwaysHidden } else { egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded };
     ui.allocate_ui(vec2(ui.available_width(), list_h), |ui| {
-        if !app.logged_in {
+        if !app.logged_in && !local_playlists {
             // The Library page asks itself (all but Downloads, which needs no account): two
             // prompts side by side would be one too many.
             if matches!(&p, Page::Library(tab) if *tab != LibTab::Downloads) {
@@ -929,7 +930,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
                 custom => custom.to_owned(),
             };
             ui.painter().text(head.left_top(), Align2::LEFT_TOP, label, theme::semibold(11.5), theme::with_alpha(theme::text_faint(), a));
-            if item.playlists_plus && !collapsed {
+            if item.playlists_plus && !collapsed && !local_playlists {
                 let plus = Rect::from_center_size(pos2(head.right() - 10.0, head.top() + 7.0), Vec2::splat(22.0));
                 let resp = named(ui.interact(plus, ui.scope_id().with("new-playlist"), Sense::click()), crate::tr!("ui-new-playlist")).on_hover_text(crate::tr!("ui-new-playlist")).on_hover_cursor(egui::CursorIcon::PointingHand);
                 let color = if resp.hovered() { theme::text() } else { theme::text_faint() };
@@ -944,7 +945,10 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         // No taller than the room left, however low the window.
         egui::ScrollArea::vertical().id_salt("sidebar-pl").auto_shrink(false).min_scrolled_height(0.0).scroll_bar_visibility(bars).show(ui, |ui| {
             // Last launch's list until the library arrives.
-            let Some(playlists) = app.library.as_ref().map(|l| &l.playlists).or(app.sidebar_cache.as_ref()) else {
+            let playlists = app.library.as_ref().map(|l| &l.playlists).or(app.sidebar_cache.as_ref());
+            #[cfg(target_os = "android")]
+            let playlists = if local_playlists { Some(&app.local_cards) } else { playlists };
+            let Some(playlists) = playlists else {
                 // The spinner animates every frame: give up on a request that never answered.
                 if app.library_requested.elapsed() < std::time::Duration::from_secs(20) {
                     ui.horizontal(|ui| {
@@ -972,7 +976,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
                 if !ui.is_rect_visible(rect) {
                     continue;
                 }
-                let takes = matches!(&c.target, Target::Playlist(id) if id.starts_with("PL") || id == "LM");
+                let takes = !local_playlists && matches!(&c.target, Target::Playlist(id) if id.starts_with("PL") || id == "LM");
                 let over = if takes { row_drag::target(ui, &mut app.row_drag, rect) } else { None };
                 if let (Some(row_drag::Over::Dropped(t)), Target::Playlist(id)) = (&over, &c.target) {
                     dropped = Some((id.clone(), t.clone()));

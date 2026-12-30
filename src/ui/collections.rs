@@ -71,8 +71,31 @@ impl App {
         }
     }
 
+    #[cfg(target_os = "android")]
+    pub(super) fn restore_playlist(&mut self, id: &str) {
+        if self.lists.get(id).is_some_and(|o| o.complete)
+            || (self.lists.receiving(id) && !crate::android::network::disconnected()) {
+            return;
+        }
+        let Some(scope) = self.offline_playlist_scope.as_ref() else { return };
+        if self.backend.playlist_cache_scope().as_ref() != Some(scope) { return; }
+        let Some(list) = self.offline_playlists.available(scope, id, crate::downloads::all_listed) else { return };
+        let mut keep = self.keep_lists();
+        keep.push(id.to_owned());
+        let keep: Vec<_> = keep.iter().map(String::as_str).collect();
+        self.lists.restore_download(id, list, &keep);
+        self.all_downloaded.remove(id);
+    }
+
     /// Opening an album or playlist page: loaded unless a copy from the last few minutes is kept.
     pub(super) fn visit_list(&mut self, id: &str, album: bool) {
+        #[cfg(target_os = "android")]
+        if !album {
+            self.restore_playlist(id);
+            if crate::android::network::disconnected() && self.opened(id).is_some_and(|o| o.complete) {
+                return;
+            }
+        }
         if let Some(s) = self.lists.visit(id, album, std::time::Instant::now()) {
             self.start_load(s);
         }
@@ -386,6 +409,9 @@ impl App {
     /// failed before anything came leaves its page with the retry.
     fn load_done(&mut self, id: &str, done: Done) {
         match done {
+            // A failed refresh leaves the local copy intact. Never treat it
+            // as a server response for synchronisation or automatic cleanup.
+            Done::Kept if self.lists.get(id).is_some_and(|o| o.load == 0) => {}
             Done::Kept if self.wants_downloaded(id) && self.lists.get(id).is_some_and(|o| o.complete) => self.download_all_kept(id),
             Done::Kept => {
                 if self.lists.get(id).is_some_and(|o| o.complete && !o.c.is_album && !o.c.is_show()
@@ -504,7 +530,7 @@ impl App {
         let kept: Vec<String> = self.kept_downloaded.iter().chain(&self.kept_asking).cloned().chain(self.download_liked.then(|| LIKED_MUSIC.to_owned())).collect();
         let edits = &self.lists.edits;
         let settled = |id: &String| {
-            let o = self.lists.get(id).filter(|o| o.complete && !self.receiving(id) && !edits.pending(id))?;
+            let o = self.lists.get(id).filter(|o| o.load != 0 && o.complete && !self.receiving(id) && !edits.pending(id))?;
             (id != LIKED_MUSIC || !edits.likes_pending()).then(|| (id.clone(), o.c.tracks.iter().map(|t| t.id.clone()).collect()))
         };
         // A removal that can still be undone isn't one yet.

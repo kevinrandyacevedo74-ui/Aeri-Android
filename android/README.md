@@ -1,14 +1,14 @@
-# Aeri para Android · Versión 10
+# Aeri para Android · Versión 10.1
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
 ## Playlists sin conexión
 
-1. Con conexión, abre la playlist completa y pulsa **Descargar**. Si ya descargaste las canciones por separado, abre la lista una vez para que Aeri guarde su orden. Usa una carpeta local del teléfono o la tablet y conserva el permiso de acceso.
-2. Espera a que finalice la descarga. Abre **Biblioteca → Descargas → Listas guardadas**, elige la playlist y pulsa **Reproducir**. También puedes empezar desde una canción concreta.
-3. Sin conexión, abre **Letras** en el reproductor. Aeri muestra las letras disponibles que guardó, incluidas las personalizadas. Si falta alguna de una descarga anterior, vuelve a abrir la lista con Wi-Fi validado y el ahorro de datos desactivado para que Aeri intente recuperarla.
+Abre la misma playlist de siempre en **Biblioteca → Listas de reproducción**. También puedes usar su tarjeta si ya aparece en Inicio o en la barra lateral. Pulsa **Reproducir**, elige una canción o usa el modo aleatorio. Cuando toda la lista está descargada, Aeri reconoce los archivos automáticamente, incluso si abres la app en modo avión. **Descargas** sigue disponible para gestionar los archivos.
 
-Cada aparición de una canción conserva su posición sin duplicar el archivo de audio. Si el proveedor no ofrece letras, la canción se puede escuchar igualmente. Los archivos que solo estén en la nube requieren que su proveedor los haga accesibles sin red.
+- Si Aeri 10.0.0 ya guardó la playlist, actualiza sin desinstalar. Se reutilizan los archivos y el orden guardado, incluidas las canciones repetidas.
+- Si descargaste las pistas por separado y Aeri aún no conoce el orden de la lista, ábrela una vez con internet y deja que cargue completa. Conserva el acceso a la carpeta local y usa la misma cuenta y canal.
+- El buscador de la playlist, la cola y las letras guardadas funcionan sin conexión. Si falta alguna letra, abre la lista con Wi-Fi y el ahorro de datos desactivado para que Aeri intente recuperarla. Los vídeos en línea y la sincronización de cambios requieren internet.
 
 ## Versión 8 · Audio y actualizaciones
 
@@ -53,6 +53,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 9.0.1 | `9.0.1-android.18` | 18 |
 | 9.0.2 | `9.0.2-android.19` | 19 |
 | 10.0.0 | `10.0.0-android.20` | 20 |
+| 10.1.0 | `10.1.0-android.21` | 21 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 

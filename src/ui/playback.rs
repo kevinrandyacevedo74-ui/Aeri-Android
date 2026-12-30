@@ -295,8 +295,16 @@ impl App {
         self.play_songs && !self.show_video && !self.jam.active()
     }
 
+    fn local_video_audio(&self, t: &Track) -> bool {
+        #[cfg(target_os = "android")]
+        return t.music_video && !self.jam.active() && crate::android::network::disconnected()
+            && crate::downloads::can_play(t, true, self.hide_explicit);
+        #[cfg(not(target_os = "android"))]
+        { let _ = t; false }
+    }
+
     fn wants_song_version(&self, t: &Track) -> bool {
-        self.allows_song_versions() && t.music_video
+        self.local_video_audio(t) || (self.allows_song_versions() && t.music_video)
     }
 
     /// `t`, when it's a music video to play as its song version. Not in a jam: everyone
@@ -308,7 +316,7 @@ impl App {
     /// The current track as its song version, following the switch's choice for this play
     /// before the setting.
     fn song_of_current(&self, t: &Track) -> Option<Track> {
-        as_song_version(self.play_songs, self.show_video, self.video_choice(), t.music_video, self.jam.active()).then(|| t.clone())
+        (self.local_video_audio(t) || as_song_version(self.play_songs, self.show_video, self.video_choice(), t.music_video, self.jam.active())).then(|| t.clone())
     }
 
     /// The Song/Video switch's choice for the current track, if one was picked this play.

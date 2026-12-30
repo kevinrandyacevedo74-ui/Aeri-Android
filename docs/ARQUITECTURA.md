@@ -86,6 +86,10 @@ El escritor original prepara el archivo temporal con las etiquetas y la portada.
 
 ### Playlists sin conexión
 
+En Android, la biblioteca y la barra lateral reutilizan las tarjetas de playlist con el mismo identificador. Si falta la biblioteca remota, falla la consulta o el dispositivo pierde la conexión, el catálogo local ofrece las listas completas del canal activo según el índice de descargas. Las tarjetas se recalculan cuando cambian los archivos o la biblioteca.
+
+Al abrir una lista o reproducirla desde una tarjeta, Aeri puede reconstruir la página habitual con las pistas en su orden original. La copia local es de solo lectura y carece de fecha de actualización. Una petición fallida conserva la copia. Al recuperar la red, la página abierta puede recibir datos del servicio sin reiniciar la cola. La copia local queda fuera de la sincronización que retira descargas obsoletas.
+
 [El almacén de listas](../src/ui/offline_store.rs) mantiene `offline-playlists.json` en el directorio privado de Aeri. Al descargar una lista se conserva el orden original, incluidas las repeticiones, antes de agrupar los trabajos de audio. El catálogo también reconoce las listas cargadas por completo cuyas pistas se descargaron por separado. Se sigue leyendo el formato anterior. Los cambios de cuenta y canal mantienen el aislamiento de listas privadas.
 
 Las escrituras en segundo plano comparten las listas sin cambios y sustituyen el archivo después de escribir el JSON temporal. El audio permanece en la carpeta elegida en Android. La comprobación de la cola consulta una vez cada ruta distinta y descarta los documentos que faltan. Para las filas de vídeo usa el identificador de la copia de audio local cuando corresponde.

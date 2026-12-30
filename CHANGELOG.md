@@ -1,5 +1,11 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.1.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.1.0-android.21)
+
+- Reproducción sin conexión desde la playlist habitual y sus accesos directos, con búsqueda local, selección de pista, orden aleatorio y cola.
+- Reutilización de las playlists guardadas en 10.0.0 y de las copias locales de audio de los vídeos. Se conservan las letras disponibles.
+- Recuperación de la biblioteca al volver a tener conexión sin reiniciar la reproducción.
+
 ## [Versión 10 · Aeri Android 10.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.0.0-android.20)
 
 - La aplicación se mantiene exclusivamente para teléfonos y tablets ARM64.

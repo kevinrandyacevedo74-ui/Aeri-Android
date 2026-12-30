@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión 10.0.0" src="https://img.shields.io/badge/versión-10.0.0-9B5DE5?style=flat-square">
+    <img alt="Versión 10.1.0" src="https://img.shields.io/badge/versión-10.1.0-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,15 +26,15 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Aeri Android 10.0.0
+## Aeri Android 10.1.0
 
 ### Playlists sin conexión
 
-1. Con conexión, abre la playlist completa y pulsa **Descargar**. Si ya descargaste las canciones por separado, abre la lista una vez para que Aeri guarde su orden. Usa una carpeta local del teléfono o la tablet y conserva el permiso de acceso.
-2. Espera a que finalice la descarga. Abre **Biblioteca → Descargas → Listas guardadas**, elige la playlist y pulsa **Reproducir**. También puedes empezar desde una canción concreta.
-3. Sin conexión, abre **Letras** en el reproductor. Aeri muestra las letras disponibles que guardó, incluidas las personalizadas. Si falta alguna de una descarga anterior, vuelve a abrir la lista con Wi-Fi validado y el ahorro de datos desactivado para que Aeri intente recuperarla.
+Abre la misma playlist de siempre en **Biblioteca → Listas de reproducción**. También puedes usar su tarjeta si ya aparece en Inicio o en la barra lateral. Pulsa **Reproducir**, elige una canción o usa el modo aleatorio. Cuando toda la lista está descargada, Aeri reconoce los archivos automáticamente, incluso si abres la app en modo avión. **Descargas** sigue disponible para gestionar los archivos.
 
-Cada aparición de una canción conserva su posición sin duplicar el archivo de audio. Si el proveedor no ofrece letras, la canción se puede escuchar igualmente. Los archivos que solo estén en la nube requieren que su proveedor los haga accesibles sin red.
+- Si Aeri 10.0.0 ya guardó la playlist, actualiza sin desinstalar. Se reutilizan los archivos y el orden guardado, incluidas las canciones repetidas.
+- Si descargaste las pistas por separado y Aeri aún no conoce el orden de la lista, ábrela una vez con internet y deja que cargue completa. Conserva el acceso a la carpeta local y usa la misma cuenta y canal.
+- El buscador de la playlist, la cola y las letras guardadas funcionan sin conexión. Si falta alguna letra, abre la lista con Wi-Fi y el ahorro de datos desactivado para que Aeri intente recuperarla. Los vídeos en línea y la sincronización de cambios requieren internet.
 
 ### Rendimiento en teléfonos y tablets
 
@@ -101,11 +101,11 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Si ya tienes Aeri con la misma firma, instala la versión 10 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
+Si ya tienes Aeri con la misma firma, instala la versión 10.1 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **10.0.0** y su código interno es 20.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **10.1.0** y su código interno es 21.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir la versión inicial en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.

@@ -162,6 +162,26 @@ pub struct Lists {
 }
 
 impl Lists {
+    /// Network loads start at one. A local page has no freshness timestamp,
+    /// so the next connected visit can replace it with live metadata.
+    #[cfg(any(test, target_os = "android"))]
+    pub(super) fn restore_download(&mut self, id: &str, list: &super::offline_store::Playlist, keep: &[&str]) {
+        if self.get(id).is_some_and(|o| o.complete) { return; }
+        self.opened.retain(|o| o.c.id != id);
+        let len = list.tracks.len();
+        let c = Collection {
+            id: id.to_owned(), is_album: false, save_id: None, mix: None,
+            title: list.title.clone(), subtitle: list.author.clone(),
+            artists: Vec::new(), description: None, thumbs: list.thumbs.clone(),
+            tracks: list.tracks.clone(), album_credit_videos: Vec::new(),
+            // Queue construction pairs each row with an optional remote edit ID.
+            set_ids: vec![None; len], count: Some(len as u64),
+            owned: false, sorts: Vec::new(), suggestions_token: None,
+        };
+        self.opened.insert(0, Opened { c, load: 0, at: None, complete: true });
+        self.trim(keep);
+    }
+
     pub(super) fn downloaded_playlists(&self) -> Vec<String> {
         self.opened.iter().filter(|o| o.complete && !o.c.is_album && !o.c.is_show()
             && o.c.id != LIBRARY_SONGS && !self.receiving(&o.c.id)
@@ -830,6 +850,32 @@ pub(super) mod tests {
             sorts: Vec::new(),
             suggestions_token: None,
         }
+    }
+
+    #[test]
+    fn downloaded_page_is_playable_until_a_complete_online_refresh() {
+        let mut lists = Lists::default();
+        let id = "PL-local";
+        let saved = super::super::offline_store::Playlist {
+            title: "Local".to_owned(), author: "Artist".to_owned(), thumbs: vec![],
+            tracks: vec![track("a"), track("b"), track("a")],
+        };
+        lists.restore_download(id, &saved, &[id]);
+        let page = lists.get(id).unwrap();
+        assert!(page.complete && !page.c.owned && !lists.receiving(id));
+        assert_eq!(page.c.set_ids, vec![None; 3]);
+        assert_eq!(page.c.count, Some(3));
+        let request = lists.visit(id, false, std::time::Instant::now()).unwrap();
+        assert!(!request.stream);
+        lists.page(id, request.load, vec![], vec![], false, &[id]).unwrap();
+        lists.load_failed(id, request.load);
+        assert!(lists.get(id).unwrap().complete);
+        assert_eq!(ids(&lists, id), ["a", "b", "a"]);
+        let next = start(&mut lists, id);
+        lists.arrived(next, collection(id, &["b", "c"]), false, &[id]).unwrap();
+        lists.restore_download(id, &saved, &[id]);
+        assert_eq!(ids(&lists, id), ["b", "c"]);
+        assert!(lists.get(id).unwrap().c.owned);
     }
 
     fn start(lists: &mut Lists, id: &str) -> u64 {

@@ -84,6 +84,10 @@ impl App {
         } else {
             a
         };
+        #[cfg(target_os = "android")]
+        if let Action::PlayCollection(Target::Playlist(id), _) | Action::QueueCollection(Target::Playlist(id), _) = &a {
+            self.restore_playlist(id);
+        }
         match a {
             // Clicking the song that's already playing pauses/resumes it, not restart it —
             // unless it's clicked in another list than the queue's, which plays it again from there.

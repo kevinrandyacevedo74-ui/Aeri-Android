@@ -2339,7 +2339,8 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
     ui.horizontal_wrapped(&mut tabs);
     ui.add_space(12.0);
     // Downloads are on this computer; the rest is the account's.
-    if !app.logged_in && tab != LibTab::Downloads {
+    let local_playlists = tab == LibTab::Playlists && app.show_local_playlists();
+    if !app.logged_in && tab != LibTab::Downloads && !local_playlists {
         ui.add_space(10.0);
         widgets::note(ui, crate::tr!("nav-library-sign-in"), egui::TextStyle::Body.resolve(ui.style()), theme::text_dim());
         ui.add_space(12.0);
@@ -2503,21 +2504,21 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
             }
         }
         _ => {
-            if app.library.is_none() {
-                placeholder(app, ui, now, 2, CARD);
-                return;
-            }
-            let Some(lib) = &app.library else { return };
-            let cards = match tab {
-                LibTab::Playlists => &lib.playlists,
-                LibTab::Albums => &lib.albums,
-                LibTab::Artists => &lib.artists,
-                LibTab::Podcasts => &lib.podcasts,
-                LibTab::Songs | LibTab::Saved | LibTab::History | LibTab::Uploads | LibTab::Downloads => unreachable!(),
+            let (cards, failed) = match (tab, &app.library) {
+                #[cfg(target_os = "android")]
+                (LibTab::Playlists, _) if local_playlists => (&app.local_cards, false),
+                (LibTab::Playlists, Some(lib)) => (&lib.playlists, lib.playlists_failed),
+                (LibTab::Albums, Some(lib)) => (&lib.albums, lib.albums_failed),
+                (LibTab::Artists, Some(lib)) => (&lib.artists, lib.artists_failed),
+                (LibTab::Podcasts, Some(lib)) => (&lib.podcasts, false),
+                _ => {
+                    placeholder(app, ui, now, 2, CARD);
+                    return;
+                }
             };
             let page = &app.page;
             ui.horizontal(|ui| {
-                if tab == LibTab::Playlists && pill(ui, crate::tr!("ui-new-playlist"), None, false).clicked() {
+                if tab == LibTab::Playlists && !local_playlists && pill(ui, crate::tr!("ui-new-playlist"), None, false).clicked() {
                     app.actions.push(Action::NewPlaylist(Vec::new()));
                 }
                 if !cards.is_empty() {
@@ -2526,11 +2527,6 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
             });
             ui.add_space(14.0);
             // A part that didn't load is empty only for now, so it gets no message.
-            let failed = match tab {
-                LibTab::Albums => lib.albums_failed,
-                LibTab::Artists => lib.artists_failed,
-                _ => false,
-            };
             if tab != LibTab::Playlists && cards.is_empty() && !failed {
                 ui.add_space(20.0);
                 ui.label(RichText::new(crate::tr!("nav-empty")).color(theme::text_dim()));
@@ -5272,7 +5268,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "10.0.0".to_owned();
+        let version = "10.1.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

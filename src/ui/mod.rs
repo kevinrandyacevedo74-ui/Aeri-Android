@@ -718,6 +718,12 @@ pub struct App {
     /// How many of this session's saves `downloads` has (`downloads::saved_since`).
     downloads_seen: usize,
     offline_playlists: offline_playlists::Snapshots,
+    #[cfg(target_os = "android")]
+    local_cards: Vec<Card>,
+    #[cfg(target_os = "android")]
+    local_revision: Option<(u64, usize)>,
+    #[cfg(target_os = "android")]
+    was_disconnected: bool,
     offline_playlist_scope: Option<(String, String)>,
     offline_playlist: Option<String>,
     offline_play_pending: Option<offline_playlists::PendingPlay>,
@@ -1531,6 +1537,12 @@ impl App {
             downloads: None,
             downloads_seen: 0,
             offline_playlists,
+            #[cfg(target_os = "android")]
+            local_cards: Vec::new(),
+            #[cfg(target_os = "android")]
+            local_revision: None,
+            #[cfg(target_os = "android")]
+            was_disconnected: crate::android::network::disconnected(),
             offline_playlist_scope,
             offline_playlist: None,
             offline_play_pending: None,
@@ -2058,6 +2070,11 @@ impl App {
     /// it is until the new data arrives. Unlike a visit, it also reloads a list kept from
     /// the last few minutes and the search already shown.
     fn refresh(&mut self) {
+        #[cfg(target_os = "android")]
+        if crate::android::network::disconnected()
+            && self.page_list().is_some_and(|id| self.opened(id).is_some_and(|o| o.load == 0)) {
+            return;
+        }
         let liked_out = matches!(self.page, Page::Library(LibTab::Songs | LibTab::Saved)) && !self.logged_in;
         if let Some(id) = self.page_list().filter(|_| !liked_out).map(str::to_owned)
             && let Some(s) = self.lists.load(&id, matches!(self.page, Page::Album(_)), false)
@@ -2118,6 +2135,11 @@ impl App {
         if let Some(id) = self.page_list().map(str::to_owned) {
             self.lists.move_to_front(&id);
         }
+        #[cfg(target_os = "android")]
+        if self.page == Page::Library(LibTab::Playlists) {
+            self.local_revision = None;
+            self.update_local_cards();
+        }
         let req = match &self.page.clone() {
             Page::Home if self.home_due() => {
                 self.home_loading = true;
@@ -2154,6 +2176,8 @@ impl App {
                 self.all_downloaded.clear();
                 None
             }
+            #[cfg(target_os = "android")]
+            Page::Library(LibTab::Playlists) if !self.local_cards.is_empty() && crate::android::network::disconnected() => None,
             Page::Library(_) if self.logged_in => Some(Req::Library),
             _ => None,
         };
@@ -2169,6 +2193,8 @@ impl App {
             Page::Library(LibTab::Songs) => self.opened(LIKED_MUSIC).is_some(),
             Page::Library(LibTab::Saved) => self.opened(LIBRARY_SONGS).is_some(),
             Page::Library(LibTab::Downloads) => true,
+            #[cfg(target_os = "android")]
+            Page::Library(LibTab::Playlists) if !self.local_cards.is_empty() => true,
             Page::Library(_) => self.library.is_some(),
             _ => false,
         };
@@ -2691,7 +2717,13 @@ impl eframe::App for App {
                 if self.cover_clip.is_some() { self.drop_cover_clip(now); }
             }
             // Keep the handover pending until the old page request settles.
-            if !self.loading && network::RECONNECTED.swap(false, Ordering::AcqRel) && self.load_failed {
+            let disconnected = network::disconnected();
+            let came_back = self.was_disconnected && !disconnected;
+            if disconnected || !self.loading { self.was_disconnected = disconnected; }
+            let restored_page = self.page_list().is_some_and(|id| self.opened(id).is_some_and(|o| o.load == 0))
+                || (self.page == Page::Library(LibTab::Playlists) && !self.local_cards.is_empty());
+            if !self.loading && ((network::RECONNECTED.swap(false, Ordering::AcqRel) && self.load_failed)
+                || (came_back && restored_page)) {
                 self.refresh();
             }
             if let Some(text) = network::VOICE.lock().unwrap().take() {

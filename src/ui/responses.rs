@@ -442,6 +442,8 @@ impl App {
                     _ => None,
                 }));
                 self.library = Some(l);
+                #[cfg(target_os = "android")]
+                { self.local_revision = None; }
                 for id in edited {
                     self.sync_card_count(&id);
                 }
@@ -1114,6 +1116,8 @@ impl App {
 
     /// A deleted song's row goes from Library › Downloads.
     fn drop_download_row(&mut self, id: &str) {
+        #[cfg(target_os = "android")]
+        { self.local_revision = None; }
         let Some(list) = &mut self.downloads else { return };
         let Some(i) = list.iter().position(|t| t.id == id) else { return };
         list.remove(i);

@@ -2,7 +2,7 @@
 //! a new track array. Background writes share the other arrays with the UI.
 use std::{collections::BTreeMap, path::Path, sync::{Arc, Mutex, atomic::{AtomicU64, Ordering}}};
 use serde::{Serialize, Deserialize};
-use crate::model::{Thumb, Track};
+use crate::model::{Card, Target, Thumb, Track};
 
 const FILE: &str = "offline-playlists.json";
 
@@ -30,6 +30,40 @@ impl Snapshots {
             .and_then(|bytes| serde_json::from_slice::<Self>(&bytes).ok())
             .filter(|snapshots| &snapshots.login == login)
             .unwrap_or_else(|| Self { login: login.clone(), ..Self::default() })
+    }
+
+    /// Only a complete local copy can stand in for the regular playlist.
+    /// Keep occurrences, including repeated tracks, in their original order.
+    pub(super) fn available(&self, scope: &(String, String), id: &str,
+        all_local: impl FnOnce(&[Track]) -> bool) -> Option<&Playlist> {
+        let list = self.for_scope(scope)?.get(id)?;
+        (!list.tracks.is_empty() && all_local(&list.tracks)).then_some(list)
+    }
+
+    /// Preserve the library's order and artwork when it is cached. A card
+    /// created from a download uses the same target as the online card.
+    pub(super) fn cards(&self, scope: &(String, String), previous: &[Card],
+        all_local: impl Fn(&[Track]) -> bool) -> Vec<Card> {
+        let Some(lists) = self.for_scope(scope) else { return Vec::new() };
+        let mut remaining: BTreeMap<_, _> = lists.iter()
+            .filter(|(_, list)| !list.tracks.is_empty() && all_local(&list.tracks))
+            .collect();
+        let mut cards = Vec::with_capacity(remaining.len());
+        for card in previous {
+            if let Target::Playlist(id) = &card.target && remaining.remove(id).is_some() {
+                cards.push(card.clone());
+            }
+        }
+        cards.extend(remaining.into_iter().map(|(id, list)| Card {
+            title: list.title.clone(),
+            subtitle: list.author.clone(),
+            thumbs: if list.thumbs.is_empty() {
+                list.tracks.iter().find(|t| !t.thumbs.is_empty()).map(|t| t.thumbs.clone()).unwrap_or_default()
+            } else { list.thumbs.clone() },
+            target: Target::Playlist(id.clone()),
+            round: false, links: Vec::new(), album: None,
+        }));
+        cards
     }
 
     pub(super) fn remember(&mut self, scope: &(String, String), id: &str, playlist: Playlist) -> bool {

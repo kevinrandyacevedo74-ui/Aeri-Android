@@ -20,6 +20,28 @@ pub(super) struct PendingPlay {
 }
 
 impl App {
+    #[cfg(target_os = "android")]
+    pub(super) fn update_local_cards(&mut self) {
+        let revision = (crate::downloads::looks(), crate::downloads::saves());
+        if self.local_revision == Some(revision) { return; }
+        self.local_revision = Some(revision);
+        let previous = self.library.as_ref().map(|lib| lib.playlists.as_slice())
+            .or(self.sidebar_cache.as_deref()).unwrap_or_default();
+        self.local_cards = self.offline_playlist_scope.as_ref()
+            .filter(|scope| self.backend.playlist_cache_scope().as_ref() == Some(*scope))
+            .map(|scope| self.offline_playlists.cards(scope, previous, crate::downloads::all_listed))
+            .unwrap_or_default();
+    }
+
+    pub(super) fn show_local_playlists(&mut self) -> bool {
+        #[cfg(target_os = "android")]
+        if crate::android::network::disconnected() || self.library.as_ref().is_none_or(|l| l.playlists_failed) {
+            self.update_local_cards();
+            return !self.local_cards.is_empty();
+        }
+        false
+    }
+
     pub(super) fn switch_offline_playlists(&mut self) {
         self.offline_playlist = None;
         self.offline_play_pending = None;
@@ -28,8 +50,15 @@ impl App {
         if self.offline_playlists.login != login {
             self.offline_playlists = Snapshots { login: login.to_owned(), ..Snapshots::default() };
             self.offline_playlists.store(self.backend.data_dir());
+            #[cfg(target_os = "android")]
+            { self.local_revision = None; }
         }
         self.offline_playlist_scope = scope;
+        #[cfg(target_os = "android")]
+        {
+            self.local_cards.clear();
+            self.local_revision = None;
+        }
     }
 
     /// Saves list `id` as it's loaded. Its owner is the people its header names, or else
@@ -46,6 +75,8 @@ impl App {
         let playlist = Playlist { title: c.title.clone(), author, thumbs: c.thumbs.clone(), tracks: c.tracks.clone() };
         if self.offline_playlists.remember(scope, id, playlist) {
             self.offline_playlists.store(self.backend.data_dir());
+            #[cfg(target_os = "android")]
+            { self.local_revision = None; }
         }
     }
 
@@ -62,6 +93,8 @@ impl App {
         };
         if self.offline_playlists.remember(scope, &id, playlist) {
             self.offline_playlists.store(self.backend.data_dir());
+            #[cfg(target_os = "android")]
+            { self.local_revision = None; }
         }
     }
 
@@ -85,6 +118,8 @@ impl App {
                 self.offline_play_pending = None;
             }
             self.offline_playlists.store(self.backend.data_dir());
+            #[cfg(target_os = "android")]
+            { self.local_revision = None; }
         }
     }
 

@@ -82,3 +82,48 @@ fn saved_playlist_replays_every_occurrence_after_restart() {
         assert!(!list.advance());
     }
 }
+
+fn downloaded_library() -> (offline_store::Snapshots, (String, String)) {
+    let scope = ("owner".to_owned(), "channel".to_owned());
+    let mut store = offline_store::Snapshots {login: scope.0.clone(), ..Default::default()};
+    for (id, rows) in [("p", ["x","y","x"]), ("q", ["x","z","x"])] {
+        assert!(store.remember(&scope, id, offline_store::Playlist {
+            title: id.into(), author: "Artist".into(), thumbs: vec![],
+            tracks: rows.map(|id| model::Track {id:id.into(), ..Default::default()}).to_vec(),
+        }));
+    }
+    (serde_json::from_slice(&serde_json::to_vec(&store).unwrap()).unwrap(), scope)
+}
+
+#[test]
+fn normal_library_target_opens_at_selected_row_without_network() {
+    let (store, scope) = downloaded_library();
+    let ready = |tracks: &[model::Track]| tracks.iter().all(|t| t.id != "z");
+    let cards = store.cards(&scope, &[], ready);
+    assert_eq!(cards.len(), 1);
+    let model::Target::Playlist(id) = &cards[0].target else { panic!("wrong target") };
+    assert_eq!(id, "p");
+    let rows = &store.available(&scope, id, ready).unwrap().tracks;
+    let mut q = queue::Queue::new(queue::Repeat::Off);
+    assert!(q.replace(rows.clone(), 1, None));
+    assert_eq!(q.current().unwrap().id, "y");
+    assert!(q.advance());
+    assert_eq!(q.current().unwrap().id, "x");
+    assert!(!q.advance());
+    assert!(store.available(&scope, "q", ready).is_none());
+}
+
+#[test]
+fn local_library_respects_sidebar_order_and_account_changes() {
+    let (store, scope) = downloaded_library();
+    let mut prior = store.cards(&scope, &[], |_| true);
+    prior.reverse();
+    prior.push(prior[0].clone());
+    let cards = store.cards(&scope, &prior, |_| true);
+    assert_eq!(cards.iter().map(|c| c.title.as_str()).collect::<Vec<_>>(), ["q","p"]);
+    for other in [("owner".into(), "other".into()), ("other".into(), "channel".into())] {
+        assert!(store.cards(&other, &prior, |_| true).is_empty());
+        assert!(store.available(&other, "p", |_| true).is_none());
+    }
+    assert!(store.cards(&scope, &prior, |_| false).is_empty());
+}
