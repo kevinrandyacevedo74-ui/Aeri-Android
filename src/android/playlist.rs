@@ -42,9 +42,42 @@ pub fn index<'a>(fields: impl Iterator<Item = &'a str>) -> String {
     result
 }
 
+// The native Editable sends one UTF-16 range with the matching text.
+// An empty final field is a real edit. Colons in pasted text are literal.
+pub struct Edit {
+    pub owner: u64,
+    pub selection: (usize, usize),
+    pub text: Option<String>,
+}
+
+impl Edit {
+    pub fn parse(message: &str) -> Option<Self> {
+        let mut fields = message.splitn(4, ':');
+        let owner = fields.next()?.parse().ok()?;
+        let selection = (fields.next()?.parse().ok()?, fields.next()?.parse().ok()?);
+        Some(Self { owner, selection, text: Some(fields.next()?.to_owned()) })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delete_keeps_cursor_text_and_matches_together() {
+        let songs = [index(["Sol"].into_iter()), index(["Son"].into_iter()), index(["Mar"].into_iter())];
+        for (text, count) in [("So:🎵", 2), ("Sol", 1), ("So", 2), ("", 3)] {
+            let n = text.encode_utf16().count();
+            let edit = Edit::parse(&format!("42:{n}:{n}:{text}")).unwrap();
+            assert_eq!(edit.owner, 42);
+            assert_eq!(edit.selection, (n,n));
+            let actual = edit.text.unwrap();
+            assert_eq!(actual, text);
+            let q = Query::new(&actual);
+            assert_eq!(songs.iter().filter(|s| q.matches(s)).count(), count);
+        }
+        assert!(Edit::parse("42:1:1").is_none());
+    }
 
     #[test]
     fn words_across_title_artists_and_album() {

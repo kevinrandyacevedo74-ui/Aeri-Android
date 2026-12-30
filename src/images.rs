@@ -71,6 +71,21 @@ async fn fetch(http: &reqwest::Client, uri: &str, max: usize) -> Result<(Vec<u8>
     Ok((body, mime))
 }
 
+#[cfg(target_os = "android")]
+pub(crate) async fn download_picture(http: &reqwest::Client, thumbs: &[crate::model::Thumb]) -> Option<Vec<u8>> {
+    let raw = crate::model::pick(thumbs, 640)?;
+    let large = crate::model::sized(raw, 1200);
+    for url in std::iter::once(large.as_str()).chain((large != raw).then_some(raw)) {
+        if crate::android::network::disconnected() { break; }
+        if let Ok(Ok((bytes, _))) = tokio::time::timeout(Duration::from_secs(8),
+            fetch(http, url, crate::android::covers::LIMIT)).await
+            && crate::android::covers::supported(&bytes) {
+            return Some(bytes);
+        }
+    }
+    None
+}
+
 /// A downloaded song's cover, read from its file: this and the song's id.
 pub const FILE_COVER: &str = "song-cover://";
 
@@ -675,7 +690,9 @@ pub fn android_art(backend: &Backend, id: String, url: Option<String>, key: Stri
     let dir = backend.data_dir().join("thumbs");
     let http = backend.http();
     backend.spawn(async move {
-        let local = tokio::task::spawn_blocking(move || crate::downloads::cover(&id)).await.ok().flatten();
+        let track = id.clone();
+        let local = tokio::task::spawn_blocking(move || crate::downloads::cover(&track)).await.ok().flatten();
+        let missing = local.is_none();
         let picture = if let Some(bytes) = local {
             bytes
         } else if let Some(uri) = url.filter(|uri| is_http(uri)) {
@@ -696,7 +713,10 @@ pub fn android_art(backend: &Backend, id: String, url: Option<String>, key: Stri
             return;
         };
         if LATEST.load(Relaxed) == generation && picture.len() <= MAX_IMAGE_BYTES {
-            let _ = tokio::task::spawn_blocking(move || crate::android::artwork(&key, &picture)).await;
+            let _ = tokio::task::spawn_blocking(move || {
+                if missing { crate::downloads::remember_cover(&id, &picture); }
+                crate::android::artwork(&key, &picture)
+            }).await;
         }
     });
 }

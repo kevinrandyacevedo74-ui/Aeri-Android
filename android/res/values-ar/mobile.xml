@@ -28,4 +28,6 @@
     <string name="wifi_saver">توفير البيانات · Wi-Fi</string>
     <string name="cell_saver">توفير البيانات · بيانات الهاتف</string>
     <string name="normal_playback">السماح بالفيديو</string>
+    <string name="install_update">تثبيت التحديث</string>
+    <string name="retry_update">إعادة المحاولة</string>
 </resources>

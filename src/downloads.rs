@@ -911,11 +911,38 @@ fn file_of(id: &str) -> Option<PathBuf> {
     st.index.get(id).and_then(|e| there(&st, e)).or_else(|| st.index.values().filter(|e| e.stands_for(id)).find_map(|e| there(&st, e)))
 }
 
+// Artwork is independent of the thumbnail cache and of the provider's ability
+// to seek in a SAF document. A video's song and the video share one picture.
+#[cfg(target_os = "android")]
+fn cover_path(id: &str) -> Option<PathBuf> {
+    let st = STATE.read().unwrap();
+    let id = if st.index.contains_key(id) && !st.gone.contains(id) { id } else {
+        st.by_video.get(id)?.iter().find(|s| !st.gone.contains(*s) && st.index.contains_key(*s))?
+    };
+    crate::android::covers::path(st.file.parent()?, id)
+}
+
+#[cfg(target_os = "android")]
+pub fn remember_cover(id: &str, bytes: &[u8]) {
+    if !crate::android::covers::supported(bytes) { return; }
+    let _writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(path) = cover_path(id) && !path.exists() {
+        let _ = crate::cache::write_atomic(&path, bytes);
+    }
+}
+
 /// The cover tagged in `id`'s downloaded file (see `file_of`), for the background's
 /// colours when the art can't be fetched, as offline. Reads the file: disk work.
 pub fn cover(id: &str) -> Option<Vec<u8>> {
+    #[cfg(target_os = "android")]
+    if let Some(file) = cover_path(id) && let Some(bytes) = crate::android::covers::read(&file) {
+        return Some(bytes);
+    }
     let path = file_of(id)?;
-    read_file(&STATE, &path, read_tags).inspect_err(|e| log::debug!("no cover from {}: {e:#}", path.display())).ok()?.cover
+    let bytes = read_file(&STATE, &path, read_tags).inspect_err(|e| log::debug!("no cover from {}: {e:#}", path.display())).ok()?.cover?;
+    #[cfg(target_os = "android")]
+    remember_cover(id, &bytes);
+    Some(bytes)
 }
 
 /// The downloaded song `song_id` is the song version of the music video `video_id` too.
@@ -1614,7 +1641,10 @@ pub fn save(t: &Track, audio: &[u8], duration_ms: u64, loudness_db: Option<f32>,
         }),
         None => audio.to_vec(),
     };
-    save_as(t, ext, duration_ms, loudness_db, stands_for, place, |part| {
+    #[cfg(target_os = "android")]
+    let picture = cover.clone();
+    save_as(t, ext, duration_ms, loudness_db, stands_for, place,
+        #[cfg(target_os = "android")] picture, |part| {
         std::fs::write(part, &audio)?;
         let tagged = match container {
             Some(Container::M4a) => tag(part, t, cover, false),
@@ -1668,7 +1698,8 @@ static SAVING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// `save`, of a file `write` writes (to the `.part` it's given, which then takes the
 /// song's name): a write that fails leaves no file and nothing in the index.
-fn save_as(t: &Track, ext: &str, duration_ms: u64, loudness_db: Option<f32>, stands_for: Option<String>, (folder, list, mine): Place, write: impl FnOnce(&Path) -> anyhow::Result<()>) -> anyhow::Result<PathBuf> {
+fn save_as(t: &Track, ext: &str, duration_ms: u64, loudness_db: Option<f32>, stands_for: Option<String>, (folder, list, mine): Place,
+    #[cfg(target_os = "android")] picture: Option<Vec<u8>>, write: impl FnOnce(&Path) -> anyhow::Result<()>) -> anyhow::Result<PathBuf> {
     // A file already there for this song is replaced; another song's isn't.
     let stem = file_stem(t);
     let mut path = folder.join(format!("{stem}.{ext}"));
@@ -1689,6 +1720,12 @@ fn save_as(t: &Track, ext: &str, duration_ms: u64, loudness_db: Option<f32>, sta
     if let Err(e) = write(&part).and_then(|()| commit()) {
         let _ = std::fs::remove_file(&part);
         return Err(e);
+    }
+    #[cfg(target_os = "android")]
+    if let Some(bytes) = picture.filter(|p| crate::android::covers::supported(p))
+        && let Some(path) = STATE.read().unwrap().file.parent().and_then(|dir| crate::android::covers::path(dir, &t.id))
+        && let Err(err) = crate::cache::write_atomic(&path, &bytes) {
+        log::debug!("could not keep downloaded cover: {err}");
     }
     // Still holding the write lock: a delete can't take the file away before its entry is in.
     {
@@ -1746,6 +1783,10 @@ fn delete_held(video_id: &str) -> anyhow::Result<Option<PathBuf>> {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
             Err(e) => return Err(e.into()),
         }
+    }
+    #[cfg(target_os = "android")]
+    if let Some(file) = STATE.read().unwrap().file.parent().and_then(|dir| crate::android::covers::path(dir, video_id)) {
+        let _ = std::fs::remove_file(file);
     }
     if let Some(l) = lyrics_file(video_id) {
         let _ = std::fs::remove_file(l);
@@ -2514,6 +2555,8 @@ const M4A_MOST: u64 = 256 * 1024 * 1024;
 /// tags aren't rewritten here, and any of its pages could hold an address.
 pub fn save_original(t: &Track, original: &Path, duration_ms: u64, cover: Option<Vec<u8>>, stands_for: Option<String>, list: Option<&ListFolder>) -> anyhow::Result<PathBuf> {
     use std::io::{Read, Seek};
+    #[cfg(target_os = "android")]
+    let picture = cover.clone();
     let size = std::fs::metadata(original)?.len();
     let mut head = Vec::new();
     {
@@ -2580,7 +2623,8 @@ pub fn save_original(t: &Track, original: &Path, duration_ms: u64, cover: Option
     written.and_then(|()| {
         let _one = SAVING.lock().unwrap_or_else(|e| e.into_inner());
         let place = place_for(t, list)?;
-        save_as(t, ext, duration_ms, None, stands_for, place, |part| Ok(std::fs::rename(&ready, part)?))
+        save_as(t, ext, duration_ms, None, stands_for, place,
+            #[cfg(target_os = "android")] picture, |part| Ok(std::fs::rename(&ready, part)?))
     })
 }
 

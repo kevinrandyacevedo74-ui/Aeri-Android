@@ -30,7 +30,7 @@ final class PlaylistEditor extends EditText {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             public void onTextChanged(CharSequence s, int start, int before, int count) {}
             public void afterTextChanged(Editable s) {
-                if (!binding && owner != null) AeriActivity.edit(11, owner + ":" + s);
+                publishEdit();
             }
         });
         setOnEditorActionListener((v, action, event) -> {
@@ -43,8 +43,32 @@ final class PlaylistEditor extends EditText {
 
     @Override protected void onSelectionChanged(int start, int end) {
         super.onSelectionChanged(start, end);
-        if (owner != null && start >= 0 && end >= 0)
-            AeriActivity.edit(12, owner + ":" + start + ":" + end);
+        if (start >= 0 && end >= 0) publishEdit();
+    }
+
+    private void publishEdit() {
+        if (binding || owner == null) return;
+        Editable text = getText();
+        int a = getSelectionStart(), b = getSelectionEnd();
+        if (a < 0 || b < 0) a = b = text.length();
+        AeriActivity.edit(11, owner + ":" + a + ":" + b + ":" + text);
+    }
+
+    @Override public InputConnection onCreateInputConnection(EditorInfo attrs) {
+        InputConnection base = super.onCreateInputConnection(attrs);
+        if (base == null) return null;
+        // Some IMEs send DEL as a key pair instead of deleteSurroundingText.
+        // Dispatch directly to the active editor before NativeActivity can consume it.
+        String active = owner;
+        return new InputConnectionWrapper(base, false) {
+            @Override public boolean sendKeyEvent(KeyEvent event) {
+                int key = event.getKeyCode();
+                if (key != KeyEvent.KEYCODE_DEL && key != KeyEvent.KEYCODE_FORWARD_DEL)
+                    return super.sendKeyEvent(event);
+                if (active == null || !active.equals(owner) || !hasFocus()) return false;
+                return PlaylistEditor.this.dispatchKeyEvent(event);
+            }
+        };
     }
 
     void place(String value) {
@@ -59,6 +83,7 @@ final class PlaylistEditor extends EditText {
                 setText(data.getString(3));
                 setSelection(length());
                 binding = false;
+                publishEdit();
             }
             setHint(data.getString(4));
             // The native surface can cover a child EditText. Let egui paint

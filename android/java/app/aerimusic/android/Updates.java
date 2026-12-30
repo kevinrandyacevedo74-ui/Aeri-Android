@@ -17,7 +17,12 @@ final class Updates {
     private volatile HttpURLConnection current;
     private volatile boolean stopped;
 
-    Updates(Context context) {
+    private final boolean manual;
+
+    Updates(Context context) { this(context, false); }
+
+    Updates(Context context, boolean manual) {
+        this.manual = manual;
         cm = context.getSystemService(ConnectivityManager.class);
         wifi = cm.getActiveNetwork();
     }
@@ -31,18 +36,28 @@ final class Updates {
     static boolean online(Context context) {
         ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
         Network current = cm.getActiveNetwork();
-        return current != null && Route.updateAllowed(Connections.flags(cm.getNetworkCapabilities(current), false));
+        return current != null && allowed(cm.getNetworkCapabilities(current), true);
+    }
+
+    private static boolean allowed(NetworkCapabilities caps, boolean manual) {
+        if (caps == null) return false;
+        int flags = Connections.flags(caps, false);
+        return manual ? Route.manualWifi(flags,
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL),
+            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) : Route.updateAllowed(flags);
     }
 
     void check() throws IOException {
-        if (wifi == null || !Route.continueUpdate(stopped, wifi.equals(cm.getActiveNetwork()),
-                Connections.flags(cm.getNetworkCapabilities(wifi), false)))
+        if (stopped || wifi == null || !wifi.equals(cm.getActiveNetwork()) ||
+                !allowed(cm.getNetworkCapabilities(wifi), manual))
             throw new IOException("Wi-Fi unavailable");
     }
 
     // Bind even redirects to this network. Never retry on the new default route.
-    private void transfer(String address, ByteArrayOutputStream metadata, File partial,
+    private long transfer(String address, ByteArrayOutputStream metadata, File partial,
                           long limit, IntConsumer progress) throws IOException {
+        boolean head = metadata == null && partial == null;
         long offset = partial == null ? 0 : partial.length();
         URL url = new URL(address);
         for (int i = 0; i < 5; ++i) {
@@ -51,7 +66,9 @@ final class Updates {
             HttpURLConnection conn = (HttpURLConnection) wifi.openConnection(url);
             current = conn;
             try {
-                conn.setConnectTimeout(12000);
+                if (head) conn.setRequestMethod("HEAD");
+                conn.setUseCaches(false);
+                conn.setConnectTimeout(15000);
                 conn.setReadTimeout(25000);
                 conn.setInstanceFollowRedirects(false);
                 conn.setRequestProperty("User-Agent", "Aeri-Android");
@@ -61,6 +78,12 @@ final class Updates {
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
                     url = new URL(url, conn.getHeaderField("Location"));
                     continue;
+                }
+                if (head) {
+                    long length = conn.getContentLengthLong();
+                    if (status != 200 || length <= 0 || length > limit) throw new IOException("Bad APK size");
+                    check();
+                    return length;
                 }
                 if (partial != null) {
                     long start = UpdateTransfer.start(status, offset, limit,
@@ -80,7 +103,7 @@ final class Updates {
                     }
                 }
                 check();
-                return;
+                return 0;
             } finally {
                 current = null;
                 conn.disconnect();
@@ -90,6 +113,44 @@ final class Updates {
     }
 
     Release latest() throws Exception {
+        try { return viaApi(); }
+        catch (IOException | JSONException unavailable) {
+            check();
+            if (!manual) throw unavailable;
+            return viaPublicRelease();
+        }
+    }
+
+    // The anonymous API can be rate-limited on shared Wi-Fi. Resolve the
+    // stable tag via GitHub itself, then pin both files to that exact tag.
+    private Release viaPublicRelease() throws Exception {
+        String address = Release.LATEST_PAGE + "/download/" + Release.SUMS;
+        HttpURLConnection conn = (HttpURLConnection) wifi.openConnection(new URL(address));
+        current = conn;
+        String tag;
+        try {
+            check();
+            conn.setInstanceFollowRedirects(false);
+            conn.setUseCaches(false);
+            conn.setConnectTimeout(12000);
+            conn.setReadTimeout(15000);
+            conn.setRequestMethod("HEAD");
+            int status = conn.getResponseCode();
+            if (status != 302 && status != 307) throw new IOException("Expected release redirect");
+            tag = Release.releaseTag(new URL(conn.getHeaderField("Location")));
+        } finally {
+            current = null;
+            conn.disconnect();
+        }
+        String base = Release.DOWNLOAD + tag + "/";
+        ByteArrayOutputStream sums = new ByteArrayOutputStream();
+        transfer(base + Release.SUMS, sums, null, 16384, null);
+        String digest = Release.checksum(sums.toString("UTF-8"));
+        long size = transfer(base + Release.APK, null, null, Release.LIMIT, null);
+        return new Release(tag, digest, size);
+    }
+
+    private Release viaApi() throws Exception {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         transfer("https://api.github.com/repos/" + Release.REPO + "/releases/latest", bytes, null, 1048576, null);
         JSONObject data = new JSONObject(bytes.toString("UTF-8"));
@@ -98,6 +159,7 @@ final class Updates {
         for (int i = 0; i < assets.length(); ++i) {
             JSONObject a = assets.getJSONObject(i);
             if (!Release.APK.equals(a.getString("name"))) continue;
+            if (manual && a.isNull("digest")) return viaPublicRelease();
             Release r = new Release(data.getString("tag_name"), a.getString("digest"), a.getLong("size"));
             if (r.url().equals(a.getString("browser_download_url"))) return r;
         }
@@ -130,6 +192,7 @@ final class Updates {
         for (int attempt = 0; ; attempt++) {
             check();
             try {
+                progress.accept((int)(partial.length() * 100 / r.size));
                 if (partial.length() < r.size)
                     transfer(r.url(), null, partial, r.size, progress);
                 check();
@@ -169,18 +232,34 @@ final class Updates {
             }
     }
 
+    boolean verified(Context ctx, Release r) throws Exception {
+        synchronized (Updates.class) {
+            check();
+            if (!r.cached(file(ctx), () -> stopped)) return false;
+            verify(ctx, file(ctx), r);
+            check();
+            return true;
+        }
+    }
+
     // The OS ultimately decides whether a self-update can proceed unattended.
     boolean automatic(Context c, Release release) throws Exception {
         if (Build.VERSION.SDK_INT < 31 || !c.getPackageManager().canRequestPackageInstalls()) return false;
+        return install(c, release, false);
+    }
+
+    boolean install(Context c, Release release, boolean foreground) throws Exception {
         synchronized (Updates.class) {
-            check();
-            if (!release.cached(file(c), () -> stopped)) return false;
+            if (!verified(c, release) || !c.getPackageManager().canRequestPackageInstalls()) return false;
             PackageInstaller installer = c.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(c.getPackageName());
             params.setSize(release.size);
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            if (Build.VERSION.SDK_INT >= 31) {
+                params.setRequireUserAction(foreground ? PackageInstaller.SessionParams.USER_ACTION_REQUIRED
+                        : PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            }
             int id = installer.createSession(params);
             boolean committed = false;
             try (PackageInstaller.Session session = installer.openSession(id)) {
@@ -198,9 +277,11 @@ final class Updates {
                     session.fsync(output);
                 }
                 android.content.Intent result = new android.content.Intent(c, InstallResult.class)
+                    .putExtra("foreground", foreground).putExtra("session", id)
                     .putExtra("tag", release.tag).putExtra("code", release.code);
                 android.app.PendingIntent reply = android.app.PendingIntent.getBroadcast(c, id, result,
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_MUTABLE);
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT |
+                    (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0));
                 check();
                 session.commit(reply.getIntentSender());
                 committed = true;

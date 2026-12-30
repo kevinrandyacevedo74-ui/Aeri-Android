@@ -1,5 +1,11 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.2.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.2.0-android.22)
+
+- **Carátulas sin conexión.** Aeri guarda la imagen disponible con los datos privados de cada descarga y la usa también en el reproductor y en la notificación. Para descargas anteriores, intenta recuperar la carátula incrustada al reproducir. Si falta, reproduce la pista una vez con conexión para que Aeri pueda guardar la imagen disponible.
+- **Actualizaciones en Huawei y otros dispositivos Android.** En **Ajustes → Acerca de → Actualizaciones → Comprobar ahora**, revisa la versión y el tamaño. Pulsa **Descargar** para ver el progreso. Cuando Aeri termine de verificar el APK, pulsa **Instalar actualización** y confirma en Android. Si el sistema lo solicita, autoriza la instalación desde Aeri. Se requiere Wi-Fi.
+- **Buscador de playlists.** El texto, el cursor y los resultados se actualizan juntos al escribir, pegar, borrar una selección o vaciar el campo.
+
 ## [Aeri Android 10.1.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.1.0-android.21)
 
 - Reproducción sin conexión desde la playlist habitual y sus accesos directos, con búsqueda local, selección de pista, orden aleatorio y cola.

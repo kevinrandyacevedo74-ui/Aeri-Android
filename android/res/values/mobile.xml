@@ -28,4 +28,6 @@
     <string name="wifi_saver">Data saver · Wi-Fi</string>
     <string name="cell_saver">Data saver · Mobile network</string>
     <string name="normal_playback">Allow videos</string>
+    <string name="install_update">Install update</string>
+    <string name="retry_update">Try again</string>
 </resources>

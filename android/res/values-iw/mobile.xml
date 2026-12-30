@@ -28,4 +28,6 @@
     <string name="wifi_saver">חיסכון בנתונים · Wi-Fi</string>
     <string name="cell_saver">חיסכון בנתונים · נתונים סלולריים</string>
     <string name="normal_playback">אפשר וידאו</string>
+    <string name="install_update">התקנת העדכון</string>
+    <string name="retry_update">ניסיון נוסף</string>
 </resources>

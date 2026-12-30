@@ -88,6 +88,18 @@ stubs = {
             public boolean performContextMenuAction(int id) { return false; }
             public boolean sendKeyEvent(android.view.KeyEvent key) { return false; }
         }""",
+    "android/view/inputmethod/InputConnectionWrapper": """
+        public class InputConnectionWrapper implements InputConnection {
+            private InputConnection target;
+            public InputConnectionWrapper(InputConnection base, boolean mutable) { target=base; }
+            public boolean setComposingText(CharSequence text, int cursor) { return target.setComposingText(text,cursor); }
+            public boolean finishComposingText() { return target.finishComposingText(); }
+            public boolean commitText(CharSequence text, int cursor) { return target.commitText(text,cursor); }
+            public boolean deleteSurroundingText(int before, int after) { return target.deleteSurroundingText(before,after); }
+            public boolean sendKeyEvent(android.view.KeyEvent key) { return target != null && target.sendKeyEvent(key); }
+            public boolean performEditorAction(int action) { return target.performEditorAction(action); }
+            public boolean performContextMenuAction(int id) { return target.performContextMenuAction(id); }
+        }""",
     "android/text/Editable": "public interface Editable extends CharSequence {}",
     "android/text/TextWatcher": """
         public interface TextWatcher {
@@ -108,6 +120,7 @@ stubs = {
         import android.content.Context;
         import android.text.*;
         import android.view.*;
+        import android.view.inputmethod.*;
         public class EditText implements Editable {
             protected static final int GONE=8, VISIBLE=0, IMPORTANT_FOR_AUTOFILL_NO=2;
             public interface Action { boolean run(EditText v, int action, KeyEvent event); }
@@ -127,8 +140,31 @@ stubs = {
             public void post(Runnable r) { r.run(); }
             public void addTextChangedListener(TextWatcher w) { watcher=w; }
             public void setOnEditorActionListener(Action a) { submit=a; }
-            public void setText(String s) { writes++; text=s; watcher.afterTextChanged(this); }
-            public void setSelection(int i) { selection=i; }
+            public Editable getText() { return this; }
+            public int getSelectionStart() { return selection; }
+            public int getSelectionEnd() { return last; }
+            private int last;
+            public void setText(String s) {
+                writes++; text=s; selection=last=s.length(); watcher.afterTextChanged(this);
+            }
+            public void setSelection(int i) { setSelection(i,i); }
+            public void setSelection(int a, int b) { selection=a; last=b; onSelectionChanged(a,b); }
+            public InputConnection onCreateInputConnection(EditorInfo info) {
+                return new InputConnectionWrapper(null,false);
+            }
+            public boolean dispatchKeyEvent(KeyEvent event) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    int start=selection, end=last;
+                    if (start==end) {
+                        if (event.getKeyCode()==KeyEvent.KEYCODE_DEL && start>0) start=text.offsetByCodePoints(start,-1);
+                        if (event.getKeyCode()==KeyEvent.KEYCODE_FORWARD_DEL && end<text.length()) end=text.offsetByCodePoints(end,1);
+                    }
+                    text=text.substring(0,start)+text.substring(end);
+                    selection=last=start;
+                    watcher.afterTextChanged(this);
+                }
+                return true;
+            }
             public String toString() { return text; }
             public int length() { return text.length(); }
             public char charAt(int i) { return text.charAt(i); }
@@ -226,13 +262,28 @@ stubs = {
                 assert field.getLayoutParams().height == 80 && field.hasFocus();
                 assert field.selection == 2 && field.requests == 1 && field.writes == 2;
                 assert field.toString().equals("Tú: canción");
+                assert AeriActivity.events.endsWith("111:2:2:Tú: canción|");
+                InputConnection active = field.onCreateInputConnection(info);
+                assert active.sendKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_DEL));
+                assert active.sendKeyEvent(new KeyEvent(1,KeyEvent.KEYCODE_DEL));
+                assert AeriActivity.events.endsWith("111:1:1:T: canción|");
+                assert active.sendKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_FORWARD_DEL));
+                assert AeriActivity.events.endsWith("111:1:1:T canción|");
+                field.setSelection(0,field.length());
+                assert active.sendKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_DEL));
+                assert AeriActivity.events.endsWith("111:0:0:|");
+                field.setText("Á🎵");
+                assert active.sendKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_DEL));
+                assert AeriActivity.events.endsWith("111:1:1:Á|");
                 field.place("clear");
+                assert AeriActivity.events.endsWith("111:0:0:|");
                 assert field.length() == 0 && field.hasFocus();
                 field.place("other");
                 field.setText("新曲");
-                assert AeriActivity.events.equals("111:Tú: canción|112:新曲|");
-                field.onSelectionChanged(0,2);
-                assert AeriActivity.events.endsWith("122:0:2|");
+                assert !active.sendKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_DEL));
+                assert AeriActivity.events.endsWith("112:2:2:新曲|");
+                field.setSelection(0,2);
+                assert AeriActivity.events.endsWith("112:0:2:新曲|");
                 assert field.submit.run(field, EditorInfo.IME_ACTION_SEARCH, null);
                 assert !field.hasFocus() && AeriActivity.events.endsWith("keyboard-closed|");
                 System.out.println("Playlist editor movement and selection simulation OK");

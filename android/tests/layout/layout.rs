@@ -878,3 +878,27 @@ fn static_progress_pacing_adapts_to_width_length_and_playback_speed() {
     assert_eq!(gap(360., 20, 1.), 100);
     assert_eq!(schedule::progress_gap(360., None, 1.), Duration::from_millis(100));
 }
+
+#[test]
+fn deleting_pasted_text_repaints_the_query_and_restores_all_rows() {
+    let ctx = Context::default();
+    let songs = ["Música 🎵 pop", "Música", "Jazz"].map(|s| playlist::index([s].into_iter()));
+    for (value, matches) in [("Música 🎵 pop", 1), ("Música", 2), ("Mú", 2), ("", 3)] {
+        let cursor = value.encode_utf16().count();
+        let edit = playlist::Edit::parse(&format!("7:{cursor}:{cursor}:{value}")).unwrap();
+        let query = edit.text.unwrap();
+        let filter = playlist::Query::new(&query);
+        assert_eq!(songs.iter().filter(|s| filter.matches(s)).count(), matches);
+        let mut output = ctx.run_ui(RawInput::default(), |ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(86., 36.), Sense::hover());
+            android_layout::paint_query(ui, rect, &query, "Buscar", Some(edit.selection),
+                egui::FontId::proportional(14.), egui::Color32::WHITE, egui::Color32::GRAY);
+        });
+        output.textures_delta.clear();
+        let painted: Vec<_> = output.shapes.iter().filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) => Some(t.galley.text()),
+            _ => None,
+        }).collect();
+        assert_eq!(painted, [if value.is_empty() { "Buscar" } else { value }]);
+    }
+}

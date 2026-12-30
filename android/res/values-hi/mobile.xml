@@ -28,4 +28,6 @@
     <string name="wifi_saver">डेटा सेवर · Wi-Fi</string>
     <string name="cell_saver">डेटा सेवर · मोबाइल डेटा</string>
     <string name="normal_playback">वीडियो दिखाएँ</string>
+    <string name="install_update">अपडेट इंस्टॉल करें</string>
+    <string name="retry_update">फिर से कोशिश करें</string>
 </resources>

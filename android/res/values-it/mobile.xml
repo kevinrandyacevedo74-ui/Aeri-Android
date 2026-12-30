@@ -28,4 +28,6 @@
     <string name="wifi_saver">Risparmio dati · Wi-Fi</string>
     <string name="cell_saver">Risparmio dati · Dati mobili</string>
     <string name="normal_playback">Consenti video</string>
+    <string name="install_update">Installa aggiornamento</string>
+    <string name="retry_update">Riprova</string>
 </resources>

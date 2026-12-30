@@ -28,4 +28,6 @@
     <string name="wifi_saver">데이터 절약 · Wi-Fi</string>
     <string name="cell_saver">데이터 절약 · 모바일 데이터</string>
     <string name="normal_playback">동영상 허용</string>
+    <string name="install_update">업데이트 설치</string>
+    <string name="retry_update">다시 시도</string>
 </resources>

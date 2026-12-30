@@ -28,4 +28,6 @@
     <string name="wifi_saver">Datensparmodus · Wi-Fi</string>
     <string name="cell_saver">Datensparmodus · Mobilfunk</string>
     <string name="normal_playback">Videos erlauben</string>
+    <string name="install_update">Update installieren</string>
+    <string name="retry_update">Erneut versuchen</string>
 </resources>

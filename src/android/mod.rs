@@ -1,4 +1,5 @@
 //! JNI boundary. Never wait for a picker or a browser on the native event loop.
+pub mod covers;
 pub mod files;
 pub mod network;
 pub mod music;
@@ -234,21 +235,16 @@ pub fn input(raw: &mut egui::RawInput, scale: f32) {
 
 // The real Android editor owns the composing span and selection. Rust
 // receives complete values, including autocorrect, paste and replacement.
-static LIST_SELECTION: Mutex<Option<(u64, usize, usize)>> = Mutex::new(None);
+static LIST_EDIT: Mutex<Option<playlist::Edit>> = Mutex::new(None);
 
-pub fn playlist_selection(id: egui::Id) -> Option<(usize, usize)> {
-    LIST_SELECTION.lock().unwrap().filter(|(owner, ..)| *owner == id.value()).map(|(_, a, b)| (a, b))
-}
-
-static LIST_TEXT: Mutex<Option<(String, String)>> = Mutex::new(None);
-
-pub fn playlist_change(id: egui::Id) -> Option<String> {
-    LIST_TEXT.lock().unwrap().take_if(|(owner, _)| owner.parse().ok() == Some(id.value())).map(|(_, text)| text)
+pub fn playlist_input(id: egui::Id) -> (Option<String>, Option<(usize, usize)>) {
+    let mut input = LIST_EDIT.lock().unwrap();
+    let Some(edit) = input.as_mut().filter(|e| e.owner == id.value()) else { return (None, None) };
+    (edit.text.take(), Some(edit.selection))
 }
 
 pub fn reset_playlist_input() {
-    LIST_TEXT.lock().unwrap().take();
-    LIST_SELECTION.lock().unwrap().take();
+    LIST_EDIT.lock().unwrap().take();
 }
 
 pub fn playlist_field(ui: &egui::Ui, edit: &egui::Response, rect: egui::Rect, text: &str, clear: bool) {
@@ -299,18 +295,9 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_edit(
     use egui::{Event, ImeEvent, Key};
     let Ok(text) = env.get_string(&value) else { return };
     let text = String::from(text);
-    if action == 12 {
-        let mut fields = text.split(':');
-        if let (Some(id), Some(a), Some(b)) = (fields.next(), fields.next(), fields.next())
-            && let (Ok(id), Ok(a), Ok(b)) = (id.parse(), a.parse(), b.parse()) {
-            *LIST_SELECTION.lock().unwrap() = Some((id, a, b));
-            wake();
-        }
-        return;
-    }
     if action == 11 {
-        if let Some((owner, value)) = text.split_once(':') {
-            *LIST_TEXT.lock().unwrap() = Some((owner.to_owned(), value.to_owned()));
+        if let Some(edit) = playlist::Edit::parse(&text) {
+            *LIST_EDIT.lock().unwrap() = Some(edit);
             wake();
         }
         return;

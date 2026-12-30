@@ -28,4 +28,6 @@
     <string name="wifi_saver">Databesparing · Wi-Fi</string>
     <string name="cell_saver">Databesparing · Mobiele data</string>
     <string name="normal_playback">Video’s toestaan</string>
+    <string name="install_update">Update installeren</string>
+    <string name="retry_update">Opnieuw proberen</string>
 </resources>

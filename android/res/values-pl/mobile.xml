@@ -28,4 +28,6 @@
     <string name="wifi_saver">Oszczędzanie danych · Wi-Fi</string>
     <string name="cell_saver">Oszczędzanie danych · Dane komórkowe</string>
     <string name="normal_playback">Zezwól na wideo</string>
+    <string name="install_update">Zainstaluj aktualizację</string>
+    <string name="retry_update">Spróbuj ponownie</string>
 </resources>

@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión 10.1.0" src="https://img.shields.io/badge/versión-10.1.0-9B5DE5?style=flat-square">
+    <img alt="Versión 10.2.0" src="https://img.shields.io/badge/versión-10.2.0-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,7 +26,13 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Aeri Android 10.1.0
+## Aeri Android 10.2.0
+
+### Novedades
+
+- **Carátulas sin conexión.** Aeri guarda la imagen disponible con los datos privados de cada descarga y la usa también en el reproductor y en la notificación. Para descargas anteriores, intenta recuperar la carátula incrustada al reproducir. Si falta, reproduce la pista una vez con conexión para que Aeri pueda guardar la imagen disponible.
+- **Actualizaciones en Huawei y otros dispositivos Android.** En **Ajustes → Acerca de → Actualizaciones → Comprobar ahora**, revisa la versión y el tamaño. Pulsa **Descargar** para ver el progreso. Cuando Aeri termine de verificar el APK, pulsa **Instalar actualización** y confirma en Android. Si el sistema lo solicita, autoriza la instalación desde Aeri. Se requiere Wi-Fi.
+- **Buscador de playlists.** El texto, el cursor y los resultados se actualizan juntos al escribir, pegar, borrar una selección o vaciar el campo.
 
 ### Playlists sin conexión
 
@@ -101,11 +107,11 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Si ya tienes Aeri con la misma firma, instala la versión 10.1 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
+Si ya tienes Aeri con la misma firma, instala la versión 10.2 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **10.1.0** y su código interno es 21.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **10.2.0** y su código interno es 22.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir la versión inicial en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.
@@ -115,7 +121,7 @@ Cada versión incluye un archivo `SHA256SUMS.txt` para verificar la descarga. Lo
 
 ### Actualizaciones por Wi-Fi
 
-Desde la versión 3, Aeri programa una consulta a GitHub cada seis horas. Android puede retrasarla. Aeri solo descarga el APK e inicia la instalación con Wi-Fi validada. Comprueba el SHA-256, la versión, la compatibilidad y la firma. En Android 12 o posterior intenta completar la instalación automáticamente si tiene permiso y el sistema lo admite. En los demás casos aparece un aviso para que confirmes la instalación.
+Desde la versión 3, Aeri programa una consulta a GitHub cada seis horas. Android puede retrasarla. La tarea automática requiere Wi-Fi validada por Android. La comprobación manual también admite Wi-Fi con acceso a GitHub cuando el sistema no puede validar la red. Si la red cambia, Aeri interrumpe la transferencia. Comprueba el SHA-256, la versión, la compatibilidad y la firma. En Android 12 o posterior intenta completar la instalación automáticamente si tiene permiso y el sistema lo admite. En los demás casos aparece un aviso para que confirmes la instalación.
 
 Para comprobarla ahora, abre **Ajustes → Acerca de → Actualizaciones → Comprobar ahora**. Android puede pedirte el permiso **Instalar aplicaciones desconocidas** para Aeri. Solo concédelo si confías en el origen. Puedes retirarlo en los ajustes del sistema. Si deniegas las notificaciones, Aeri podrá avisarte dentro de la aplicación.
 

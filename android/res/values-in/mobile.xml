@@ -28,4 +28,6 @@
     <string name="wifi_saver">Penghemat data · Wi-Fi</string>
     <string name="cell_saver">Penghemat data · Data seluler</string>
     <string name="normal_playback">Izinkan video</string>
+    <string name="install_update">Instal pembaruan</string>
+    <string name="retry_update">Coba lagi</string>
 </resources>

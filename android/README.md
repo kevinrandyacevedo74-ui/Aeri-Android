@@ -1,6 +1,12 @@
-# Aeri para Android · Versión 10.1
+# Aeri para Android · Versión 10.2
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+
+## Novedades
+
+- **Carátulas sin conexión.** Aeri guarda la imagen disponible con los datos privados de cada descarga y la usa también en el reproductor y en la notificación. Para descargas anteriores, intenta recuperar la carátula incrustada al reproducir. Si falta, reproduce la pista una vez con conexión para que Aeri pueda guardar la imagen disponible.
+- **Actualizaciones en Huawei y otros dispositivos Android.** En **Ajustes → Acerca de → Actualizaciones → Comprobar ahora**, revisa la versión y el tamaño. Pulsa **Descargar** para ver el progreso. Cuando Aeri termine de verificar el APK, pulsa **Instalar actualización** y confirma en Android. Si el sistema lo solicita, autoriza la instalación desde Aeri. Se requiere Wi-Fi.
+- **Buscador de playlists.** El texto, el cursor y los resultados se actualizan juntos al escribir, pegar, borrar una selección o vaciar el campo.
 
 ## Playlists sin conexión
 
@@ -35,7 +41,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 - En **Ajustes → General → Red**, el ahorro de datos mantiene audio, letras y portadas estáticas tanto con Wi-Fi como con datos móviles. Desactívalo para recuperar los controles de vídeo.
 - Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
-- **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Desde la versión 3, Aeri programa una consulta a GitHub cada seis horas. Android puede retrasarla. Aeri solo descarga el APK e inicia la instalación con Wi-Fi validada. Comprueba el SHA-256, la versión, la compatibilidad y la firma. En Android 12 o posterior intenta completar la instalación automáticamente si tiene permiso y el sistema lo admite. En los demás casos aparece un aviso para que confirmes la instalación.
+- **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Desde la versión 3, Aeri programa una consulta a GitHub cada seis horas. Android puede retrasarla. La tarea automática requiere Wi-Fi validada por Android. La comprobación manual también admite Wi-Fi con acceso a GitHub cuando el sistema no puede validar la red. Si la red cambia, Aeri interrumpe la transferencia. Comprueba el SHA-256, la versión, la compatibilidad y la firma. En Android 12 o posterior intenta completar la instalación automáticamente si tiene permiso y el sistema lo admite. En los demás casos aparece un aviso para que confirmes la instalación.
 
 ## Numeración
 
@@ -54,6 +60,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 9.0.2 | `9.0.2-android.19` | 19 |
 | 10.0.0 | `10.0.0-android.20` | 20 |
 | 10.1.0 | `10.1.0-android.21` | 21 |
+| 10.2.0 | `10.2.0-android.22` | 22 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 

@@ -28,4 +28,6 @@
     <string name="wifi_saver">Tiết kiệm dữ liệu · Wi-Fi</string>
     <string name="cell_saver">Tiết kiệm dữ liệu · Dữ liệu di động</string>
     <string name="normal_playback">Cho phép video</string>
+    <string name="install_update">Cài đặt bản cập nhật</string>
+    <string name="retry_update">Thử lại</string>
 </resources>

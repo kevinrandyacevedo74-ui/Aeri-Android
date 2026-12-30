@@ -28,4 +28,6 @@
     <string name="wifi_saver">Economisirea datelor · Wi-Fi</string>
     <string name="cell_saver">Economisirea datelor · Date mobile</string>
     <string name="normal_playback">Permite videoclipuri</string>
+    <string name="install_update">Instalează actualizarea</string>
+    <string name="retry_update">Încearcă din nou</string>
 </resources>

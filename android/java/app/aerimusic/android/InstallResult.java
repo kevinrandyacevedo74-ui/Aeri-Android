@@ -13,6 +13,8 @@ public final class InstallResult extends BroadcastReceiver {
             context.deleteFile("release-ready");
             return;
         }
+        if (intent.getBooleanExtra("foreground", false)
+                && UpdateActivity.handleResult(intent, state)) return;
         if (state == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             int session = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1);
             if (session >= 0) {

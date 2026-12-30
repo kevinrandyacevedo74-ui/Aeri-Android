@@ -28,4 +28,6 @@
     <string name="wifi_saver">節省流量 · Wi-Fi</string>
     <string name="cell_saver">節省流量 · 行動數據</string>
     <string name="normal_playback">允許影片</string>
+    <string name="install_update">安裝更新</string>
+    <string name="retry_update">重試</string>
 </resources>

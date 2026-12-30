@@ -1051,6 +1051,9 @@ fn file_cover(ui: &Ui, t: &Track, px: u32) -> Option<(egui::load::SizedTexture, 
 /// covers that pick theirs another way. `None` for a song that has none to fetch.
 pub fn file_cover_for(ui: &Ui, t: &Track, url: Option<&str>, px: u32) -> Option<(egui::load::SizedTexture, Rect)> {
     let ctx = ui.ctx();
+    // Offline, don't wait for an HTTP failure for every size first.
+    #[cfg(target_os = "android")]
+    let url = url.filter(|_| !crate::android::network::disconnected());
     let failed = match url {
         Some(url) => {
             let load = match egui::Image::new(url).load_for_size(ctx, Vec2::splat(px as f32)) {

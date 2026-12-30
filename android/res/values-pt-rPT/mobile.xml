@@ -28,4 +28,6 @@
     <string name="wifi_saver">Poupança de dados · Wi-Fi</string>
     <string name="cell_saver">Poupança de dados · Dados móveis</string>
     <string name="normal_playback">Permitir vídeos</string>
+    <string name="install_update">Instalar atualização</string>
+    <string name="retry_update">Tentar novamente</string>
 </resources>

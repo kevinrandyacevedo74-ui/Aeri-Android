@@ -244,10 +244,13 @@ impl ListFind {
             return false;
         }
         #[cfg(target_os = "android")]
-        let native_changed = if let Some(id) = playlist_filter(page)
-            && let Some(value) = crate::android::playlist_change(super::android_layout::playlist_id(id))
-        {
+        let (value, selection) = playlist_filter(page)
+            .map(|id| crate::android::playlist_input(super::android_layout::playlist_id(id)))
+            .unwrap_or_default();
+        #[cfg(target_os = "android")]
+        let native_changed = if let Some(value) = value && self.query != value {
             self.query = value;
+            self.memo.get_mut().take();
             true
         } else { false };
         let w = ui.available_width().min(BOX_W);
@@ -275,7 +278,7 @@ impl ListFind {
             let id = response.id;
             if ui.memory(|m| m.has_focus(id)) {
                 super::android_layout::paint_query(ui, inner, &self.query, crate::tr!("ui-find-list"),
-                    crate::android::playlist_selection(id), theme::regular(14.), theme::text(), theme::text_faint());
+                    selection, theme::regular(14.), theme::text(), theme::text_faint());
             } else {
                 let (hint, color) = if clearable { (self.query.as_str(), theme::text()) }
                     else { (crate::tr!("ui-find-list"), theme::text_faint()) };
@@ -321,7 +324,11 @@ impl ListFind {
             if resp.clicked() {
                 self.query.clear();
                 #[cfg(target_os = "android")]
-                { cleared = true; }
+                {
+                    cleared = true;
+                    crate::android::reset_playlist_input();
+                    self.memo.get_mut().take();
+                }
                 changed = true;
                 edit.request_focus();
             }
@@ -336,6 +343,7 @@ impl ListFind {
                 edit.request_focus();
             }
             if changed {
+                ui.ctx().request_repaint();
                 ui.data_mut(|d| d.remove::<egui::Rect>(edit.id.with("visible-list")));
             }
             super::android_layout::reveal_playlist_filter(ui, rect, &edit);

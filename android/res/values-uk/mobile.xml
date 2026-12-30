@@ -28,4 +28,6 @@
     <string name="wifi_saver">Економія трафіку · Wi-Fi</string>
     <string name="cell_saver">Економія трафіку · Мобільна мережа</string>
     <string name="normal_playback">Дозволити відео</string>
+    <string name="install_update">Установити оновлення</string>
+    <string name="retry_update">Спробувати ще раз</string>
 </resources>

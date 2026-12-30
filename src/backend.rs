@@ -2086,6 +2086,13 @@ impl Backend {
                 }
                 Req::Art { key, url } => {
                     let fetched = async {
+                        #[cfg(target_os = "android")]
+                        if crate::android::network::disconnected() || url.is_none() {
+                            let id = key.clone();
+                            return tokio::task::spawn_blocking(move || {
+                                crate::downloads::cover(&id).map(|bytes| crate::art::process(&bytes)).transpose()
+                            }).await?;
+                        }
                         let Some(url) = url else { return Ok(None) };
                         // The backdrop is a 64 px blur; fetch near that, not the 544 px art.
                         let url = model::sized(&url, 2 * crate::art::SIZE);
@@ -3967,6 +3974,9 @@ impl Backend {
 
     /// A song as its download keeps it, and its cover to go in the file.
     async fn as_saved(&self, t: &Track) -> (Track, Option<Vec<u8>>) {
+        #[cfg(target_os = "android")]
+        let cover = crate::images::download_picture(&self.http(), &t.thumbs).await;
+        #[cfg(not(target_os = "android"))]
         let cover = match model::pick(&t.thumbs, 120).map(|u| sized(u, 1200)) {
             Some(url) => async { self.http().get(url).send().await?.error_for_status()?.bytes().await }.await.ok().map(|b| b.to_vec()),
             None => None,

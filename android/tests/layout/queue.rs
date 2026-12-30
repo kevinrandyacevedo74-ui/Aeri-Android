@@ -5,6 +5,8 @@
 mod model;
 #[path = "../../../src/ui/offline_store.rs"]
 mod offline_store;
+#[path = "../../../src/android/covers.rs"]
+mod covers;
 #[path = "../../../src/ui/queue.rs"]
 mod queue;
 #[path = "../../../src/ui/shuffle.rs"]

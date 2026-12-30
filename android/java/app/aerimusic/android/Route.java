@@ -18,5 +18,11 @@ final class Route {
         return !cancelled && sameNetwork && updateAllowed(currentFlags);
     }
 
+    // Some EMUI builds don't validate Wi-Fi via the platform probe. Only a
+    // foreground request may try the real GitHub HTTPS endpoint in that case.
+    static boolean manualWifi(int flags, boolean internet, boolean captive, boolean vpn) {
+        return (flags & (WIFI | CELL)) == WIFI && internet && !captive && !vpn;
+    }
+
     static boolean requiresConsent(int flags) { return (flags & CELL) != 0; }
 }

@@ -31,6 +31,8 @@ flowchart TD
 
 ## Filtro de playlists
 
+El editor envía el texto completo y los dos extremos de la selección UTF-16 en un único evento. El filtro consume el último estado de la playlist activa antes de pintar. La consulta vacía invalida los resultados anteriores. Las teclas de borrado que llegan por la conexión de entrada se entregan al editor de Android.
+
 [El filtro](../src/ui/find.rs) identifica al editor por la playlist. Al cambiar el área visible, [la capa de distribución](../src/ui/android_layout.rs) pide al contenedor que desplace el campo hacia la zona útil. El ajuste es inmediato mientras se edita para evitar que dos movimientos sucesivos desplacen el buscador fuera de la pantalla. El desplazamiento táctil conserva su inercia.
 
 [El puente de entrada](../src/android/mod.rs) envía la posición visible y el identificador del filtro al [editor nativo](../android/java/app/aerimusic/android/PlaylistEditor.java). Aeri dibuja el texto y convierte las posiciones UTF-16 del cursor y la selección a los índices de caracteres de egui. El mismo EditText conserva la composición y la selección al moverse. Cuando el filtro sale del área visible, el editor queda temporalmente fuera de pantalla y conserva el foco. El campo se reinicializa al cambiar de lista o pulsar el botón de borrar.
@@ -96,7 +98,11 @@ Las escrituras en segundo plano comparten las listas sin cambios y sustituyen el
 
 Las letras guardadas junto al índice se conservan aparte de la caché temporal. Si se abre una lista con descargas antiguas, la recuperación automática de letras ausentes usa un único turno de trabajo, con Wi-Fi validado y el ahorro desactivado. Al cambiar de red se interrumpe la espera y la siguiente consulta queda pendiente hasta que se abra la lista de nuevo.
 
+Las carátulas disponibles se guardan en `download-covers` junto al índice, fuera de la caché temporal. El reproductor, el fondo y la notificación comparten esa copia. Se usa el identificador de la canción también para su vídeo. Si falta la imagen, se prueban las etiquetas del archivo y se conserva la imagen recuperada. Eliminar la descarga retira la copia privada.
+
 ## Actualizaciones
+
+La pantalla manual acepta Wi-Fi con acceso a Internet aunque falte la validación del sistema, excluyendo datos móviles, portales cautivos y VPN. Si falla la API, obtiene la etiqueta de la última publicación de GitHub, comprueba el fichero de sumas y limita la descarga al APK de esa etiqueta. Para instalarlo abre una sesión de `PackageInstaller` con confirmación del usuario. Si el instalador no admite ese procedimiento, puede entregar el APK verificado mediante una URI privada de solo lectura. La autorización y la confirmación corresponden a Android.
 
 [UpdateTransfer](../android/java/app/aerimusic/android/UpdateTransfer.java) identifica el archivo parcial por el SHA-256 esperado. Solo añade bytes si el servidor confirma el intervalo exacto. Si devuelve el cuerpo completo, la escritura comienza desde cero. La descarga manual y la programada comparten la misma exclusión mutua. El proveedor de instalación únicamente expone el APK después de verificarlo completo.
 

@@ -28,4 +28,6 @@
     <string name="wifi_saver">ประหยัดอินเทอร์เน็ต · Wi-Fi</string>
     <string name="cell_saver">ประหยัดอินเทอร์เน็ต · ข้อมูลมือถือ</string>
     <string name="normal_playback">อนุญาตวิดีโอ</string>
+    <string name="install_update">ติดตั้งการอัปเดต</string>
+    <string name="retry_update">ลองอีกครั้ง</string>
 </resources>
