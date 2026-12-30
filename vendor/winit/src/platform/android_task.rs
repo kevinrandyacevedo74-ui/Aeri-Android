@@ -19,9 +19,6 @@ pub(crate) fn before_poll(paused: bool) -> Option<Option<Duration>> {
     TASK.with(|slot| slot.borrow_mut().as_mut().map(|task| task(paused)))
 }
 
-/// Set at activity startup. TV has a dedicated editor for text input.
-pub static TV: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
 /// Android pauses a visible picture-in-picture activity. It can still render
 /// until the window is destroyed or the activity stops.
 pub static PICTURE_IN_PICTURE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);

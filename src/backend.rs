@@ -665,6 +665,7 @@ pub enum Resp {
     ConfirmDownload { target: Option<Target>, title: String, tracks: Vec<Track>, count: usize, kept: Option<KeptDownload> },
     /// A kept-list check ended, even when there was nothing to queue.
     KeptDownloadChecked(KeptDownload),
+    OfflineList { id: String, title: String, tracks: Vec<Track> },
     /// Every source's lyrics for a song (empty when nobody has them). `custom`: saved by the
     /// user. `edit`: the request's, older than the song's newest edit when it's out of date.
     Lyrics { video_id: String, lyrics: LyricsSet, custom: bool, edit: u64 },
@@ -771,6 +772,7 @@ impl Resp {
         matches!(
             self,
             Resp::Home(_)
+                | Resp::OfflineList { .. }
                 | Resp::HomeMore(..)
                 | Resp::QuickPicksMore { .. }
                 | Resp::Suggest { .. }
@@ -1623,6 +1625,35 @@ impl Backend {
         }
     }
 
+    /// Revisit older downloads only after a complete playlist is opened.
+    /// Bound background work across lists and leave the network on handover.
+    #[cfg(target_os = "android")]
+    pub fn repair_download_lyrics(&self, ids: Vec<String>) {
+        use crate::android::network;
+        static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let this = self.clone();
+        let epoch = self.api.epoch();
+        self.spawn(async move {
+            let _turn = TURN.lock().await;
+            let mut seen = std::collections::HashSet::new();
+            for id in ids {
+                if this.api.epoch() != epoch || !network::repair_allowed() { break; }
+                if !seen.insert(id.clone()) { continue; }
+                let store = this.lyrics.clone();
+                let Ok(Some(t)) = tokio::task::spawn_blocking(move || {
+                    let t = crate::downloads::missing_lyrics(&id)?;
+                    (!store.has_custom(&t.id)).then_some(t)
+                }).await else { continue };
+                if this.api.epoch() != epoch { break; }
+                tokio::select! {
+                    biased;
+                    _ = network::until_repair_paused() => break,
+                    _ = this.update_download_lyrics(t) => {}
+                }
+            }
+        });
+    }
+
     pub fn check_offline_playlist(&self, tracks: Vec<Track>, picked: Option<usize>, allow_song: bool, clean: bool) -> crossbeam_channel::Receiver<crate::downloads::CheckedPlaylist> {
         let (tx, rx) = crossbeam_channel::bounded(1);
         let wake = self.wake.clone();
@@ -1647,12 +1678,6 @@ impl Backend {
     }
 
     fn send(&self, req: Req, load: Option<u64>) {
-        // TV streams as usual, including prefetch. Never start a persistent
-        // music download, delete a saved song or reconcile an old download list.
-        #[cfg(feature = "android-tv")]
-        if matches!(&req, Req::Download { .. } | Req::DownloadMany { .. } | Req::Delete { .. } | Req::KeptListed { .. }) {
-            return;
-        }
         #[cfg(target_os = "android")]
         if crate::android::network::saving() && matches!(req, Req::VideoStream { .. } | Req::Canvas(_) | Req::MusicVideo(_)) {
             return;
@@ -2158,12 +2183,10 @@ impl Backend {
                     // already or is downloading it now.
                     let ids: Vec<String> = std::iter::once(t.id.clone()).chain(for_video).collect();
                     self.claim_downloads(ids).await?;
-                    // Its lyrics too, for offline; the download is done without waiting for them.
-                    let (this, song) = (self.clone(), t.clone());
-                    tokio::spawn(async move {
-                        let found = this.lyrics_for(&song).await.0.sources.len();
-                        log::info!("download {}: lyrics from {found} source(s) kept", song.id);
-                    });
+                    // Finish saving available lyrics before acknowledging a
+                    // single download too. The UI and audio tasks never wait.
+                    let found = self.lyrics_for(&t).await.0.sources.len();
+                    log::info!("download {}: lyrics from {found} source(s) kept", t.id);
                     Resp::Downloaded { title: t.title, path }
                 }
                 Req::DownloadMany { target, title, tracks, confirmed, kept } => match self.queue_downloads(target, title, tracks, confirmed, me, kept).await? {
@@ -2929,6 +2952,20 @@ impl Backend {
     /// are kept: shown at once from what was saved (offline too), and saved again from a
     /// fresh look in the background unless custom lyrics exist.
     async fn lyrics_for(&self, t: &Track) -> (LyricsSet, bool) {
+        // The persistent sidecar survives cache eviction. Do not probe the
+        // provider, refresh credits or request play counts in airplane mode.
+        #[cfg(target_os = "android")]
+        if crate::android::network::disconnected() {
+            let (store, id) = (self.lyrics.clone(), t.id.clone());
+            let local = tokio::task::spawn_blocking(move || {
+                store.load_custom(&id).filter(|set| !set.sources.is_empty()).map(|l| (l, true))
+                    .or_else(|| crate::downloads::saved_lyrics(&id).map(|l| (l, false)))
+            }).await.ok().flatten();
+            if let Some(saved) = local { return saved; }
+            return (self.lyrics.cached(&t.id).await.unwrap_or_else(|| LyricsSet {
+                incomplete: true, ..Default::default()
+            }), false);
+        }
         let custom = tokio::task::spawn_blocking({
             let store = self.lyrics.clone();
             let id = t.id.clone();
@@ -2937,14 +2974,18 @@ impl Backend {
         .await
         .ok()
         .flatten();
+        #[cfg(target_os = "android")]
+        let refresh_plays = !crate::android::network::mobile();
+        #[cfg(not(target_os = "android"))]
+        let refresh_plays = true;
         if let Some(custom_set) = custom
             && !custom_set.sources.is_empty()
         {
-            if crate::downloads::path(&t.id).is_some() {
+            if crate::downloads::indexed(&t.id) {
                 // The download keeps them too (set before it was downloaded, say).
                 let (store, id) = (self.lyrics.clone(), t.id.clone());
                 tokio::task::spawn_blocking(move || crate::downloads::keep_custom_lyrics(&id, || store.load_custom(&id)));
-                if crate::downloads::lacks_plays(&t.id) {
+                if refresh_plays && crate::downloads::lacks_plays(&t.id) {
                     let (this, t) = (self.clone(), t.clone());
                     tokio::spawn(async move {
                         if let Ok(Some(plays)) = ytm::song_plays(&this.api, &t).await {
@@ -2955,7 +2996,7 @@ impl Backend {
             }
             return (custom_set, true);
         }
-        if crate::downloads::path(&t.id).is_none() {
+        if !crate::downloads::indexed(&t.id) {
             return (self.fetch_lyrics(t).await, false);
         }
         let (saved, age) = tokio::task::spawn_blocking({
@@ -2965,13 +3006,18 @@ impl Backend {
         .await
         .unwrap_or_default();
         // A download saved without its plays gets them now, while online.
-        if crate::downloads::lacks_plays(&t.id) {
+        if refresh_plays && crate::downloads::lacks_plays(&t.id) {
             let (this, t) = (self.clone(), t.clone());
             tokio::spawn(async move {
                 if let Ok(Some(plays)) = ytm::song_plays(&this.api, &t).await {
                     let _ = tokio::task::spawn_blocking(move || crate::downloads::set_plays(&t.id, plays)).await;
                 }
             });
+        }
+        // Cellular playback can use the full saved set without refreshing it.
+        #[cfg(target_os = "android")]
+        if crate::android::network::mobile() && let Some(saved) = saved {
+            return (saved, false);
         }
         let saved = match saved {
             Some(saved) if saved_lyrics_current(&saved, age, lyrics::netease_enabled()) => {
@@ -2984,29 +3030,12 @@ impl Backend {
         };
         let video_id = t.id.clone();
         let (this, t) = (self.clone(), t.clone());
-        // A save or reset after the look started wins over what it finds.
-        // (On a blocking thread: a save holding the edits may wait long for its file.)
-        let id = t.id.clone();
-        let started = tokio::task::spawn_blocking(move || lyrics_edit_now(&lyrics_edits(), &id)).await.unwrap_or_default();
-        let fresh = tokio::spawn(async move {
-            let set = this.fetch_lyrics(&t).await;
-            let keep = set.clone();
-            let store = this.lyrics.clone();
-            // Custom lyrics saved meanwhile stay: checked once it's this write's turn.
-            let _ = tokio::task::spawn_blocking(move || {
-                let edits = lyrics_edits();
-                if lyrics_edit_now(&edits, &t.id) == started {
-                    crate::downloads::save_lyrics_if(&t.id, &keep, || !store.has_custom(&t.id));
-                }
-            })
-            .await;
-            set
-        });
         let set = match saved {
             // Unison lyrics saved before they carried its credit don't wait for the fresh
             // look, which can take long on a poor connection: they credit Unison alone
             // until it names who submitted the same lyrics.
             Some(mut saved) => {
+                let fresh = tokio::spawn(async move { this.update_download_lyrics(t).await });
                 let uncredited: Vec<_> = saved.sources.iter().filter(|l| l.provider.is_unison() && l.unison.is_none()).cloned().collect();
                 if !uncredited.is_empty() {
                     saved.credit_unison(&video_id);
@@ -3028,9 +3057,29 @@ impl Backend {
                 }
                 saved
             }
-            None => fresh.await.unwrap_or_default(),
+            None => this.update_download_lyrics(t).await,
         };
         (set, false)
+    }
+
+    /// Only refreshes with an existing fallback run detached. A repair
+    /// without a fallback must be cancellable when Android changes route.
+    async fn update_download_lyrics(&self, t: Track) -> LyricsSet {
+        // A save or reset after the look started wins over what it finds.
+        // (On a blocking thread: a save holding the edits may wait long for its file.)
+        let id = t.id.clone();
+        let started = tokio::task::spawn_blocking(move || lyrics_edit_now(&lyrics_edits(), &id)).await.unwrap_or_default();
+        let set = self.fetch_lyrics(&t).await;
+        if set.sources.is_empty() { return set; }
+        let store = self.lyrics.clone();
+        let saved = tokio::task::spawn_blocking(move || {
+            let edits = lyrics_edits();
+            if lyrics_edit_now(&edits, &t.id) == started {
+                crate::downloads::save_lyrics_if(&t.id, &set, || !store.has_custom(&t.id));
+            }
+            set
+        }).await;
+        saved.unwrap_or_default()
     }
 
     async fn fetch_lyrics(&self, t: &Track) -> LyricsSet {
@@ -3979,6 +4028,10 @@ impl Backend {
             Some(Target::Album(id) | Target::Playlist(id)) => Some(id.clone()),
             _ => None,
         };
+        let mut ordered = match &target {
+            Some(Target::Playlist(id)) if kept.is_none() => Some((id.clone(), title.clone(), tracks.clone())),
+            _ => None,
+        };
         // Each song once. Looking for their files is disk work.
         let (listed, todo) = tokio::task::spawn_blocking(move || {
             let mut seen = std::collections::HashSet::new();
@@ -4012,7 +4065,8 @@ impl Backend {
                 return Ok(None);
             }
             if !confirmed && new > LARGE_DOWNLOAD {
-                return Ok(Some(Resp::ConfirmDownload { target, title, count: new, tracks: listed, kept }));
+                let tracks = ordered.take().map_or(listed, |(_, _, tracks)| tracks);
+                return Ok(Some(Resp::ConfirmDownload { target, title, count: new, tracks, kept }));
             }
             #[cfg(target_os = "android")]
             for t in &todo {
@@ -4035,7 +4089,7 @@ impl Backend {
             self.claim_downloads(theirs).await?;
         }
         self.wake();
-        Ok(None)
+        Ok(ordered.map(|(id, title, tracks)| Resp::OfflineList { id, title, tracks }))
     }
 
     /// Download queued songs, one after another, until none are left.
@@ -4740,7 +4794,9 @@ impl Backend {
     }
 
     pub fn playlist_cache_scope(&self) -> Option<(String, String)> {
-        let account = self.api.account()?;
+        let Some(account) = self.api.account() else {
+            return cfg!(target_os = "android").then(|| ("local".to_owned(), String::new()));
+        };
         Some((account.cache_id().to_owned(), account.channel().unwrap_or_default().to_owned()))
     }
 

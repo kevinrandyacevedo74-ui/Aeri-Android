@@ -11,9 +11,6 @@ import android.view.inputmethod.*;
 final class Keyboard extends View {
     Keyboard(Context context) {
         super(context);
-        // Android TV searches the hierarchy for a focusable editor at
-        // startup. The one-pixel input bridge must not claim the D-pad.
-        if (Distribution.TV) setVisibility(INVISIBLE);
         setFocusableInTouchMode(true);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
@@ -25,7 +22,6 @@ final class Keyboard extends View {
         InputMethodManager ime = getContext().getSystemService(InputMethodManager.class);
         if ("0".equals(mode)) {
             generation++;
-            if (Distribution.TV) setVisibility(INVISIBLE);
             ime.hideSoftInputFromWindow(getWindowToken(), 0);
             clearFocus();
             return;
@@ -35,22 +31,15 @@ final class Keyboard extends View {
         boolean changed = playlist != list || search != find;
         playlist = list;
         search = find;
-        if (Distribution.TV) setVisibility(VISIBLE);
         if (hasFocus()) {
             if (changed) ime.restartInput(this);
-        } else if (!requestFocus()) {
-            if (Distribution.TV) setVisibility(INVISIBLE);
-            return;
-        }
+        } else if (!requestFocus()) return;
         ime.showSoftInput(this, 0);
     }
 
-    @Override public boolean onCheckIsTextEditor() {
-        return !Distribution.TV || getVisibility() == VISIBLE;
-    }
+    @Override public boolean onCheckIsTextEditor() { return true; }
 
     @Override public InputConnection onCreateInputConnection(EditorInfo info) {
-        if (!onCheckIsTextEditor()) return null;
         info.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
         info.imeOptions = (search ? EditorInfo.IME_ACTION_SEARCH : EditorInfo.IME_ACTION_DONE)
             | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN;

@@ -760,8 +760,7 @@ pub fn file_for(t: &Track) -> Option<PathBuf> {
 /// A music video counts when its song version is.
 pub fn all_listed(tracks: &[Track]) -> bool {
     let st = STATE.read().unwrap();
-    let videos = song_versions(&st, tracks);
-    tracks.iter().all(|t| listed_now(&st, &videos, t))
+    tracks.iter().all(|t| entry_for(&st, t).is_some())
 }
 
 /// Whether this song is downloaded (or, a music video, its song version), as last looked
@@ -799,7 +798,15 @@ fn resolve_playback(id: &str, allow_song: bool, clean: bool, mut here: impl FnMu
 
 /// A kept playlist row's playability as last checked, without touching the disk.
 pub fn can_play(t: &Track, allow_song: bool, clean: bool) -> bool {
-    resolve_playback(&t.id, allow_song && t.music_video, clean, |_, _, listed| listed).is_some()
+    // Visible rows call this every frame. No PathBuf, candidate vector,
+    // cover or Track needs cloning to paint an availability mark.
+    let st = STATE.read().unwrap();
+    if st.index.contains_key(&t.id) && !st.gone.contains(&t.id) { return true; }
+    allow_song && t.music_video && st.by_video.get(&t.id).is_some_and(|ids| {
+        ids.iter().any(|id| !st.gone.contains(id) && st.index.get(id)
+            .and_then(|e| e.song.as_ref().or(e.track.as_ref()))
+            .is_some_and(|song| !clean || !song.explicit))
+    })
 }
 
 /// The downloaded file playback can use. Disk work.
@@ -830,7 +837,13 @@ pub fn check_playback_queue(tracks: Vec<Track>, picked: Option<usize>, allow_son
             checked.insert(id.to_owned(), (path.to_path_buf(), here));
             here
         });
-        if file.is_some() {
+        if let Some(local) = file {
+            // Use the actual saved audio ID for a video row. This also keys
+            // offline lyrics correctly if the user normally prefers video.
+            #[cfg(target_os = "android")]
+            let t = local.song.unwrap_or(t);
+            #[cfg(not(target_os = "android"))]
+            let _ = local;
             if picked == Some(i) {
                 start = Some(queue.len());
             }
@@ -862,26 +875,13 @@ pub fn check_playback_queue(tracks: Vec<Track>, picked: Option<usize>, allow_son
 /// Whether any of these songs are downloaded, as last looked (see `all_listed`).
 pub fn any_listed(tracks: &[Track]) -> bool {
     let st = STATE.read().unwrap();
-    let videos = song_versions(&st, tracks);
-    tracks.iter().any(|t| listed_now(&st, &videos, t))
+    tracks.iter().any(|t| entry_for(&st, t).is_some())
 }
 
 /// Whether songs were saved in the album or playlist `id`'s own folder, as last looked.
 pub fn has_list_folder(id: &str) -> bool {
     let st = STATE.read().unwrap();
     st.index.iter().any(|(song, e)| e.list.as_deref() == Some(id) && !st.gone.contains(song))
-}
-
-/// The music videos whose song versions are downloaded, when there are any among `tracks`.
-fn song_versions<'a>(st: &'a State, tracks: &[Track]) -> HashSet<&'a str> {
-    match tracks.iter().any(|t| t.music_video) {
-        true => st.index.iter().filter(|(id, _)| !st.gone.contains(*id)).flat_map(|(_, e)| e.stands_for.iter().chain(&e.videos)).map(String::as_str).collect(),
-        false => HashSet::new(),
-    }
-}
-
-fn listed_now(st: &State, videos: &HashSet<&str>, t: &Track) -> bool {
-    (st.index.contains_key(&t.id) && !st.gone.contains(&t.id)) || (t.music_video && videos.contains(t.id.as_str()))
 }
 
 /// The entry of a song's file, or of a music video's song version, unless it was gone
@@ -897,9 +897,9 @@ fn entry_for<'a>(st: &'a State, t: &Track) -> Option<&'a Entry> {
 /// The downloaded song version of the music video `video_id`, if its file is still there.
 pub fn song_for(video_id: &str) -> Option<Track> {
     let st = STATE.read().unwrap();
-    st.index
-        .values()
-        .find(|e| e.stands_for(video_id) && there(&st, e).is_some())
+    st.by_video.get(video_id)?.iter()
+        .filter_map(|id| st.index.get(id))
+        .find(|e| there(&st, e).is_some())
         .and_then(|e| e.song.clone().or_else(|| e.track.clone()))
 }
 
@@ -1276,6 +1276,25 @@ fn read_saved(file: &Path) -> Option<SavedLyrics> {
     (!saved.set.sources.is_empty()).then_some(saved)
 }
 
+/// A previous download may predate local lyrics. Resolve video aliases
+/// through the same index as playback. Only the worker touches storage.
+#[cfg(target_os = "android")]
+pub fn missing_lyrics(id: &str) -> Option<Track> {
+    let (id, entry) = {
+        let st = STATE.read().unwrap();
+        let candidate = |key: &str| {
+            let (id, entry) = st.index.get_key_value(key)?;
+            (!st.gone.contains(id)).then_some((id.clone(), entry.clone()))
+        };
+        candidate(id).or_else(|| st.by_video.get(id)?.iter().find_map(|key| candidate(key)))?
+    };
+    // A regular download already has a sidecar. Defer parsing it until
+    // playback so checking a long list does not deserialize every line.
+    if std::fs::metadata(lyrics_file(&id)?).is_ok_and(|m| m.len() > 0) { return None; }
+    find(&entry.path)?;
+    Some(listed(id, entry))
+}
+
 /// The lyrics saved for a downloaded song, every source that had them.
 pub fn saved_lyrics(video_id: &str) -> Option<LyricsSet> {
     path(video_id)?;
@@ -1319,8 +1338,9 @@ pub fn save_lyrics_if(video_id: &str, set: &LyricsSet, keep: impl FnOnce() -> bo
 /// that couldn't be written isn't noted: it's tried again the next time the song plays.
 fn save_locked(audio: &Path, file: &Path, video_id: &str, set: &LyricsSet, chosen: impl Fn(&str, &LyricsSet) -> Option<Provider>) {
     let tagged = tag_lyrics_locked(audio, video_id, set, chosen).map(tag_key);
-    let json = serde_json::to_vec(&SavedLyrics { set: set.clone(), tagged }).unwrap_or_default();
-    let saved = file.parent().map(std::fs::create_dir_all).transpose().and_then(|_| std::fs::write(file, json));
+    let saved = serde_json::to_vec(&SavedLyrics { set: set.clone(), tagged })
+        .map_err(std::io::Error::other)
+        .and_then(|json| crate::cache::write_atomic(file, &json));
     if let Err(e) = saved {
         log::warn!("couldn't save the lyrics of {video_id}: {e}");
     }

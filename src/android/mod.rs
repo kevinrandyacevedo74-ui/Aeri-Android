@@ -7,7 +7,6 @@ pub mod playlist;
 pub mod video_cache;
 pub(crate) mod policy;
 
-pub use winit::platform::android::task::TV;
 pub static SAVE_NOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HIDE_SEARCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -37,7 +36,7 @@ fn host_for(app: &AndroidApp) -> anyhow::Result<Host> {
     let dir = match app.internal_data_path().filter(|path| path.is_absolute()) {
         Some(dir) => dir,
         None => {
-            // Some TV firmwares omit the NativeActivity path. Ask the same
+            // Some devices omit the NativeActivity path. Ask the same
             // Activity for its private directory, never shared storage.
             let file = env.call_method(&activity, "getFilesDir", "()Ljava/io/File;", &[])?.l()?;
             let name = env.call_method(file, "getAbsolutePath", "()Ljava/lang/String;", &[])?.l()?;
@@ -53,9 +52,6 @@ fn host_for(app: &AndroidApp) -> anyhow::Result<Host> {
 
 #[unsafe(no_mangle)]
 fn android_main(app: AndroidApp) {
-    // Google TV and Android TV expose the same NDK television UI mode.
-    TV.store(cfg!(feature = "android-tv") || app.config().ui_mode_type() == android_activity::ndk::configuration::UiModeType::Television,
-        std::sync::atomic::Ordering::Relaxed);
     let host = match host_for(&app) {
         Ok(host) => host,
         Err(error) => {
@@ -91,10 +87,6 @@ pub fn wake() {
 }
 
 pub fn call(action: &str, data: &str) -> anyhow::Result<String> {
-    #[cfg(feature = "android-tv")]
-    if matches!(action, "voice" | "mic-access" | "download-permit") || action.starts_with("music-") {
-        anyhow::bail!("Unavailable in Aeri TV");
-    }
     let host = HOST.lock().unwrap().clone().ok_or_else(|| anyhow::anyhow!("Activity closed"))?;
     let mut env = host.vm.attach_current_thread()?;
     let result = env.with_local_frame(8, |env| -> jni::errors::Result<String> {

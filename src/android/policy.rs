@@ -1,6 +1,30 @@
 //! Lower four bits from Route.java, upper bits identify one connection.
 /// Changing the saver preference alone does not invalidate sockets.
 pub fn route(snapshot: u64) -> u64 { snapshot & !2 }
+/// Only skip optional requests when no transport or validated route is
+/// reported. Unvalidated Wi-Fi and cellular connections can still work.
+pub fn disconnected(snapshot: u64) -> bool { snapshot & (1 | 4 | 8) == 0 }
+
+/// Automatic repairs can wait for validated Wi-Fi without the saver.
+pub fn repair_allowed(snapshot: u64) -> bool { snapshot & 15 == 12 }
+
+#[test]
+fn repairs_wait_for_validated_wifi_without_saver() {
+    for route in 0..16 {
+        assert_eq!(repair_allowed(0x70 | route), route == 12);
+    }
+}
+
+#[test]
+fn optional_work_preserves_wifi_cell_and_validated_vpn() {
+    for epoch in [0, 1, 30] {
+        for saver in [0, 2] {
+            let state = (epoch << 4) | saver;
+            assert!(disconnected(state));
+            for route in [1, 4, 5, 8, 12] { assert!(!disconnected(state | route)); }
+        }
+    }
+}
 pub fn cellular(snapshot: u64) -> bool { snapshot & 1 != 0 }
 pub fn audio_only(snapshot: u64) -> bool { snapshot & 2 != 0 }
 pub fn permitted(snapshot: u64, permit: u64) -> bool {

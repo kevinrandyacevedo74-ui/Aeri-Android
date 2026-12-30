@@ -510,7 +510,7 @@ fn classic_header(app: &mut App, ui: &mut Ui, header: Rect, heard: &crate::model
         let tabs = header.translate(vec2(0.0, header.height()));
         let mut row = ui.new_child(egui::UiBuilder::new().max_rect(tabs));
         row.set_clip_rect(tabs.intersect(ui.clip_rect()));
-        let _tabs = egui::ScrollArea::horizontal().id_salt("np-tabs").auto_shrink(false).show(&mut row, |ui| {
+        egui::ScrollArea::horizontal().id_salt("np-tabs").auto_shrink(false).show(&mut row, |ui| {
             let mut items = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_size(ui.cursor().min, tabs.size()))
                 .layout(egui::Layout::left_to_right(egui::Align::Center)));
             let w = ui.ctx().data(|d| d.get_temp::<f32>(egui::Id::unique("tab-width"))).unwrap_or(tabs.width());
@@ -518,8 +518,6 @@ fn classic_header(app: &mut App, ui: &mut Ui, header: Rect, heard: &crate::model
             ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("tab-width"), used));
             ui.allocate_space(vec2(used, tabs.height()));
         });
-        #[cfg(target_os = "android")]
-        super::tv::pane(&row, &_tabs, true);
         return Rect::NOTHING;
     }
     hui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -2712,7 +2710,7 @@ fn plain_lyrics(app: &mut App, ui: &mut Ui, rect: Rect, id: &str, lyrics: &Lyric
     let extras = matching_extras(app.lyrics_extras.as_ref(), id, lyrics, &app.lyric_prefs.target);
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     let mut copied = None;
-    let _lyrics = egui::ScrollArea::vertical().id_salt("plain-lyrics").auto_shrink(false).show(&mut child, |ui| {
+    egui::ScrollArea::vertical().id_salt("plain-lyrics").auto_shrink(false).show(&mut child, |ui| {
         ui.label(egui::RichText::new(crate::tr!("player-lyrics-unsynced")).font(theme::regular(13.0)).color(theme::text_faint()));
         ui.add_space(14.0);
         let style = app.lyric_prefs.style(app.look());
@@ -2746,8 +2744,6 @@ fn plain_lyrics(app: &mut App, ui: &mut Ui, rect: Rect, id: &str, lyrics: &Lyric
         }
         ui.add_space(80.0);
     });
-    #[cfg(target_os = "android")]
-    super::tv::pane(&child, &_lyrics, false);
     copied_toast(app, copied);
 }
 

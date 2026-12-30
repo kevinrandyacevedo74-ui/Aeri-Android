@@ -25,24 +25,6 @@ flowchart TD
 3. Una acción del usuario actualiza la [cola](../src/ui/queue.rs). El [backend](../src/backend.rs) resuelve las solicitudes de contenido. El [motor de audio](../src/audio.rs) comunica los cambios de estado y el final de cada pista.
 4. [Playback](../android/java/app/aerimusic/android/Playback.java) publica la carátula, el título, la duración y los controles del sistema. Las órdenes vuelven a Rust mediante [JNI](../src/android/mod.rs) y se aplican a la misma cola.
 
-## Android TV y Google TV
-
-[variant.rs](../android/variant.rs) genera los metadatos de cada edición y empaqueta las bibliotecas por arquitectura. La variante móvil usa `arm64-v8a` y la de TV incluye también `armeabi-v7a`. Cada carpeta incluye su propia pareja de `libaeri.so` y `libc++_shared.so`. Ambas variantes mantienen el identificador, la firma y el código de versión para conservar los datos al cambiar de instalador.
-
-En el APK de TV, el empaquetador Rust activa `android-tv` para las dos arquitecturas. Omite los bloques `mobile-only` del puente Android, la clase `MusicTree` y las declaraciones de micrófono. La interfaz excluye el dictado y las descargas de música. Las preferencias, el registro y la sesión usan la carpeta privada de la aplicación. Su ruta sigue disponible para las tareas que acaban al recrearse la actividad.
-
-La copia local de [egui_glow 0.37.0](../vendor/egui_glow/build.rs) cambia solo en TV la condición de precisión de los dos shaders. Comprueba si está definida `GL_FRAGMENT_PRECISION_HIGH` sin evaluar numéricamente su contenido. Las demás compilaciones usan los shaders originales.
-
-La edición de TV inicia la ventana con `stateAlwaysHidden|adjustNothing`. El editor de texto permanece invisible hasta que se solicita desde Rust. Se evita que winit pida otra conexión de entrada sobre la superficie nativa. Al cambiar el foco o el área de contenido, winit solicita un nuevo dibujo. Los márgenes que ocuparían toda la ventana se descartan para ese fotograma.
-
-En un contexto ES 2, [el dibujante de TV](../vendor/egui_glow/src/painter.rs) usa índices de 16 bits y el manejo de atributos sin VAO. Las mallas grandes se dividen antes de enviarlas a la GPU. Se omiten los efectos que necesitan ES 3 y se conserva el degradado de respaldo de Aeri. Los contextos ES 3 mantienen los índices de 32 bits y los efectos originales.
-
-El proceso independiente de actualizaciones lee las constantes de distribución generadas al compilar. Busca `Aeri-Android-TV.apk` para TV y `Aeri-Android-arm64.apk` para móvil. Si falta el archivo esperado, el proceso espera a la siguiente comprobación.
-
-El punto de entrada Rust consulta el modo de interfaz de Android mediante el NDK. En modo televisión, [tv.rs](../src/ui/tv.rs) ajusta los puntos lógicos a la superficie de dibujo y reserva el mayor margen entre los insets del sistema y el 4,5 % de cada eje. Un panel 4K puede entregar una superficie Full HD. La ventana flotante sigue usando sus dimensiones propias.
-
-[NativePlayer](../src/ui/android_player.rs) convierte las teclas del mando en movimientos y pulsaciones sobre los controles que egui dibujó en el pase anterior. Los paneles registran su zona de desplazamiento. El foco recuerda hasta doce vistas y se recalcula al recibir eventos o durante una transición breve. Los editores conservan la entrada de texto y Android gestiona Inicio. La aplicación reutiliza el reproductor y la integración Android existentes.
-
 ## Interfaz táctil
 
 [android_bar.rs](../src/ui/android_bar.rs) utiliza los mismos destinos, acciones de reproducción y carátulas que [shell.rs](../src/ui/shell.rs). La estructura `Dock` de [android_layout.rs](../src/ui/android_layout.rs) determina el espacio reservado por el panel inferior y las zonas táctiles. La barra compacta comparte el control de reproducción, la posición y el gesto vertical con la vista completa. Al expandirla, se recuperan las herramientas del reproductor original. La distribución se recalcula con las dimensiones útiles de la ventana en cada orientación.
@@ -62,7 +44,7 @@ El punto de entrada Rust consulta el modo de interfaz de Android mediante el NDK
 ## Integraciones con Android
 
 - [Launcher](../android/java/app/aerimusic/android/Launcher.java) cambia los alias que apuntan a la misma actividad. Desde Android 13 aplica los cambios juntos. En versiones anteriores habilita primero el nuevo.
-- [AeriActivity](../android/java/app/aerimusic/android/AeriActivity.java) gestiona en teléfonos y tablets el permiso de micrófono y entrega a Rust bloques de hasta 800 muestras mono PCM de 16 bits a 16 kHz. La captura se invalida al pausar la actividad. El [reconocedor](../src/recognize/mod.rs) genera la huella y consulta los servicios de identificación y búsqueda.
+- [AeriActivity](../android/java/app/aerimusic/android/AeriActivity.java) gestiona el permiso de micrófono y entrega a Rust bloques de hasta 800 muestras mono PCM de 16 bits a 16 kHz. La captura se invalida al pausar la actividad. El [reconocedor](../src/recognize/mod.rs) genera la huella y consulta los servicios de identificación y búsqueda.
 - [ytm_pages](../src/ytm_pages.rs) interpreta las respuestas de secciones y los comandos de continuación. El cliente descarta las respuestas de paginación que ya no corresponden al token solicitado.
 - En imagen en imagen, la pausa de Android permite dibujar si la actividad aún está iniciada y la superficie sigue disponible. [mini](../src/ui/mini.rs) encaja la imagen completa en la ventana y vuelve a calcular su proporción al cambiar el vídeo.
 
@@ -96,11 +78,19 @@ Al dejar de dibujar, el bucle nativo libera el decodificador de vídeo y suspend
 
 En Android, [la salida PCM](../src/android/pcm.rs) mantiene una reserva acotada de unos 120 ms a las frecuencias habituales. La salida predeterminada usa el búfer adaptable de AAudio y consulta la frecuencia multimedia del sistema. En Android 13 o posterior se tiene en cuenta la salida A2DP o LE activa cuando declara sus frecuencias. El hilo que prepara las muestras solicita prioridad de audio. Si la reserva se agota, una rampa de 2 ms por canal reduce los chasquidos sin avanzar la fuente. El mezclador y los efectos se ejecutan fuera de la llamada de audio del dispositivo. Si la canción empieza con menos de cinco segundos disponibles, la preparación inicial puede esperar hasta 650 ms por el segundo bloque. Los archivos locales completos y los saltos de posición omiten esa espera.
 
-## Descargas de música en teléfonos y tablets
+## Descargas de música
 
 [MusicTree](../android/java/app/aerimusic/android/MusicTree.java) solicita el acceso de lectura y escritura mediante el selector de directorios del sistema. El permiso se conserva para reproducir los documentos anteriores al cambiar de destino. Android decide qué ubicaciones se pueden autorizar. Aeri usa el formato original de mejor calidad disponible. La cola procesa una pista a la vez y da prioridad al audio en curso.
 
 El escritor original prepara el archivo temporal con las etiquetas y la portada. [El puente de documentos](../src/android/music.rs) publica el archivo en el directorio elegido y guarda una referencia privada a su URI. Las letras se conservan por separado para escucharlas sin conexión. El reproductor abre el descriptor del proveedor y también admite los archivos privados de versiones anteriores. Los APK de actualización tienen un flujo independiente.
+
+### Playlists sin conexión
+
+[El almacén de listas](../src/ui/offline_store.rs) mantiene `offline-playlists.json` en el directorio privado de Aeri. Al descargar una lista se conserva el orden original, incluidas las repeticiones, antes de agrupar los trabajos de audio. El catálogo también reconoce las listas cargadas por completo cuyas pistas se descargaron por separado. Se sigue leyendo el formato anterior. Los cambios de cuenta y canal mantienen el aislamiento de listas privadas.
+
+Las escrituras en segundo plano comparten las listas sin cambios y sustituyen el archivo después de escribir el JSON temporal. El audio permanece en la carpeta elegida en Android. La comprobación de la cola consulta una vez cada ruta distinta y descarta los documentos que faltan. Para las filas de vídeo usa el identificador de la copia de audio local cuando corresponde.
+
+Las letras guardadas junto al índice se conservan aparte de la caché temporal. Si se abre una lista con descargas antiguas, la recuperación automática de letras ausentes usa un único turno de trabajo, con Wi-Fi validado y el ahorro desactivado. Al cambiar de red se interrumpe la espera y la siguiente consulta queda pendiente hasta que se abra la lista de nuevo.
 
 ## Actualizaciones
 
@@ -108,7 +98,7 @@ El escritor original prepara el archivo temporal con las etiquetas y la portada.
 
 [UpdateJob](../android/java/app/aerimusic/android/UpdateJob.java) se ejecuta en un proceso independiente del motor de audio. La tarea periódica persiste tras reiniciar el dispositivo y requiere Wi-Fi. La consulta comprueba además que Android haya validado el acceso a Internet. Si se deniegan las notificaciones, el aviso se puede mostrar al volver a la aplicación.
 
-[Updates](../android/java/app/aerimusic/android/Updates.java) consulta la última publicación estable de este repositorio. Las solicitudes y redirecciones HTTPS quedan ligadas a la misma red. Antes de entregar el APK al sistema, comprueba el tamaño, el SHA-256 de GitHub, el nombre del paquete, el código creciente de versión, la etiqueta, el SDK mínimo, las bibliotecas de cada arquitectura de la edición, su compatibilidad con el sistema y la coincidencia del certificado con la instalación actual. Un proveedor privado comparte únicamente el APK verificado en lectura con el instalador de Android. Las instalaciones hechas con otra clave no son intercambiables.
+[Updates](../android/java/app/aerimusic/android/Updates.java) consulta la última publicación estable de este repositorio. Las solicitudes y redirecciones HTTPS quedan ligadas a la misma red. Antes de entregar el APK al sistema, comprueba el tamaño, el SHA-256 de GitHub, el nombre del paquete, el código creciente de versión, la etiqueta, el SDK mínimo, la biblioteca ARM64 y la coincidencia del certificado con la instalación actual. Un proveedor privado comparte únicamente el APK verificado en lectura con el instalador de Android. Las instalaciones hechas con otra clave no son intercambiables.
 
 La tarea se programa cada seis horas. Si cambia la red, Aeri cancela la transferencia. Vuelve a verificar la copia privada antes de reutilizarla. En Android 12 o superior, si Aeri cuenta con permiso, solicita una instalación sin intervención a PackageInstaller. Si el sistema exige confirmación, se conserva el APK y se ofrece el flujo manual. Aeri verifica el Wi-Fi al iniciar la entrega. Android controla la fase posterior.
 

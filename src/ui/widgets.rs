@@ -1471,7 +1471,7 @@ pub fn card_menu_contents(ui: &mut Ui, c: &Card, liked: bool, pin: Option<Side>,
             {
                 acts.push(Action::SpeedDial(t.clone(), !pinned));
             }
-            if !cfg!(feature = "android-tv") && matches!(t, Target::Album(_) | Target::Playlist(_)) && menu_action(ui, Some(icon::DOWNLOAD), crate::tr!("settings-download")) {
+            if matches!(t, Target::Album(_) | Target::Playlist(_)) && menu_action(ui, Some(icon::DOWNLOAD), crate::tr!("settings-download")) {
                 acts.push(Action::DownloadMany(Some(t.clone()), c.title.clone(), None));
             }
             // Its songs aren't known here: shown when they went in its own folder.
@@ -1634,10 +1634,8 @@ pub(super) fn menu_list(ui: &mut Ui, width: f32, contents: impl FnOnce(&mut Ui))
     menu_body(ui, width);
     if cfg!(target_os = "android") {
         let room = (ui.ctx().content_rect().height() - 64.0).max(48.0);
-        let _menu = egui::ScrollArea::vertical().max_height(room).min_scrolled_height(40.0)
+        egui::ScrollArea::vertical().max_height(room).min_scrolled_height(40.0)
             .auto_shrink([false, true]).show(ui, contents);
-        #[cfg(target_os = "android")]
-        super::tv::pane(ui, &_menu, false);
     } else {
         contents(ui);
     }
@@ -1833,7 +1831,6 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
     if menu_action(ui, None, crate::tr!("ui-copy-link")) {
         acts.push(Action::Share(Target::Song(t.clone())));
     }
-    #[cfg(not(feature = "android-tv"))]
     match crate::downloads::file_for(t) {
         Some(path) => {
             if menu_action(ui, Some(icon::FOLDER_OPEN), crate::tr!("widget-show-in-folder")) {
@@ -1859,7 +1856,7 @@ pub fn song_actions(ui: &mut Ui, t: &Track, album: Option<&str>, liked: bool, re
 /// copy link, and download or show it in its folder.
 pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Action>) {
     let gap = 2.0;
-    let cells = if cfg!(feature = "android-tv") { 4.0 } else { 5.0 };
+    let cells = 5.0;
     let w = ((ui.available_width() - (cells - 1.0) * gap) / cells).floor();
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
@@ -1908,7 +1905,6 @@ pub fn song_action_icons(ui: &mut Ui, t: &Track, liked: bool, acts: &mut Vec<Act
         if icon(ui, icon::LINK, crate::tr!("ui-copy-link")) {
             acts.push(Action::Share(Target::Song(t.clone())));
         }
-        #[cfg(not(feature = "android-tv"))]
         match crate::downloads::file_for(t) {
             Some(path) => {
                 if icon(ui, icon::FOLDER_OPEN, crate::tr!("widget-show-in-folder")) {
@@ -3200,8 +3196,6 @@ fn scroll_strip<R>(
         // Not `inner_rect`'s height: that's all the room left below, over the next shelves.
         d.insert_temp(size_id, vec2(out.inner_rect.width(), out.content_size.y));
     });
-    #[cfg(target_os = "android")]
-    super::tv::pane(ui, &out, true);
     // For the header's next frame: it's drawn before the shelf.
     let at = target.unwrap_or(out.state.clamped_offset().x);
     let goes = |nudge| shelf_offset_target(stops, at, nudge);

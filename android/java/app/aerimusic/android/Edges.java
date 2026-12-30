@@ -34,8 +34,7 @@ final class Edges {
             window.setDecorFitsSystemWindows(false);
             // Insets already reserve the IME below the content. Don't also
             // resize or pan the SurfaceView containing the entire application.
-            // TV already sets adjustNothing and stateAlwaysHidden in its manifest.
-            if (!Distribution.TV) window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         } else decor.setSystemUiVisibility(LAYOUT);
         decor.setOnApplyWindowInsetsListener((view, insets) -> {
             update(insets);

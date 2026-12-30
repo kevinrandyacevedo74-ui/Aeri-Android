@@ -461,7 +461,7 @@ pub fn drawer(app: &mut App, ctx: &egui::Context, frame: egui::Frame) {
         menu.set_clip_rect(rect.intersect(screen));
         let before = app.actions.len();
         let mut selected = false;
-        let _drawer = egui::ScrollArea::vertical().id_salt("nav-scroll").auto_shrink(false).show(&mut menu, |ui| {
+        egui::ScrollArea::vertical().id_salt("nav-scroll").auto_shrink(false).show(&mut menu, |ui| {
             ui.set_height(inner.height().max(620.0));
             ui.horizontal(|ui| {
                 navigation_buttons(app, ui);
@@ -470,8 +470,6 @@ pub fn drawer(app: &mut App, ctx: &egui::Context, frame: egui::Frame) {
             ui.add_space(8.0);
             sidebar(app, ui);
         });
-        #[cfg(target_os = "android")]
-        super::tv::pane(&menu, &_drawer, false);
         if selected || outside.clicked() || app.actions.len() != before {
             set_drawer(ctx, false);
         }
@@ -944,7 +942,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
             }
         }
         // No taller than the room left, however low the window.
-        let _sidebar = egui::ScrollArea::vertical().id_salt("sidebar-pl").auto_shrink(false).min_scrolled_height(0.0).scroll_bar_visibility(bars).show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt("sidebar-pl").auto_shrink(false).min_scrolled_height(0.0).scroll_bar_visibility(bars).show(ui, |ui| {
             // Last launch's list until the library arrives.
             let Some(playlists) = app.library.as_ref().map(|l| &l.playlists).or(app.sidebar_cache.as_ref()) else {
                 // The spinner animates every frame: give up on a request that never answered.
@@ -1064,8 +1062,6 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
                 None => {}
             }
         });
-        #[cfg(target_os = "android")]
-        super::tv::pane(ui, &_sidebar, false);
     });
     if !item.hide_divider {
         ui.add_space(8.0);
@@ -1454,7 +1450,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         let search_icon = if sl.accent_icon { app.accent_color() } else { theme::text_dim() };
         icon_at(ui, pos2(rect.left() + 22.0, rect.center().y), icon::SEARCH, 17.0, search_icon);
         let clearable = !app.search_text.is_empty();
-        let inner = Rect::from_min_max(pos2(rect.left() + 42.0, rect.top() + 4.0), pos2((rect.right() - if cfg!(feature = "android-tv") { if clearable { 44.0 } else { 12.0 } } else if clearable || cfg!(target_os = "android") { 78.0 } else { 46.0 }).max(rect.left()+43.), rect.bottom() - 4.0));
+        let inner = Rect::from_min_max(pos2(rect.left() + 42.0, rect.top() + 4.0), pos2((rect.right() - if clearable || cfg!(target_os = "android") { 78.0 } else { 46.0 }).max(rect.left()+43.), rect.bottom() - 4.0));
         // Up and Down walk the suggestions (past either end back to what was typed). Taken
         // before the box sees them, where they'd move the caret. Only bare arrows (Shift
         // selects text), and only suggestions for what's typed now, not ones still being replaced.
@@ -1512,38 +1508,35 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
             app.suggest_due = Some(ui.input(|i| i.time));
         }
         // Recognize song, at the box's end: in the accent while it listens, and a click stops it.
-        #[cfg(not(feature = "android-tv"))]
-        {
-            let busy = app.recognize.busy();
-            #[cfg(target_os = "android")]
-            if !clearable && !busy {
-                // The voice action shares the clear button's slot when empty.
-                let voice = Rect::from_center_size(pos2(rect.right()-58.,rect.center().y),vec2(34.,rect.height()));
-                let name = crate::tr!("android-voice");
-                let tap = named(ui.interact(voice, ui.scope_id().with("android-voice"), Sense::click()), name);
-                icon_at(ui, voice.center(), icon::MIC_VOCAL, 17., theme::text_dim());
-                if tap.clicked() {
-                    edit.surrender_focus();
-                    app.search_refocus = false;
-                    app.search_focused = false;
-                    crate::android::send("voice", "");
-                }
-            }
-            let b = Rect::from_center_size(pos2(rect.right() - 25.0, rect.center().y), Vec2::splat(30.0));
-            let name = if busy { crate::tr!("recognize-cancel") } else { crate::tr!("recognize-overline") };
-            let resp = named(ui.interact(b, ui.scope_id().with("search-recognize"), Sense::click()), name).on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand);
-            let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
-            if h > 0.0 {
-                ui.painter().circle_filled(b.center(), 15.0, theme::glass(0.10 * h));
-            }
-            let fg = if busy { app.accent_color() } else { theme::lerp_color(theme::text_dim(), theme::text(), h) };
-            icon_at(ui, b.center(), icon::HEADPHONES, 16.0, fg);
-            if resp.clicked() {
-                super::recognize::toggle(app);
+        let busy = app.recognize.busy();
+        #[cfg(target_os = "android")]
+        if !clearable && !busy {
+            // The voice action shares the clear button's slot when empty.
+            let voice = Rect::from_center_size(pos2(rect.right()-58.,rect.center().y),vec2(34.,rect.height()));
+            let name = crate::tr!("android-voice");
+            let tap = named(ui.interact(voice, ui.scope_id().with("android-voice"), Sense::click()), name);
+            icon_at(ui, voice.center(), icon::MIC_VOCAL, 17., theme::text_dim());
+            if tap.clicked() {
+                edit.surrender_focus();
+                app.search_refocus = false;
+                app.search_focused = false;
+                crate::android::send("voice", "");
             }
         }
+        let b = Rect::from_center_size(pos2(rect.right() - 25.0, rect.center().y), Vec2::splat(30.0));
+        let name = if busy { crate::tr!("recognize-cancel") } else { crate::tr!("recognize-overline") };
+        let resp = named(ui.interact(b, ui.scope_id().with("search-recognize"), Sense::click()), name).on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
+        if h > 0.0 {
+            ui.painter().circle_filled(b.center(), 15.0, theme::glass(0.10 * h));
+        }
+        let fg = if busy { app.accent_color() } else { theme::lerp_color(theme::text_dim(), theme::text(), h) };
+        icon_at(ui, b.center(), icon::HEADPHONES, 16.0, fg);
+        if resp.clicked() {
+            super::recognize::toggle(app);
+        }
         if clearable {
-            let x = Rect::from_center_size(pos2(rect.right() - if cfg!(feature = "android-tv") { 24.0 } else { 57.0 }, rect.center().y), Vec2::splat(30.0));
+            let x = Rect::from_center_size(pos2(rect.right() - 57.0, rect.center().y), Vec2::splat(30.0));
             let resp = named(ui.interact(x, ui.scope_id().with("search-clear"), Sense::click()), crate::tr!("nav-clear-search")).on_hover_cursor(egui::CursorIcon::PointingHand);
             let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
             if h > 0.0 {
@@ -3431,7 +3424,7 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
     // A pick made while picking goes on `sel` once the list is done with `app.queue`; the
     // click itself is read inside, where it's borrowed.
     let mut picked_click = None;
-    let _queue = area.show(ui, |ui| {
+    area.show(ui, |ui| {
         let accent = app.accent_color();
         // Songs played from your own playlist can come out of it, by their row.
         let (editing, deleting) = (app.editing(), app.deleting().map(str::to_owned));
@@ -3487,8 +3480,6 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
             ui.add_space(64.0);
         }
     });
-    #[cfg(target_os = "android")]
-    super::tv::pane(ui, &_queue, false);
     if let Some((i, pick)) = picked_click {
         app.queue.sel.click(i, pick);
     }

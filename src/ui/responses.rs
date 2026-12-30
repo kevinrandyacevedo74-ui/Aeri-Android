@@ -469,7 +469,9 @@ impl App {
                     None => self.toast(msg),
                 }
             }
+            Resp::OfflineList { id, title, tracks } => self.remember_batch(id, title, tracks),
             Resp::Downloaded { title, path } => {
+                self.remember_completed_downloads();
                 log::info!("downloaded to {}", path.display());
                 self.toast(crate::tr!("status-downloaded", title = title.as_str()));
                 self.all_downloaded.clear();
@@ -1188,6 +1190,7 @@ impl App {
         }
         // Lists that finished are looked at again for their "Downloaded".
         if runs.iter().any(|r| r.finished()) {
+            self.remember_completed_downloads();
             self.all_downloaded.clear();
         }
         let saved = |rs: &[crate::backend::DownloadRun], key: &str| rs.iter().find(|r| r.key == key).map_or(0, |r| r.saved);

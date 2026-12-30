@@ -3,6 +3,8 @@
 #![allow(dead_code)]
 #[path = "../../../src/model.rs"]
 mod model;
+#[path = "../../../src/ui/offline_store.rs"]
+mod offline_store;
 #[path = "../../../src/ui/queue.rs"]
 mod queue;
 #[path = "../../../src/ui/shuffle.rs"]
@@ -57,4 +59,26 @@ fn queue_steps_without_a_surface_then_resumes_in_place() {
     android_task::before_poll(false);
     assert_eq!(queue.borrow().current().unwrap().id, "a");
     android_task::set_poll_task(None);
+}
+
+#[test]
+fn saved_playlist_replays_every_occurrence_after_restart() {
+    use queue::{Queue, Repeat};
+    use offline_store::Snapshots;
+    let scope = ("local".to_owned(), String::new());
+    let json = serde_json::json!({"login":"local","channels":{"":{"p":{
+        "title":"Test", "tracks":(["a", "b", "a", "c"].map(|id|
+            model::Track {id:id.into(), ..Default::default()}))
+    }}}});
+    let saved: Snapshots = serde_json::from_value(json).unwrap();
+    let rows = saved.for_scope(&scope).unwrap()["p"].tracks.clone();
+    for start in [0, 2] {
+        let mut list = Queue::new(Repeat::Off);
+        assert!(list.replace(rows.clone(), start, None));
+        for (i, expected) in rows[start..].iter().enumerate() {
+            if i > 0 { assert!(list.advance()); }
+            assert_eq!(&list.current().unwrap().id, &expected.id);
+        }
+        assert!(!list.advance());
+    }
 }

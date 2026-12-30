@@ -13,7 +13,7 @@ final class Release {
     static final String LATEST_PAGE = "https://github.com/" + REPO + "/releases/latest";
     String page() { return "https://github.com/" + REPO + "/releases/tag/" + tag; }
 
-    static final String APK = Distribution.APK;
+    static final String APK = "Aeri-Android-arm64.apk";
     static final long LIMIT = 128L * 1024 * 1024;
     final String tag, digest;
     final long code, size;
@@ -58,15 +58,10 @@ final class Release {
         return matches(sha.digest(), total);
     }
 
-    // The TV update must retain both architectures even when checked on a
-    // 64-bit TV. Never mix the player and the C++ runtime from different ABIs.
     static boolean supports(ZipFile zip, String[] device) {
-        for (String abi : Distribution.ABIS) {
-            String dir = "lib/" + abi + "/";
-            if (zip.getEntry(dir + "libaeri.so") == null ||
-                    zip.getEntry(dir + "libc++_shared.so") == null) return false;
-        }
-        return !java.util.Collections.disjoint(Arrays.asList(device), Arrays.asList(Distribution.ABIS));
+        return Arrays.asList(device).contains("arm64-v8a")
+            && zip.getEntry("lib/arm64-v8a/libaeri.so") != null
+            && zip.getEntry("lib/arm64-v8a/libc++_shared.so") != null;
     }
 
     boolean compatible(String installed, String candidate, long current, long next,

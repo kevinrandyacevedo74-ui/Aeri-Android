@@ -117,9 +117,6 @@ fn song_acts(t: &Track, logged_in: bool, disliked: bool, file: SongFile) -> Vec<
         out.push((Act::AddToPlaylist, crate::tr!("ui-add-playlist"), icon::LIST_PLUS));
     }
     out.push((Act::CopyLink, crate::tr!("ui-copy-link"), icon::LINK));
-    #[cfg(feature = "android-tv")]
-    let _ = file;
-    #[cfg(not(feature = "android-tv"))]
     match file {
         SongFile::None => out.push((Act::Download, crate::tr!("settings-download"), icon::DOWNLOAD)),
         SongFile::Own => out.push((Act::Download, crate::tr!("widget-delete-download"), icon::TRASH_2)),
@@ -283,7 +280,7 @@ fn entries(app: &App) -> Vec<Entry> {
         add(Group::Pages, Command::NowPlaying, crate::tr!("ui-now-playing"), "N", icon::MUSIC);
     }
     for (name, tab) in sections() {
-        if cfg!(target_os = "android") && tab == SettingsTab::Shortcuts || cfg!(feature = "android-tv") && tab == SettingsTab::Downloads { continue; }
+        if cfg!(target_os = "android") && tab == SettingsTab::Shortcuts { continue; }
         add(Group::Settings, Command::Setting(tab, name), name, if name == tab.label() { "" } else { tab.label() }, icon::SETTINGS);
     }
     let cards = app.library.as_ref().map(|l| l.playlists.as_slice()).or(app.sidebar_cache.as_deref()).unwrap_or_default();
@@ -327,7 +324,6 @@ fn entries(app: &App) -> Vec<Entry> {
         (true, false) => crate::tr!("jam-leave"),
     };
     add(Group::Actions, act(Act::Jam), jam, "", icon::USERS);
-    #[cfg(not(feature = "android-tv"))]
     add(Group::Actions, act(Act::Recognize), crate::tr!("recognize-song"), crate::tr!("recognize-experimental"), icon::HEADPHONES);
     if app.logged_in {
         add(Group::Actions, act(Act::NewPlaylist), crate::tr!("ui-new-playlist"), "", icon::LIST_PLUS);

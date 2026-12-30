@@ -66,8 +66,12 @@ pub fn open(path: &Path) -> io::Result<File> {
 
 pub fn read(path: &Path) -> io::Result<Vec<u8>> {
     if !managed(path) { return fs::read(path); }
-    let mut audio = Vec::new();
-    open(path)?.read_to_end(&mut audio)?;
+    let mut file = open(path)?;
+    // Many providers expose a regular file. Avoid growing the buffer
+    // repeatedly, but never trust an unbounded length from a provider.
+    let size = file.metadata().map_or(0, |m| m.len().min(16 * 1024 * 1024) as usize);
+    let mut audio = Vec::with_capacity(size);
+    file.read_to_end(&mut audio)?;
     Ok(audio)
 }
 

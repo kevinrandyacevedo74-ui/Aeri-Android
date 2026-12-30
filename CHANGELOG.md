@@ -1,23 +1,14 @@
 # Versiones de Aeri Android
 
-## [Aeri Android 9.0.2 · Pantalla negra y teclado en TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.2-android.19)
+## [Versión 10 · Aeri Android 10.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.0.0-android.20)
 
-- **Teclado en TV.** El editor se mantiene oculto al abrir la aplicación. Para escribir, selecciona el buscador con el mando y pulsa **OK**. Al cerrarlo, el teclado libera el foco.
-- **Pantalla negra.** Aeri vuelve a dibujar al recuperar el foco o cambiar el área visible. Descarta los márgenes transitorios que cubrirían toda la ventana.
-- **Compatibilidad gráfica.** Cuando el controlador entrega un contexto OpenGL ES 2, Aeri dibuja la interfaz con índices de 16 bits y usa el degradado existente. Los equipos que entregan OpenGL ES 3 conservan los efectos habituales.
+- La aplicación se mantiene exclusivamente para teléfonos y tablets ARM64.
+- Las playlists completas aparecen en **Biblioteca → Descargas** con su orden, repeticiones y letras disponibles. Se incluyen las listas abiertas con todas las canciones descargadas por separado.
+- Aeri reutiliza los archivos locales y las letras guardadas, evita precargas redundantes y realiza el mantenimiento de carátulas en segundo plano.
 
-## [Aeri Android 9.0.1 · Arranque en Android TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.1-android.18)
+## Versiones móviles 9
 
-- **Arranque en Android TV.** Se ajustó la comprobación de precisión de OpenGL ES que provocaba el error `P0001` en algunos controladores. El cambio conserva la selección de precisión y el diseño de Google TV.
-- **Almacenamiento.** Aeri comprueba su carpeta privada antes de iniciar los servicios. Si Android omite la ruta nativa, se consulta la carpeta de la actividad.
-- **Edición para TV.** La búsqueda funciona por texto con el mando y el teclado del sistema. Se retiran las descargas de música, el dictado, el reconocimiento de audio y el permiso de micrófono. Se mantienen las actualizaciones de la aplicación. El APK móvil conserva estas funciones.
-
-## [Versión 9 · Aeri Android 9.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.0-android.17)
-
-- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. Al detectar el modo de televisión, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
-- [Descargar el APK de TV](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/download/v9.0.0-android.17/Aeri-Android-TV.apk). El actualizador de esta edición comprueba ambas arquitecturas antes de entregar el APK a Android.
-- **Mando a distancia**. Las flechas mueven un marco blanco con borde negro entre los controles. Pulsa **OK** para seleccionar. En una barra deslizante, mantén **OK** y usa las flechas para ajustar el valor. **Atrás** cierra el panel o vuelve a la pantalla anterior. **Inicio** abre el menú del televisor.
-- **Rendimiento**. En TV, las pantallas estáticas actualizan el progreso como máximo cinco veces por segundo. El mando, el vídeo y las letras animadas pueden solicitar imágenes antes.
+- [9.0.2](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.2-android.19), [9.0.1](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.1-android.18) y [9.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v9.0.0-android.17) conservan sus instaladores ARM64 y sumas de verificación.
 
 ## [Versión 8 · Aeri Android 8.0.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v8.0.0-android.16)
 

@@ -20,6 +20,13 @@ pub fn update(value: u64) {
 }
 
 pub fn route() -> u64 { policy::route(STATE.load(Ordering::Acquire)) }
+pub fn repair_allowed() -> bool { policy::repair_allowed(STATE.load(Ordering::Acquire)) }
+pub async fn until_repair_paused() {
+    let mut rx = CHANGES.subscribe();
+    let _ = rx.wait_for(|v| !policy::repair_allowed(*v)).await;
+}
+
+pub fn disconnected() -> bool { policy::disconnected(STATE.load(Ordering::Acquire)) }
 pub fn mobile() -> bool { policy::cellular(STATE.load(Ordering::Acquire)) }
 pub fn enabled() -> bool { STATE.load(Ordering::Acquire) & 2 != 0 }
 pub fn saving() -> bool { policy::audio_only(STATE.load(Ordering::Acquire)) }

@@ -1,39 +1,15 @@
-//! The last complete copies of playlists kept downloaded, grouped by sign-in and channel.
-
-use std::collections::BTreeMap;
-use std::path::Path;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
-
+//! Playback of playlists saved in Library → Downloads.
+use super::offline_store::Playlist;
+pub(super) use super::offline_store::Snapshots;
 use crossbeam_channel::{Receiver, TryRecvError};
 use egui::{Rect, Response, Sense, Ui, Vec2, pos2, vec2};
-use serde::{Deserialize, Serialize};
 
-use crate::model::{Thumb, Track};
+use crate::model::Track;
 use crate::theme::{self, icon};
 
 use super::pages::Rows;
 use super::widgets::{self, chip, pill};
 use super::{Action, App, LibTab, Page};
-
-const FILE: &str = "offline-playlists.json";
-
-#[derive(Clone, Default, Serialize, Deserialize)]
-pub(super) struct Snapshots {
-    login: String,
-    channels: BTreeMap<String, BTreeMap<String, Playlist>>,
-}
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-struct Playlist {
-    title: String,
-    /// Who made it, and its cover: shown offline too (the cover from the thumbnail cache).
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    author: String,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    thumbs: Vec<Thumb>,
-    tracks: Vec<Track>,
-}
 
 pub(super) struct PendingPlay {
     generation: u64,
@@ -41,52 +17,6 @@ pub(super) struct PendingPlay {
     clean: bool,
     guest: bool,
     ready: Receiver<crate::downloads::CheckedPlaylist>,
-}
-
-impl Snapshots {
-    pub(super) fn load(dir: &Path, scope: Option<&(String, String)>) -> Self {
-        let Some((login, _)) = scope else { return Self::default() };
-        std::fs::read(dir.join(FILE)).ok()
-            .and_then(|bytes| serde_json::from_slice::<Self>(&bytes).ok())
-            .filter(|snapshots| &snapshots.login == login)
-            .unwrap_or_else(|| Self { login: login.clone(), ..Self::default() })
-    }
-
-    /// As with the Home cache, serialize and replace the whole file off the UI thread.
-    /// A write started later always wins, including a sign-out clearing the file.
-    fn store(&self, dir: &Path) {
-        static STARTED: AtomicU64 = AtomicU64::new(0);
-        static WRITTEN: Mutex<u64> = Mutex::new(0);
-        let path = dir.join(FILE);
-        let copy = self.clone();
-        let serial = STARTED.fetch_add(1, Ordering::Relaxed) + 1;
-        std::thread::spawn(move || {
-            let mut written = WRITTEN.lock().unwrap_or_else(|e| e.into_inner());
-            if *written > serial {
-                return;
-            }
-            *written = serial;
-            if copy.channels.is_empty() {
-                if let Err(e) = std::fs::remove_file(&path)
-                    && e.kind() != std::io::ErrorKind::NotFound
-                {
-                    log::warn!("couldn't remove offline playlist snapshots: {e}");
-                }
-                return;
-            }
-            let tmp = path.with_extension("json.tmp");
-            let result = serde_json::to_vec(&copy).map_err(std::io::Error::other)
-                .and_then(|bytes| std::fs::write(&tmp, bytes))
-                .and_then(|()| std::fs::rename(&tmp, &path));
-            if let Err(e) = result {
-                log::warn!("couldn't save offline playlist snapshots: {e}");
-            }
-        });
-    }
-
-    fn for_scope(&self, scope: &(String, String)) -> Option<&BTreeMap<String, Playlist>> {
-        (self.login == scope.0).then(|| self.channels.get(&scope.1)).flatten()
-    }
 }
 
 impl App {
@@ -109,13 +39,37 @@ impl App {
         let Some(c) = self.lists.get(id).map(|o| &o.c) else { return };
         let names: Vec<&str> = c.artists.iter().map(|a| a.name.as_str()).collect();
         let author = if names.is_empty() { c.subtitle.clone() } else { names.join(", ") };
-        let playlist = Playlist { title: c.title.clone(), author, thumbs: c.thumbs.clone(), tracks: c.tracks.clone() };
-        let playlists = self.offline_playlists.channels.entry(scope.1.clone()).or_default();
-        if playlists.get(id) == Some(&playlist) {
+        if let Some(saved) = self.offline_playlists.for_scope(scope).and_then(|lists| lists.get(id))
+            && saved.title == c.title && saved.author == author && saved.thumbs == c.thumbs && saved.tracks == c.tracks {
             return;
         }
-        playlists.insert(id.to_owned(), playlist);
-        self.offline_playlists.store(self.backend.data_dir());
+        let playlist = Playlist { title: c.title.clone(), author, thumbs: c.thumbs.clone(), tracks: c.tracks.clone() };
+        if self.offline_playlists.remember(scope, id, playlist) {
+            self.offline_playlists.store(self.backend.data_dir());
+        }
+    }
+
+    /// The batch can start from a card without opening its page. Keep the
+    /// ordered rows before deduplication, including repeated occurrences.
+    pub(super) fn remember_batch(&mut self, id: String, title: String, tracks: Vec<Track>) {
+        let Some(scope) = self.offline_playlist_scope.as_ref().filter(|s| Some(*s) == self.backend.playlist_cache_scope().as_ref()) else { return };
+        let header = self.lists.get(&id).map(|o| &o.c);
+        let playlist = Playlist {
+            title,
+            author: header.map(|c| c.subtitle.clone()).unwrap_or_default(),
+            thumbs: header.map(|c| c.thumbs.clone()).unwrap_or_default(),
+            tracks,
+        };
+        if self.offline_playlists.remember(scope, &id, playlist) {
+            self.offline_playlists.store(self.backend.data_dir());
+        }
+    }
+
+    /// A full set of individual downloads also makes a playlist portable.
+    /// Never replace a good copy with a failed page or a search selection.
+    pub(super) fn remember_completed_downloads(&mut self) {
+        let ids = self.lists.downloaded_playlists();
+        for id in ids { self.remember_offline_playlist(&id); }
     }
 
     pub(super) fn forget_offline_playlist(&mut self, id: &str) {
@@ -139,7 +93,7 @@ impl App {
         if self.page != Page::Library(LibTab::Downloads)
             || self.offline_playlist_scope != self.backend.playlist_cache_scope()
             || pending.generation != self.generation
-            || pending.allow_song != self.allows_song_versions()
+            || pending.allow_song != (cfg!(target_os = "android") || self.allows_song_versions())
             || pending.clean != self.hide_explicit
             || pending.guest != self.jam.guest()
         {
@@ -211,6 +165,11 @@ pub(super) fn draw(app: &mut App, ui: &mut Ui, rows: &Rows) -> bool {
     });
     ui.add_space(12.0);
     if app.offline_playlist != selected {
+        #[cfg(target_os = "android")]
+        if crate::android::network::repair_allowed()
+            && let Some(playlist) = selected.as_ref().and_then(|id| playlists.get(id)) {
+            app.backend.repair_download_lyrics(playlist.tracks.iter().map(|t| t.id.clone()).collect());
+        }
         app.offline_playlist = selected;
         app.offline_play_pending = None;
         app.selection.clear();
@@ -218,7 +177,7 @@ pub(super) fn draw(app: &mut App, ui: &mut Ui, rows: &Rows) -> bool {
     let Some(playlist) = app.offline_playlist.as_ref()
         .and_then(|id| app.offline_playlists.for_scope(&scope)?.get(id)) else { return false };
     let tracks: Vec<&Track> = playlist.tracks.iter().filter(|t| rows.shows(t)).collect();
-    let allow_song = app.allows_song_versions();
+    let allow_song = cfg!(target_os = "android") || app.allows_song_versions();
     let clean = app.hide_explicit;
     let is_available = |t: &Track| crate::downloads::can_play(t, allow_song, clean);
     let checking = app.offline_play_pending.is_some();
@@ -255,35 +214,4 @@ pub(super) fn draw(app: &mut App, ui: &mut Ui, rows: &Rows) -> bool {
         app.offline_play_pending = Some(PendingPlay { generation: app.generation, allow_song, clean, guest: app.jam.guest(), ready });
     }
     true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn private_snapshots_are_scoped_to_the_sign_in_and_channel() {
-        let snapshots = Snapshots {
-            login: "login-1".into(),
-            channels: BTreeMap::from([("channel-1".into(), BTreeMap::from([
-                ("playlist-1".into(), Playlist { title: "Private".into(), author: String::new(), thumbs: Vec::new(), tracks: Vec::new() }),
-            ]))]),
-        };
-        let bytes = serde_json::to_vec(&snapshots).unwrap();
-        let snapshots: Snapshots = serde_json::from_slice(&bytes).unwrap();
-        let scope = |login: &str, channel: &str| (login.to_owned(), channel.to_owned());
-        assert!(snapshots.for_scope(&scope("login-1", "channel-1")).unwrap().contains_key("playlist-1"));
-        assert!(snapshots.for_scope(&scope("login-2", "channel-1")).is_none());
-        assert!(snapshots.for_scope(&scope("login-1", "channel-2")).is_none());
-    }
-
-    /// Snapshots saved before rows had an owner and a cover still load.
-    #[test]
-    fn older_snapshots_load_without_an_owner_or_a_cover() {
-        let json = r#"{"login":"login-1","channels":{"channel-1":{"playlist-1":{"title":"Private","tracks":[]}}}}"#;
-        let snapshots: Snapshots = serde_json::from_str(json).unwrap();
-        let playlist = &snapshots.channels["channel-1"]["playlist-1"];
-        assert_eq!(playlist.title, "Private");
-        assert!(playlist.author.is_empty() && playlist.thumbs.is_empty());
-    }
 }

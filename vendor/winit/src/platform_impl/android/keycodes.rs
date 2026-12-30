@@ -84,9 +84,7 @@ pub fn to_physical_key(keycode: Keycode) -> PhysicalKey {
 
         Keycode::Space => KeyCode::Space,
         Keycode::Escape => KeyCode::Escape,
-        // Some TV remotes report the center button as a newline character.
-        // Preserve its physical Enter fallback even in that key map.
-        Keycode::Enter | Keycode::DpadCenter => KeyCode::Enter,
+        Keycode::Enter => KeyCode::Enter, // not on the Numpad
         Keycode::Tab => KeyCode::Tab,
 
         Keycode::PageUp => KeyCode::PageUp,

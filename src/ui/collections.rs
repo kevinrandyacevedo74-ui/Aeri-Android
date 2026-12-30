@@ -387,7 +387,16 @@ impl App {
     fn load_done(&mut self, id: &str, done: Done) {
         match done {
             Done::Kept if self.wants_downloaded(id) && self.lists.get(id).is_some_and(|o| o.complete) => self.download_all_kept(id),
-            Done::Kept => {}
+            Done::Kept => {
+                if self.lists.get(id).is_some_and(|o| o.complete && !o.c.is_album && !o.c.is_show()
+                    && id != LIBRARY_SONGS && !o.c.tracks.is_empty() && crate::downloads::all_listed(&o.c.tracks)) {
+                    self.remember_offline_playlist(id);
+                    #[cfg(target_os = "android")]
+                    if crate::android::network::repair_allowed() && let Some(o) = self.lists.get(id) {
+                        self.backend.repair_download_lyrics(o.c.tracks.iter().map(|t| t.id.clone()).collect());
+                    }
+                }
+            }
             Done::Reload(s) => self.start_load(s),
             Done::NotKept => {
                 if matches!(&self.play_pending, Some((Target::Playlist(p), _)) if p == id) {

@@ -46,7 +46,7 @@ public class MobileTest {
 
     private static void release(File root) throws Exception {
         String digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        Release r = new Release("v9.0.2-android.19", digest, 3);
+        Release r = new Release("v10.0.0-android.20", digest, 3);
         byte[] sha = MessageDigest.getInstance("SHA-256").digest("abc".getBytes("UTF-8"));
         check(r.matches(sha, 3));
         check(!r.matches(sha, 2));
@@ -60,7 +60,7 @@ public class MobileTest {
         Files.delete(apk.toPath());
         sha[1] ^= 1;
         check(!r.matches(sha, 3));
-        for (String tag : new String[]{"android.10", "../", "v9.0.2-android.19/beta", "v9.0.2-android.0"}) {
+        for (String tag : new String[]{"android.10", "../", "v10.0.0-android.20/beta", "v10.0.0-android.0"}) {
             try { new Release(tag, digest, 3); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
@@ -72,16 +72,16 @@ public class MobileTest {
             try { new Release(r.tag, digest, size); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
-        String n = "9.0.2-android.19";
-        check(r.compatible("a","a",18,19,n,28,28,true,true));
-        check(!r.compatible("a","a",19,19,n,28,28,true,true));
-        check(!r.compatible("a","a",20,19,n,28,28,true,true));
-        check(!r.compatible("a","a",18,20,n,28,28,true,true));
-        check(!r.compatible("a","b",18,19,n,28,28,true,true));
-        check(!r.compatible("a","a",18,19,n,28,29,true,true));
-        check(!r.compatible("a","a",18,19,n,28,28,false,true));
-        check(!r.compatible("a","a",18,19,n,28,28,true,false));
-        check(!r.compatible("a","a",18,19,"other",28,28,true,true));
+        String n = "10.0.0-android.20";
+        check(r.compatible("a","a",19,20,n,28,28,true,true));
+        check(!r.compatible("a","a",20,20,n,28,28,true,true));
+        check(!r.compatible("a","a",21,20,n,28,28,true,true));
+        check(!r.compatible("a","a",19,21,n,28,28,true,true));
+        check(!r.compatible("a","b",19,20,n,28,28,true,true));
+        check(!r.compatible("a","a",19,20,n,28,29,true,true));
+        check(!r.compatible("a","a",19,20,n,28,28,false,true));
+        check(!r.compatible("a","a",19,20,n,28,28,true,false));
+        check(!r.compatible("a","a",19,20,"other",28,28,true,true));
         check(Release.trusted(URI.create(r.url()).toURL()));
         check(Release.trusted(URI.create("https://release-assets.githubusercontent.com/file").toURL()));
         check(!Release.trusted(URI.create("http://github.com/file").toURL()));
@@ -101,7 +101,7 @@ public class MobileTest {
     }
 
     private static void resume(File dir) throws Exception {
-        Release r = new Release("v9.0.2-android.19",
+        Release r = new Release("v10.0.0-android.20",
             "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", 3);
         check(r.page().equals("https://github.com/" + Release.REPO + "/releases/tag/" + r.tag));
         check(Release.LATEST_PAGE.equals("https://github.com/" + Release.REPO + "/releases/latest"));
@@ -152,16 +152,15 @@ public class MobileTest {
         routes();
         folders(new File(args[0]));
         release(new File(args[0]));
-        boolean tv = args[2].equals("tv");
-        check(Release.APK.equals(tv ? "Aeri-Android-TV.apk" : "Aeri-Android-arm64.apk"));
+        check(Release.APK.equals("Aeri-Android-arm64.apk"));
         try (ZipFile apk = new ZipFile(args[1])) {
             check(Release.supports(apk, new String[]{"arm64-v8a"}));
             check(Release.supports(apk, new String[]{"arm64-v8a", "armeabi-v7a"}));
-            check(Release.supports(apk, new String[]{"armeabi-v7a"}) == tv);
+            check(Release.supports(apk, new String[]{"armeabi-v7a"}) == false);
             check(!Release.supports(apk, new String[]{"x86", "x86_64"}));
             check(!Release.supports(apk, new String[]{}));
         }
-        try (ZipFile incomplete = new ZipFile(args[3])) {
+        try (ZipFile incomplete = new ZipFile(args[2])) {
             check(!Release.supports(incomplete, new String[]{"arm64-v8a", "armeabi-v7a"}));
         }
         System.out.println("Mobile audio, network, folder and update checks passed: " + count);

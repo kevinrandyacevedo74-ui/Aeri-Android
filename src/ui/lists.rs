@@ -162,6 +162,13 @@ pub struct Lists {
 }
 
 impl Lists {
+    pub(super) fn downloaded_playlists(&self) -> Vec<String> {
+        self.opened.iter().filter(|o| o.complete && !o.c.is_album && !o.c.is_show()
+            && o.c.id != LIBRARY_SONGS && !self.receiving(&o.c.id)
+            && !o.c.tracks.is_empty() && crate::downloads::all_listed(&o.c.tracks))
+            .map(|o| o.c.id.clone()).collect()
+    }
+
     pub fn get(&self, id: &str) -> Option<&Opened> {
         self.opened.iter().find(|o| o.c.id == id)
     }

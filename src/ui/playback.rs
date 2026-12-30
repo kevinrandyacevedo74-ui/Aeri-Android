@@ -1475,6 +1475,10 @@ impl App {
         if let Some(t) = self.queue.upcoming()
             && self.staged.as_ref().is_none_or(|s| s.track.id != t.id)
         {
+            // Local files do not need a second, full-track RAM buffer from
+            // the start of the previous song. Gapless staging stays active.
+            #[cfg(target_os = "android")]
+            if crate::downloads::can_play(t, self.allows_song_versions(), self.hide_explicit) { return; }
             self.backend.request(Req::Prefetch { video_id: t.id.clone(), song_of: self.song_of(t), ask: asked_of_sources(t, self.jam.active()), restored: None });
         }
     }

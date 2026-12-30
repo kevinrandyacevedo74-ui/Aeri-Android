@@ -24,7 +24,7 @@ pub(super) enum MoveDownloads {
 
 impl MoveDownloads {
     pub(super) fn new(saved: Option<String>) -> Self {
-        if cfg!(feature = "android-tv") || saved.is_some_and(|v| v == "1") { Self::Over { answered: true } } else { Self::Looking }
+        if saved.is_some_and(|v| v == "1") { Self::Over { answered: true } } else { Self::Looking }
     }
 
     pub(super) fn answered(&self) -> bool {

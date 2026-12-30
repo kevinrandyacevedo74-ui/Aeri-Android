@@ -86,7 +86,10 @@ impl HttpImages {
     pub fn new(backend: Backend) -> Self {
         let dir = backend.data_dir().join("thumbs");
         let _ = std::fs::create_dir_all(&dir);
-        trim(&dir);
+        let folder = dir.clone();
+        backend.spawn(async move {
+            let _ = tokio::task::spawn_blocking(move || trim(&folder)).await;
+        });
         Self { backend, cache: Default::default(), dir, turns: Arc::new(tokio::sync::Semaphore::new(MAX_DOWNLOADS)) }
     }
 }
@@ -131,6 +134,7 @@ fn trim(dir: &std::path::Path) {
         })
         .collect();
     let mut total: u64 = files.iter().map(|f| f.1).sum();
+    if total <= DISK_BUDGET { return; }
     files.sort();
     for (_, len, path) in files {
         if total <= DISK_BUDGET {
@@ -186,13 +190,20 @@ impl BytesLoader for HttpImages {
             let _guard = cover_lock(&file).await;
             if let Ok(bytes) = std::fs::read(&file) {
                 // Touch it, so trimming drops pictures that aren't used any more.
-                let _ = std::fs::File::options().write(true).open(&file).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+                if std::fs::metadata(&file).and_then(|m| m.modified()).ok()
+                    .and_then(|t| t.elapsed().ok()).is_some_and(|age| age >= Duration::from_secs(3600)) {
+                    crate::cache::touch(&file);
+                }
                 store(&cache, &uri, Entry::Ready(Arc::from(bytes), None));
                 backend.wake();
                 return;
             }
             let res = async {
                 let _turn = turns.acquire().await;
+                #[cfg(target_os = "android")]
+                if crate::android::network::disconnected() || !cache.lock().unwrap().contains_key(&uri) {
+                    return Err("thumbnail unavailable".to_owned());
+                }
                 #[cfg(target_os = "android")]
                 let _cell = if crate::android::network::mobile() {
                     static CELL: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
@@ -674,7 +685,7 @@ pub fn android_art(backend: &Backend, id: String, url: Option<String>, key: Stri
             if let Ok(bytes) = std::fs::read(&file) {
                 bytes
             } else {
-                if LATEST.load(Relaxed) != generation { return; }
+                if LATEST.load(Relaxed) != generation || crate::android::network::disconnected() { return; }
                 let Ok((bytes, _)) = fetch(&http, &uri, MAX_IMAGE_BYTES).await else { return };
                 if bytes.len() <= DISK_MAX_FILE {
                     let _ = crate::cache::write_atomic(&file, &bytes);

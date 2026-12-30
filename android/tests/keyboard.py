@@ -40,16 +40,12 @@ stubs = {
             private final Context context;
             private boolean focused;
             static public final int IMPORTANT_FOR_ACCESSIBILITY_NO = 2;
-            public static final int VISIBLE = 0, INVISIBLE = 4;
-            private int visibility;
-            public void setVisibility(int value) { visibility = value; }
-            public int getVisibility() { return visibility; }
             public View(Context context) { this.context = context; }
             public Context getContext() { return context; }
             public void setFocusableInTouchMode(boolean enabled) {}
             public void setImportantForAccessibility(int level) {}
             public boolean hasFocus() { return focused; }
-            public boolean requestFocus() { return focused = visibility == VISIBLE; }
+            public boolean requestFocus() { focused = true; return true; }
             public void clearFocus() { focused = false; }
             public Object getWindowToken() { return this; }
             public abstract boolean onCheckIsTextEditor();
@@ -171,7 +167,6 @@ stubs = {
     "app/aerimusic/android/KeyboardTest": r"""
         import android.view.inputmethod.*;
         import android.view.KeyEvent;
-        class Distribution { static boolean TV; }
         class AeriActivity {
             static void command(String cmd, long val) { events += cmd + "|"; }
             static String events = "";
@@ -179,22 +174,6 @@ stubs = {
         }
         public class KeyboardTest {
             public static void main(String[] args) {
-                Distribution.TV = true;
-                Keyboard tv = new Keyboard(new android.content.Context());
-                assert !tv.onCheckIsTextEditor() && !tv.requestFocus();
-                assert tv.onCreateInputConnection(new EditorInfo()) == null;
-                tv.show("search");
-                assert tv.hasFocus() && tv.onCheckIsTextEditor();
-                InputConnection active = tv.onCreateInputConnection(new EditorInfo());
-                assert active.commitText("TV", 1);
-                tv.show("0");
-                assert !tv.onCheckIsTextEditor() && !tv.requestFocus();
-                assert !active.commitText("stale", 1);
-                tv.show("search");
-                assert tv.hasFocus() && tv.onCreateInputConnection(new EditorInfo()) != null;
-                tv.show("0");
-                AeriActivity.events = "";
-                Distribution.TV = false;
                 Keyboard keyboard = new Keyboard(new android.content.Context());
                 EditorInfo info = new EditorInfo();
                 keyboard.show("search");

@@ -1,26 +1,14 @@
-# Aeri para Android · Versión 9
+# Aeri para Android · Versión 10
 
-Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 en móviles, ARM de 32 o 64 bits en TV y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
+Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
-## Versión 9.0.2 · Android TV y Google TV
+## Playlists sin conexión
 
-- **Teclado en TV.** El editor se mantiene oculto al abrir la aplicación. Para escribir, selecciona el buscador con el mando y pulsa **OK**. Al cerrarlo, el teclado libera el foco.
-- **Pantalla negra.** Aeri vuelve a dibujar al recuperar el foco o cambiar el área visible. Descarta los márgenes transitorios que cubrirían toda la ventana.
-- **Compatibilidad gráfica.** Cuando el controlador entrega un contexto OpenGL ES 2, Aeri dibuja la interfaz con índices de 16 bits y usa el degradado existente. Los equipos que entregan OpenGL ES 3 conservan los efectos habituales.
-- **Arranque en Android TV.** Se ajustó la comprobación de precisión de OpenGL ES que provocaba el error `P0001` en algunos controladores. El cambio conserva la selección de precisión y el diseño de Google TV.
-- **Almacenamiento.** Aeri comprueba su carpeta privada antes de iniciar los servicios. Si Android omite la ruta nativa, se consulta la carpeta de la actividad.
-- **Edición para TV.** La búsqueda funciona por texto con el mando y el teclado del sistema. Se retiran las descargas de música, el dictado, el reconocimiento de audio y el permiso de micrófono. Se mantienen las actualizaciones de la aplicación. El APK móvil conserva estas funciones.
-- **Android TV y Google TV** tienen un instalador propio con bibliotecas ARM de 32 y 64 bits. Los teléfonos y tablets conservan el APK ARM64. Ambas ediciones comparten el código Rust, el identificador de aplicación y la firma. En el APK de TV, Aeri ajusta la escala a la superficie HD, Full HD o 4K y deja espacio para el recorte de los bordes.
-- **Mando a distancia**. Las flechas mueven un marco blanco con borde negro entre los controles. Pulsa **OK** para seleccionar. En una barra deslizante, mantén **OK** y usa las flechas para ajustar el valor. **Atrás** cierra el panel o vuelve a la pantalla anterior. **Inicio** abre el menú del televisor.
-- **Rendimiento**. En TV, las pantallas estáticas actualizan el progreso como máximo cinco veces por segundo. El mando, el vídeo y las letras animadas pueden solicitar imágenes antes.
+1. Con conexión, abre la playlist completa y pulsa **Descargar**. Si ya descargaste las canciones por separado, abre la lista una vez para que Aeri guarde su orden. Usa una carpeta local del teléfono o la tablet y conserva el permiso de acceso.
+2. Espera a que finalice la descarga. Abre **Biblioteca → Descargas → Listas guardadas**, elige la playlist y pulsa **Reproducir**. También puedes empezar desde una canción concreta.
+3. Sin conexión, abre **Letras** en el reproductor. Aeri muestra las letras disponibles que guardó, incluidas las personalizadas. Si falta alguna de una descarga anterior, vuelve a abrir la lista con Wi-Fi validado y el ahorro de datos desactivado para que Aeri intente recuperarla.
 
-En **Xiaomi Mi TV, Mi Box, TV Stick** y otros equipos con Android TV o Google TV, descarga **Aeri-Android-TV.apk**. El instalador incluye `armeabi-v7a` y `arm64-v8a`. Android elige la arquitectura compatible, incluso si el equipo tiene un procesador de 64 bits y un sistema de 32 bits. Se requieren Android 9 o posterior y OpenGL ES 3.0.
-
-1. Copia el APK al televisor por USB o mediante un gestor de archivos de confianza. Abre el archivo en el televisor.
-2. Si Android lo pide, permite instalar aplicaciones desde ese gestor. Puedes retirar el permiso después de la instalación.
-3. Abre **Aeri TV** en Aplicaciones. Si ya tienes Aeri 9 instalado, abre el APK de TV manualmente para cambiar de edición. Ambas usan el mismo paquete y ocupan una sola entrada. Conserva la instalación anterior mientras compruebas la firma.
-
-Si Android rechaza el archivo, comprueba el espacio libre, la versión de Android y que la descarga esté completa. Con depuración autorizada, `adb shell getprop ro.product.cpu.abilist` muestra las arquitecturas y `adb install -r Aeri-Android-TV.apk` devuelve el motivo del rechazo. Un error `INSTALL_FAILED_NO_MATCHING_ABIS` indica que Android no encontró bibliotecas compatibles. El acceso al micrófono, el selector de carpetas y la ventana flotante dependen del equipo.
+Cada aparición de una canción conserva su posición sin duplicar el archivo de audio. Si el proveedor no ofrece letras, la canción se puede escuchar igualmente. Los archivos que solo estén en la nube requieren que su proveedor los haga accesibles sin red.
 
 ## Versión 8 · Audio y actualizaciones
 
@@ -42,10 +30,10 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 
 - En **Ajustes → Cuenta**, elige Spotify o YouTube Music. Al validar la cuenta nueva se cierra la otra. Al migrar dos sesiones previas se conserva YouTube Music. **Conexiones** admite importar enlaces públicos de Spotify con YouTube Music conectado. Las listas privadas que requieren ambas cuentas a la vez dejan de estar disponibles para la transferencia.
 - En las playlists, la lupa abre el teclado incluso en listas cortas. El icono de copiar guarda el texto completo.
-- En teléfonos y tablets, descarga una canción desde su menú o una playlist completa con su botón de descarga. Android solicita acceso a la carpeta elegida. Puedes cambiar el destino en **Ajustes → Descargas** y ver las canciones en **Biblioteca → Descargas**.
+- Descarga una canción desde su menú o una playlist completa con su botón de descarga. Android solicita acceso a la carpeta elegida. Puedes cambiar el destino en **Ajustes → Descargas** y ver las canciones en **Biblioteca → Descargas**.
 - Inicio muestra el estado del ahorro de datos. Está desactivado de forma predeterminada en instalaciones nuevas y se respeta la preferencia anterior al actualizar.
 - En **Ajustes → General → Red**, el ahorro de datos mantiene audio, letras y portadas estáticas tanto con Wi-Fi como con datos móviles. Desactívalo para recuperar los controles de vídeo.
-- En teléfonos y tablets, con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
+- Con el buscador vacío, el **micrófono** abre el dictado del sistema. El servicio de voz instalado puede procesar el audio en línea. Los **auriculares** conservan el reconocimiento de canciones del entorno. Con texto escrito, pulsa la lupa o Buscar en el teclado.
 - Inicio y la pantalla bloqueada permiten seguir escuchando. Al retirar Aeri de Recientes, el servicio de reproducción detiene la sesión cuando Android le entrega el evento de cierre.
 - **Ajustes → Acerca de → Actualizaciones** permite consultar GitHub. Desde la versión 3, Aeri programa una consulta a GitHub cada seis horas. Android puede retrasarla. Aeri solo descarga el APK e inicia la instalación con Wi-Fi validada. Comprueba el SHA-256, la versión, la compatibilidad y la firma. En Android 12 o posterior intenta completar la instalación automáticamente si tiene permiso y el sistema lo admite. En los demás casos aparece un aviso para que confirmes la instalación.
 
@@ -64,8 +52,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 9.0.0 | `9.0.0-android.17` | 17 |
 | 9.0.1 | `9.0.1-android.18` | 18 |
 | 9.0.2 | `9.0.2-android.19` | 19 |
-
-Publica `Aeri-Android-arm64.apk` y `Aeri-Android-TV.apk` juntos en la misma versión estable. Genera `SHA256SUMS.txt` para el móvil y `SHA256SUMS-TV.txt` para TV. Cada edición busca exclusivamente su archivo. Si falta, la edición correspondiente no ofrece una actualización.
+| 10.0.0 | `10.0.0-android.20` | 20 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
@@ -98,22 +85,20 @@ La cola limita su ancho a la ventana. Las cabeceras de colecciones, las pestaña
 
 ## Compilar y verificar
 
-Desde la raíz del repositorio en Linux x86-64 se necesita Rust estable con el destino ARM64 y, para TV, ARMv7, JDK 17 o 21, herramientas de compilación C/C++, Perl, Python 3.9+, zip y libclang para generar los enlaces de QuickJS. Instalar con el SDK de Android la plataforma 35, Build Tools 35.0.0 y NDK r27d. Ajustar las rutas al SDK y a libclang locales.
+Desde la raíz del repositorio en Linux x86-64 se necesita Rust estable con el destino ARM64, JDK 17 o 21, herramientas de compilación C/C++, Perl, Python 3.9+, zip y libclang para generar los enlaces de QuickJS. Instalar con el SDK de Android la plataforma 35, Build Tools 35.0.0 y NDK r27d. Ajustar las rutas al SDK y a libclang locales.
 
 ```bash
-rustup target add aarch64-linux-android armv7-linux-androideabi
+rustup target add aarch64-linux-android
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
 export LIBCLANG_PATH=/usr/lib/llvm-19/lib
-./android/build.sh mobile
+./android/build.sh
 python3 android/verify.py
-./android/build.sh tv
-python3 android/verify.py target/android/Aeri-TV-debug.apk
 ```
 
-Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y las variantes originales del icono extraídas por `launcher_icons.py` con Python 3.9 o superior. Genera `target/android/Aeri-arm64-debug.apk` o `target/android/Aeri-TV-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
+Se probó la compilación con Rust 1.100.1 y Java 21 con ECJ. Por defecto el script usa javac. Se puede indicar la ruta de Eclipse Compiler con `ECJ_JAR`. Las variables `ANDROID_JAR` y `BUILD_TOOLS` admiten otras rutas. La compilación usa el perfil Cargo `apk`, las versiones de Cargo.lock y las variantes originales del icono extraídas por `launcher_icons.py` con Python 3.9 o superior. Genera `target/android/Aeri-arm64-debug.apk` con firma local de pruebas. La clave está en `target/android/debug.keystore` y se excluye del código entregado. Una compilación generada con otra clave no puede instalarse encima de esta como actualización.
 
-El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB de Aeri y de 4 KiB de la biblioteca C++ del NDK para ARMv7 y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 793 anchos enteros y tres alturas, con y sin velocidad, y de navegación para ventanas de teléfono, tablet y televisión. Valida la conversión de planos YUV, la cola de vídeo, 17 escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
+El verificador examina la firma, la alineación, el manifiesto, las clases DEX, los puntos de entrada nativos, los segmentos ELF de 16 KiB y los nombres de símbolos requeridos frente a las bibliotecas del NDK para API 28. También ejecuta pruebas de geometría del reproductor para 793 anchos enteros y tres alturas, con y sin velocidad, y de navegación para ventanas de teléfono y tablet. Valida la conversión de planos YUV, la cola de vídeo, 17 escenarios de márgenes simulados y la asociación de carátulas al cambiar de canción. Para validar una actualización, se pueden pasar las rutas de ambos APK a `python3 android/verify.py nuevo.apk anterior.apk`. El segundo argumento activa la comprobación del paquete, las versiones y el certificado de ambas entregas.
 
 Las pruebas de [distribución](tests/layout/layout.rs) usan egui sin GPU con las funciones de diseño de la aplicación. Incluyen paneles de prueba en una ventana de 720 × 1600 píxeles con escala 1,83 y márgenes simulados, otras densidades, rotación, controles con y sin pista, teclado y un gesto de desplazamiento. La escala y los márgenes reales dependen del equipo y del zoom. Estas pruebas no ejecutan el APK ni reproducen contenido de YouTube Music.
 
@@ -121,7 +106,7 @@ El verificador también ejecuta las pruebas originales del modelo, la cola y el 
 
 ## Comprobación del teclado
 
-1. Instala la versión 9 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
+1. Instala la versión 10 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
 2. En vertical y horizontal, toca el filtro con un teclado alto y con uno compacto. Comprueba que mantiene el foco, que la consulta sigue visible y que los resultados se filtran al escribir.
 3. Mantén pulsada la consulta, pégala de nuevo y comprueba los acentos. Prueba también las acciones del portapapeles desde el teclado si este las ofrece.
 4. Cierra el teclado, desplázate por los resultados y abre otra playlist. Comprueba que la consulta y el foco no pasan a la siguiente lista.

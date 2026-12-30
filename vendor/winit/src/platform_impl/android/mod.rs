@@ -32,8 +32,6 @@ pub(crate) use crate::cursor::{
 };
 pub(crate) use crate::icon::NoIcon as PlatformIcon;
 
-use crate::platform::android::task;
-
 static HAS_FOCUS: AtomicBool = AtomicBool::new(true);
 
 /// Returns the minimum `Option<Duration>`, taking into account that `None`
@@ -163,6 +161,7 @@ impl Default for PlatformSpecificEventLoopAttributes {
 
 impl<T: 'static> EventLoop<T> {
     fn can_draw(&self) -> bool {
+        use crate::platform::android::task;
         task::can_draw(self.running, self.started, self.has_surface, task::PICTURE_IN_PICTURE.load(Ordering::Acquire))
     }
 
@@ -230,18 +229,12 @@ impl<T: 'static> EventLoop<T> {
                     self.has_surface = false;
                     callback(event::Event::Suspended, self.window_target());
                 },
-                MainEvent::WindowResized { .. } => {
-                    resized = true;
-                    pending_redraw |= task::TV.load(Ordering::Relaxed);
-                },
+                MainEvent::WindowResized { .. } => resized = true,
                 MainEvent::RedrawNeeded { .. } => pending_redraw = true,
                 MainEvent::ContentRectChanged { .. } => {
-                    // The TV keyboard can change the content area without
-                    // resizing the native surface or sending RedrawNeeded.
-                    pending_redraw |= task::TV.load(Ordering::Relaxed);
+                    warn!("TODO: find a way to notify application of content rect change");
                 },
                 MainEvent::GainedFocus => {
-                    pending_redraw |= task::TV.load(Ordering::Relaxed);
                     HAS_FOCUS.store(true, Ordering::Relaxed);
                     callback(
                         event::Event::WindowEvent {
@@ -944,11 +937,6 @@ impl Window {
     pub fn set_ime_cursor_area(&self, _position: Position, _size: Size) {}
 
     pub fn set_ime_allowed(&self, allowed: bool) {
-        // Aeri's TV text fields manage their own InputConnection. Do not
-        // open a second keyboard on the NativeActivity surface.
-        if task::TV.load(Ordering::Relaxed) {
-            return;
-        }
         if allowed {
             self.app.show_soft_input(true);
         } else {
