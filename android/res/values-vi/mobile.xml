@@ -19,7 +19,13 @@
     <string name="update_message">Bản cập nhật đã sẵn sàng. Cài qua Wi-Fi.</string>
     <string name="review">Mở</string>
     <string name="install_question">Chuẩn bị cập nhật qua Wi-Fi?</string>
-    <string name="verifying">Đang tải và xác minh…</string>
+    <string name="downloading">Đang tải Aeri…</string>
+    <string name="verifying">Đang xác minh APK và chữ ký…</string>
+    <string name="update_reader">Android không đọc được chứng chỉ APK. Hãy thử lại.</string>
+    <string name="update_signature">Chữ ký không khớp với Aeri.</string>
+    <string name="update_incompatible">Bản cập nhật không tương thích với bản đã cài.</string>
+    <string name="update_storage">Không thể lưu. Kiểm tra dung lượng trống.</string>
+    <string name="update_corrupt">Tệp thiếu hoặc hỏng. Hãy thử lại.</string>
     <string name="no_new">Đã có phiên bản mới nhất.</string>
     <string name="update_error">Kiểm tra Wi-Fi và bản cập nhật.</string>
     <string name="install_permission">Cho phép cài đặt từ Aeri.</string>

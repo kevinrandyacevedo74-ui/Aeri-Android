@@ -19,7 +19,13 @@
     <string name="update_message">التحديث جاهز. ثبّته عبر Wi-Fi.</string>
     <string name="review">فتح</string>
     <string name="install_question">تجهيز التحديث عبر Wi-Fi؟</string>
-    <string name="verifying">جارٍ التنزيل والتحقق…</string>
+    <string name="downloading">جارٍ تنزيل Aeri…</string>
+    <string name="verifying">جارٍ التحقق من ملف APK وتوقيعه…</string>
+    <string name="update_reader">تعذرت قراءة شهادة APK على Android. أعد المحاولة.</string>
+    <string name="update_signature">التوقيع لا يطابق توقيع Aeri.</string>
+    <string name="update_incompatible">التحديث غير متوافق مع هذا التثبيت.</string>
+    <string name="update_storage">تعذر الحفظ. تحقق من المساحة المتاحة.</string>
+    <string name="update_corrupt">الملف ناقص أو تالف. أعد المحاولة.</string>
     <string name="no_new">لديك أحدث إصدار.</string>
     <string name="update_error">تحقق من Wi-Fi والتحديث.</string>
     <string name="install_permission">اسمح بالتثبيت من Aeri.</string>

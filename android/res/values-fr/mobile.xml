@@ -19,7 +19,13 @@
     <string name="update_message">Mise à jour prête. Installez-la en Wi-Fi.</string>
     <string name="review">Ouvrir</string>
     <string name="install_question">Préparer la mise à jour en Wi-Fi ?</string>
-    <string name="verifying">Téléchargement et vérification…</string>
+    <string name="downloading">Téléchargement d’Aeri…</string>
+    <string name="verifying">Vérification de l’APK et de sa signature…</string>
+    <string name="update_reader">Android ne peut pas lire le certificat de l’APK. Réessayez.</string>
+    <string name="update_signature">La signature ne correspond pas à celle d’Aeri.</string>
+    <string name="update_incompatible">Cette mise à jour est incompatible avec cette installation.</string>
+    <string name="update_storage">Enregistrement impossible. Vérifiez l’espace libre.</string>
+    <string name="update_corrupt">Fichier incomplet ou endommagé. Réessayez.</string>
     <string name="no_new">Aeri est à jour.</string>
     <string name="update_error">Vérifiez le Wi-Fi et la mise à jour.</string>
     <string name="install_permission">Autorisez l’installation depuis Aeri.</string>

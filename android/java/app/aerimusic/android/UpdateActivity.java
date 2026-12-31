@@ -115,9 +115,23 @@ public final class UpdateActivity extends Activity {
         });
     }
 
-    private void error() {
+    private void error() { error(null); }
+
+    private void error(Exception failure) {
         installing = false;
-        show(R.string.update_error, R.string.retry_update, this::lookup);
+        int message = R.string.update_error;
+        if (failure instanceof UpdatePackage.Invalid) {
+            switch (((UpdatePackage.Invalid) failure).problem) {
+                case SIGNATURE: message = R.string.update_signature; break;
+                case COMPATIBILITY: message = R.string.update_incompatible; break;
+                case READER: message = R.string.update_reader; break;
+            }
+        } else if (failure instanceof UpdateTransfer.Storage) {
+            message = R.string.update_storage;
+        } else if (failure instanceof java.net.ProtocolException || failure instanceof java.util.zip.ZipException) {
+            message = R.string.update_corrupt;
+        }
+        show(message, R.string.retry_update, this::lookup);
     }
 
     private void lookup() {
@@ -142,12 +156,12 @@ public final class UpdateActivity extends Activity {
                         status.append("\n\n" + Formatter.formatFileSize(this, r.size));
                     }
                 });
-            } catch (Exception e) { post(run, this::error); }
+            } catch (Exception e) { post(run, () -> error(e)); }
         }, "aeri-release-info").start();
     }
 
     private void download() {
-        show(R.string.verifying, 0, null);
+        show(R.string.downloading, 0, null);
         progress.setIndeterminate(false);
         progress.setProgress(0);
         Updates run = begin();
@@ -155,13 +169,18 @@ public final class UpdateActivity extends Activity {
         new Thread(() -> {
             try {
                 run.download(this, r, percent -> post(run, () -> {
+                    if (percent == 100) {
+                        show(R.string.verifying, 0, null);
+                        return;
+                    }
+                    progress.setIndeterminate(false);
                     progress.setProgress(percent);
                     String done = Formatter.formatFileSize(this, r.size * percent / 100);
                     String total = Formatter.formatFileSize(this, r.size);
-                    status.setText(getString(R.string.verifying) + "\n\n" + done + " / " + total + "  ·  " + percent + " %");
+                    status.setText(getString(R.string.downloading) + "\n\n" + done + " / " + total + "  ·  " + percent + " %");
                 }));
                 post(run, this::offer);
-            } catch (Exception e) { post(run, this::error); }
+            } catch (Exception e) { post(run, () -> error(e)); }
         }, "aeri-verify-update").start();
     }
 
@@ -282,7 +301,7 @@ public final class UpdateActivity extends Activity {
                     try { startActivity(view); finish(); }
                     catch (RuntimeException missing) { error(); }
                 });
-            } catch (Exception e) { post(run, this::error); }
+            } catch (Exception e) { post(run, () -> error(e)); }
         }, "aeri-installer-fallback").start();
     }
 

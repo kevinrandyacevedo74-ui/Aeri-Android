@@ -1,8 +1,17 @@
-# Aeri para Android · Versión 10.3
+# Aeri para Android · Versión 10.3.1
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
 ## Novedades
+
+- Aeri termina de escribir y cerrar el APK antes de indicar que la descarga terminó. Después muestra la verificación como una etapa separada.
+- Si Android omite el certificado en la primera consulta, Aeri utiliza otra consulta del sistema. Una firma diferente sigue bloqueando la instalación.
+- El APK completo se conserva fuera de la caché temporal. Si falla la lectura del certificado, se puede reintentar sin volver a descargarlo. Aeri vuelve a comprobar su tamaño y SHA-256.
+- Los mensajes distinguen los problemas de almacenamiento, archivo dañado, lectura del certificado, firma y compatibilidad.
+
+Si una versión anterior falla al llegar al 100 %, descarga el APK [desde GitHub](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk) por Wi-Fi y pulsa **Actualizar** en Android. Conserva la instalación existente para mantener tus datos. La corrección se aplica a las siguientes actualizaciones desde Aeri.
+
+## Cambios de la versión 10.3.0
 
 - **Tema del dispositivo.** Elige **Ajustes → Temas → Modo → Sistema**. Aeri lee el modo claro u oscuro al iniciarse, al volver a la aplicación y cuando Android cambia de tema. Las opciones **Claro** y **Oscuro** siguen disponibles.
 - **Cambio de icono.** El acceso de la pantalla de inicio se gestiona por separado del reproductor. Al abrir Aeri se comprueba qué icono está activo en Android.
@@ -63,6 +72,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 10.1.0 | `10.1.0-android.21` | 21 |
 | 10.2.0 | `10.2.0-android.22` | 22 |
 | 10.3.0 | `10.3.0-android.23` | 23 |
+| 10.3.1 | `10.3.1-android.24` | 24 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 

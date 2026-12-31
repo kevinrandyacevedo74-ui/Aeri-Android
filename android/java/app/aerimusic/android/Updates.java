@@ -7,8 +7,6 @@ import android.os.Build;
 import java.io.*;
 import java.net.*;
 import java.util.function.IntConsumer;
-import java.util.Arrays;
-import java.util.zip.ZipFile;
 import org.json.*;
 
 final class Updates {
@@ -73,6 +71,7 @@ final class Updates {
                 conn.setInstanceFollowRedirects(false);
                 conn.setRequestProperty("User-Agent", "Aeri-Android");
                 conn.setRequestProperty("Accept-Encoding", "identity");
+                conn.setRequestProperty("Cache-Control", "no-cache");
                 if (offset > 0) conn.setRequestProperty("Range", "bytes=" + offset + "-");
                 int status = conn.getResponseCode();
                 if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
@@ -167,10 +166,12 @@ final class Updates {
     }
 
     static PackageInfo installed(Context c) throws Exception {
-        return c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+        return c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
     }
 
-    static File file(Context ctx) { return new File(ctx.getCacheDir(), "verified-update.apk"); }
+    // OEM cache cleaners must not evict the file between download and inspection.
+    private static File directory(Context ctx) { return new File(ctx.getNoBackupFilesDir(), "updates"); }
+    static File file(Context ctx) { return new File(directory(ctx), "verified-update.apk"); }
 
     // The manual and scheduled checks share one private APK in :updates.
     // Always verify a cached copy against the fresh GitHub digest.
@@ -188,48 +189,40 @@ final class Updates {
     }
 
     private void fetch(Context ctx, Release r, IntConsumer progress) throws Exception {
-        File partial = UpdateTransfer.partial(ctx.getCacheDir(), r);
+        UpdateTransfer.stage(directory(ctx), file(ctx), r, () -> stopped, this::check,
+            partial -> receive(r, partial, progress), staged -> verify(ctx, staged, r), progress);
+    }
+
+    private void receive(Release r, File partial, IntConsumer progress) throws Exception {
         for (int attempt = 0; ; attempt++) {
             check();
             try {
-                progress.accept((int)(partial.length() * 100 / r.size));
-                if (partial.length() < r.size)
+                if (partial.length() < r.size) {
+                    progress.accept((int)(partial.length() * 100 / r.size));
                     transfer(r.url(), null, partial, r.size, progress);
-                check();
-                // Always hash the complete APK, including bytes from earlier runs.
-                if (!r.cached(partial, () -> stopped)) {
-                    check();
-                    throw new java.net.ProtocolException("Update digest mismatch");
+                } else {
+                    progress.accept(100);
                 }
-                verify(ctx, partial, r);
                 check();
-                if (!partial.renameTo(file(ctx))) throw new IOException("Cannot save verified APK");
-                return;
+                if (r.cached(partial, () -> stopped)) return;
+                check();
+                throw new ProtocolException("Update digest mismatch");
+            } catch (UpdateTransfer.Storage failure) {
+                throw failure;
             } catch (IOException e) {
                 check();
-                // A stale range, bad digest or invalid length needs a clean request.
-                if (e instanceof ProtocolException && partial.exists() && !partial.delete()) throw e;
+                // A rejected range or corrupt body needs a full request.
+                if (e instanceof ProtocolException && partial.exists() && !partial.delete())
+                    throw new UpdateTransfer.Storage();
                 if (attempt != 0) throw e;
                 Thread.sleep(750);
-            } catch (SecurityException invalid) {
-                partial.delete();
-                throw invalid;
             }
         }
     }
 
-    private void verify(Context ctx, File temp, Release r) throws Exception {
-            PackageInfo base = installed(ctx);
-            PackageInfo apk = ctx.getPackageManager().getPackageArchiveInfo(temp.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);
-            if (apk == null || apk.applicationInfo == null || apk.signingInfo == null || base.signingInfo == null)
-                throw new SecurityException();
-            Signature[] a = base.signingInfo.getApkContentsSigners(), b = apk.signingInfo.getApkContentsSigners();
-            try (ZipFile zip = new ZipFile(temp)) {
-                boolean supportedAbi = Release.supports(zip, Build.SUPPORTED_ABIS);
-                if (!r.compatible(base.packageName, apk.packageName, base.getLongVersionCode(), apk.getLongVersionCode(),
-                    apk.versionName, Build.VERSION.SDK_INT, apk.applicationInfo.minSdkVersion,
-                    supportedAbi, a != null && a.length == 1 && Arrays.equals(a, b))) throw new SecurityException();
-            }
+    private void verify(Context ctx, File temp, Release r) throws IOException {
+        UpdatePackage.verify(ctx.getPackageManager(), ctx.getPackageName(), temp,
+            r, Build.VERSION.SDK_INT, Build.SUPPORTED_ABIS);
     }
 
     boolean verified(Context ctx, Release r) throws Exception {

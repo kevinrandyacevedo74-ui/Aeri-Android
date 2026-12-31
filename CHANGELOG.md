@@ -1,5 +1,14 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.3.1](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.3.1-android.24)
+
+- Aeri termina de escribir y cerrar el APK antes de indicar que la descarga terminó. Después muestra la verificación como una etapa separada.
+- Si Android omite el certificado en la primera consulta, Aeri utiliza otra consulta del sistema. Una firma diferente sigue bloqueando la instalación.
+- El APK completo se conserva fuera de la caché temporal. Si falla la lectura del certificado, se puede reintentar sin volver a descargarlo. Aeri vuelve a comprobar su tamaño y SHA-256.
+- Los mensajes distinguen los problemas de almacenamiento, archivo dañado, lectura del certificado, firma y compatibilidad.
+
+Si una versión anterior falla al llegar al 100 %, descarga el APK de esta publicación por Wi-Fi y pulsa **Actualizar** en Android. Conserva la instalación existente para mantener tus datos. La corrección se aplica a las siguientes actualizaciones desde Aeri.
+
 ## [Aeri Android 10.3.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.3.0-android.23)
 
 - **Tema del dispositivo.** Elige **Ajustes → Temas → Modo → Sistema**. Aeri lee el modo claro u oscuro al iniciarse, al volver a la aplicación y cuando Android cambia de tema. Las opciones **Claro** y **Oscuro** siguen disponibles.

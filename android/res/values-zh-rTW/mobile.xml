@@ -19,7 +19,13 @@
     <string name="update_message">更新已就緒，請透過 Wi-Fi 安裝。</string>
     <string name="review">開啟</string>
     <string name="install_question">透過 Wi-Fi 準備更新嗎？</string>
-    <string name="verifying">正在下載並驗證…</string>
+    <string name="downloading">正在下載 Aeri…</string>
+    <string name="verifying">正在驗證 APK 和簽章…</string>
+    <string name="update_reader">Android 無法讀取 APK 憑證。請重試。</string>
+    <string name="update_signature">簽章與 Aeri 不符。</string>
+    <string name="update_incompatible">此更新與目前安裝的應用程式不相容。</string>
+    <string name="update_storage">無法儲存。請檢查可用空間。</string>
+    <string name="update_corrupt">檔案不完整或已損毀。請重試。</string>
     <string name="no_new">已是最新版本。</string>
     <string name="update_error">請檢查 Wi-Fi 連線和更新。</string>
     <string name="install_permission">請允許從 Aeri 安裝應用程式。</string>

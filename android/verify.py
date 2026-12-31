@@ -46,7 +46,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='23' versionName='10.3.0-android.23'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='24' versionName='10.3.1-android.24'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-permission: name='android.permission.INTERNET'"):
@@ -101,7 +101,7 @@ for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
     version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([0-9]+)'", old_manifest)
-    require(version and int(version[1]) < 23, "Expected an older Android build")
+    require(version and int(version[1]) < 24, "Expected an older Android build")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -109,7 +109,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 23 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 24 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -124,7 +124,7 @@ with TemporaryDirectory() as tmp:
     methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label", "insets"))
     require(not methods - native, f"Missing JNI exports: {methods - native}")
     classes = sp.check_output([tools / "dexdump", dex], text=True)
-    for name in ("PlaylistEditor", "AppLanguage", "InstallResult", "Route", "Connections", "Folder", "UpdateJob", "UpdateActivity", "Release", "Updates", "UpdateFile", "AeriActivity", "AeriActivity$Microphone", "IconEntry", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
+    for name in ("PlaylistEditor", "AppLanguage", "InstallResult", "Route", "Connections", "Folder", "UpdateJob", "UpdateActivity", "Release", "Updates", "UpdatePackage", "UpdateFile", "AeriActivity", "AeriActivity$Microphone", "IconEntry", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
     signatures = {
         "onStartJob": "(Landroid/app/job/JobParameters;)Z",
@@ -178,6 +178,8 @@ with TemporaryDirectory() as tmp:
     compiler = ["java", "-jar", ecj, "-proc:none", "-1.8"] if ecj else ["javac"]
     launcher = runpy.run_path(str(repo / "android/tests/launcher.py"))
     launcher["verify"](compiler, ids)
+    runpy.run_path(str(repo / "android/tests/update_package.py"))["verify"](
+        compiler, apk, "v" + re.search(r"versionName='([^']+)'", manifest)[1])
     runpy.run_path(str(repo / "android/tests/keyboard.py"))["verify"](compiler)
     runpy.run_path(str(repo / "android/tests/connections.py"))["verify"](compiler)
     runpy.run_path(str(repo / "android/tests/music_tree.py"))["verify"](compiler)

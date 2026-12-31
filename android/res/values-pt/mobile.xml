@@ -19,7 +19,13 @@
     <string name="update_message">Atualização pronta. Instale por Wi-Fi.</string>
     <string name="review">Abrir</string>
     <string name="install_question">Preparar a atualização por Wi-Fi?</string>
-    <string name="verifying">Baixando e verificando…</string>
+    <string name="downloading">Baixando o Aeri…</string>
+    <string name="verifying">Verificando o APK e a assinatura…</string>
+    <string name="update_reader">O Android não conseguiu ler o certificado do APK. Tente novamente.</string>
+    <string name="update_signature">A assinatura não corresponde à do Aeri.</string>
+    <string name="update_incompatible">Atualização incompatível com esta instalação.</string>
+    <string name="update_storage">Não foi possível salvar. Verifique o espaço livre.</string>
+    <string name="update_corrupt">Arquivo incompleto ou danificado. Tente novamente.</string>
     <string name="no_new">Aeri está atualizado.</string>
     <string name="update_error">Verifique o Wi-Fi e a atualização.</string>
     <string name="install_permission">Permita instalações pelo Aeri.</string>

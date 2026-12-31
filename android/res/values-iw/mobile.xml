@@ -19,7 +19,13 @@
     <string name="update_message">העדכון מוכן. התקינו דרך Wi-Fi.</string>
     <string name="review">פתיחה</string>
     <string name="install_question">להכין עדכון דרך Wi-Fi?</string>
-    <string name="verifying">הורדה ואימות…</string>
+    <string name="downloading">מוריד את Aeri…</string>
+    <string name="verifying">בודק את קובץ ה־APK ואת החתימה…</string>
+    <string name="update_reader">מערכת Android לא הצליחה לקרוא את אישור ה־APK. נסו שוב.</string>
+    <string name="update_signature">החתימה אינה תואמת לזו של Aeri.</string>
+    <string name="update_incompatible">העדכון אינו תואם להתקנה זו.</string>
+    <string name="update_storage">השמירה נכשלה. בדקו את המקום הפנוי.</string>
+    <string name="update_corrupt">הקובץ חלקי או פגום. נסו שוב.</string>
     <string name="no_new">הגרסה עדכנית.</string>
     <string name="update_error">בדקו את חיבור ה-Wi-Fi ואת העדכון.</string>
     <string name="install_permission">אפשרו התקנה דרך Aeri.</string>

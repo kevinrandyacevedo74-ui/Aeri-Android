@@ -19,7 +19,13 @@
     <string name="update_message">更新の準備ができました。Wi-Fi でインストールしてください。</string>
     <string name="review">開く</string>
     <string name="install_question">Wi-Fi で更新を準備しますか？</string>
-    <string name="verifying">ダウンロードして確認中…</string>
+    <string name="downloading">Aeri をダウンロード中…</string>
+    <string name="verifying">APK と署名を確認中…</string>
+    <string name="update_reader">Android が APK の証明書を読み取れません。再試行してください。</string>
+    <string name="update_signature">署名が Aeri と一致しません。</string>
+    <string name="update_incompatible">この更新はインストール済みのアプリに対応していません。</string>
+    <string name="update_storage">保存できません。空き容量を確認してください。</string>
+    <string name="update_corrupt">ファイルが不完全または破損しています。再試行してください。</string>
     <string name="no_new">最新バージョンです。</string>
     <string name="update_error">Wi-Fi と更新を確認してください。</string>
     <string name="install_permission">Aeri からのインストールを許可してください。</string>

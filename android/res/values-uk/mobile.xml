@@ -19,7 +19,13 @@
     <string name="update_message">Оновлення готове. Установіть через Wi-Fi.</string>
     <string name="review">Відкрити</string>
     <string name="install_question">Підготувати оновлення через Wi-Fi?</string>
-    <string name="verifying">Завантаження й перевірка…</string>
+    <string name="downloading">Завантаження Aeri…</string>
+    <string name="verifying">Перевірка APK та підпису…</string>
+    <string name="update_reader">Android не вдалося прочитати сертифікат APK. Спробуйте ще раз.</string>
+    <string name="update_signature">Підпис не збігається з підписом Aeri.</string>
+    <string name="update_incompatible">Оновлення несумісне з установленою версією.</string>
+    <string name="update_storage">Помилка збереження. Перевірте вільне місце.</string>
+    <string name="update_corrupt">Файл неповний або пошкоджений. Спробуйте ще раз.</string>
     <string name="no_new">Установлено останню версію.</string>
     <string name="update_error">Перевірте Wi-Fi та оновлення.</string>
     <string name="install_permission">Дозвольте встановлення з Aeri.</string>

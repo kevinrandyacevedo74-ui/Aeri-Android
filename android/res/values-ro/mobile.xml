@@ -19,7 +19,13 @@
     <string name="update_message">Actualizare pregătită. Instalează prin Wi-Fi.</string>
     <string name="review">Deschide</string>
     <string name="install_question">Pregătești actualizarea prin Wi-Fi?</string>
-    <string name="verifying">Descărcare și verificare…</string>
+    <string name="downloading">Se descarcă Aeri…</string>
+    <string name="verifying">Se verifică APK-ul și semnătura…</string>
+    <string name="update_reader">Android nu poate citi certificatul APK. Reîncearcă.</string>
+    <string name="update_signature">Semnătura nu corespunde aplicației Aeri.</string>
+    <string name="update_incompatible">Actualizare incompatibilă cu această instalare.</string>
+    <string name="update_storage">Salvare eșuată. Verifică spațiul liber.</string>
+    <string name="update_corrupt">Fișier incomplet sau deteriorat. Reîncearcă.</string>
     <string name="no_new">Aeri este la zi.</string>
     <string name="update_error">Verifică rețeaua Wi-Fi și actualizarea.</string>
     <string name="install_permission">Permite instalarea din Aeri.</string>

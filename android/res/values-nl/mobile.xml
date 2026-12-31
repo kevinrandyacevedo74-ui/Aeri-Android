@@ -19,7 +19,13 @@
     <string name="update_message">Update gereed. Installeer via wifi.</string>
     <string name="review">Openen</string>
     <string name="install_question">Update voorbereiden via wifi?</string>
-    <string name="verifying">Downloaden en controleren…</string>
+    <string name="downloading">Aeri downloaden…</string>
+    <string name="verifying">APK en handtekening controleren…</string>
+    <string name="update_reader">Android kan het APK-certificaat niet lezen. Probeer opnieuw.</string>
+    <string name="update_signature">De handtekening komt niet overeen met die van Aeri.</string>
+    <string name="update_incompatible">Update niet compatibel met deze installatie.</string>
+    <string name="update_storage">Opslaan mislukt. Controleer de vrije ruimte.</string>
+    <string name="update_corrupt">Bestand onvolledig of beschadigd. Probeer opnieuw.</string>
     <string name="no_new">Aeri is bijgewerkt.</string>
     <string name="update_error">Controleer wifi en de update.</string>
     <string name="install_permission">Sta installaties vanuit Aeri toe.</string>

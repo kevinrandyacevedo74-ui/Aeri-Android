@@ -49,7 +49,7 @@ public class MobileTest {
 
     private static void release(File root) throws Exception {
         String digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        Release r = new Release("v10.3.0-android.23", digest, 3);
+        Release r = new Release("v10.3.1-android.24", digest, 3);
         byte[] sha = MessageDigest.getInstance("SHA-256").digest("abc".getBytes("UTF-8"));
         String sums = digest.substring(7) + "  " + Release.APK + "\n";
         check(Release.checksum(sums).equals(digest));
@@ -63,7 +63,7 @@ public class MobileTest {
             try { Release.releaseTag(URI.create(bad).toURL()); check(false); }
             catch (IOException expected) { check(true); }
         }
-        check(r.displayVersion().equals("10.3.0"));
+        check(r.displayVersion().equals("10.3.1"));
         check(r.matches(sha, 3));
         check(!r.matches(sha, 2));
         File apk = new File(root, "test-update.apk");
@@ -76,7 +76,7 @@ public class MobileTest {
         Files.delete(apk.toPath());
         sha[1] ^= 1;
         check(!r.matches(sha, 3));
-        for (String tag : new String[]{"android.10", "../", "v10.3.0-android.23/beta", "v10.3.0-android.0"}) {
+        for (String tag : new String[]{"android.10", "../", "v10.3.1-android.24/beta", "v10.3.1-android.0"}) {
             try { new Release(tag, digest, 3); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
@@ -88,16 +88,16 @@ public class MobileTest {
             try { new Release(r.tag, digest, size); check(false); }
             catch (IllegalArgumentException expected) { check(true); }
         }
-        String n = "10.3.0-android.23";
-        check(r.compatible("a","a",22,23,n,28,28,true,true));
-        check(!r.compatible("a","a",23,23,n,28,28,true,true));
-        check(!r.compatible("a","a",24,23,n,28,28,true,true));
-        check(!r.compatible("a","a",22,24,n,28,28,true,true));
-        check(!r.compatible("a","b",22,23,n,28,28,true,true));
-        check(!r.compatible("a","a",22,23,n,28,29,true,true));
-        check(!r.compatible("a","a",22,23,n,28,28,false,true));
-        check(!r.compatible("a","a",22,23,n,28,28,true,false));
-        check(!r.compatible("a","a",22,23,"other",28,28,true,true));
+        String n = "10.3.1-android.24";
+        check(r.compatible("a","a",23,24,n,28,28,true,true));
+        check(!r.compatible("a","a",24,24,n,28,28,true,true));
+        check(!r.compatible("a","a",25,24,n,28,28,true,true));
+        check(!r.compatible("a","a",23,25,n,28,28,true,true));
+        check(!r.compatible("a","b",23,24,n,28,28,true,true));
+        check(!r.compatible("a","a",23,24,n,28,29,true,true));
+        check(!r.compatible("a","a",23,24,n,28,28,false,true));
+        check(!r.compatible("a","a",23,24,n,28,28,true,false));
+        check(!r.compatible("a","a",23,24,"other",28,28,true,true));
         check(Release.trusted(URI.create(r.url()).toURL()));
         check(Release.trusted(URI.create("https://release-assets.githubusercontent.com/file").toURL()));
         check(!Release.trusted(URI.create("http://github.com/file").toURL()));
@@ -117,7 +117,7 @@ public class MobileTest {
     }
 
     private static void resume(File dir) throws Exception {
-        Release r = new Release("v10.3.0-android.23",
+        Release r = new Release("v10.3.1-android.24",
             "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", 3);
         check(r.page().equals("https://github.com/" + Release.REPO + "/releases/tag/" + r.tag));
         check(Release.LATEST_PAGE.equals("https://github.com/" + Release.REPO + "/releases/latest"));
@@ -131,7 +131,7 @@ public class MobileTest {
         long start = UpdateTransfer.start(206, 2, 3, "bytes 2-2/3", 1);
         check(start == 2);
         UpdateTransfer.write(new ByteArrayInputStream(content, 2, 1), partial, start, 3, () -> {}, steps::add);
-        check(steps.equals(java.util.Arrays.asList(66,100)));
+        check(steps.equals(java.util.Arrays.asList(66,99,100)));
         check(r.cached(partial, () -> false));
         Files.write(partial.toPath(), new byte[]{11, 22});
         UpdateTransfer.write(new ByteArrayInputStream(content, 2, 1), partial, start, 3, () -> {}, steps::add);

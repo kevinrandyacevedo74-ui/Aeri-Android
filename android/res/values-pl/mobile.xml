@@ -19,7 +19,13 @@
     <string name="update_message">Aktualizacja gotowa. Zainstaluj przez Wi-Fi.</string>
     <string name="review">Otwórz</string>
     <string name="install_question">Przygotować aktualizację przez Wi-Fi?</string>
-    <string name="verifying">Pobieranie i weryfikacja…</string>
+    <string name="downloading">Pobieranie Aeri…</string>
+    <string name="verifying">Sprawdzanie APK i podpisu…</string>
+    <string name="update_reader">Android nie odczytał certyfikatu APK. Spróbuj ponownie.</string>
+    <string name="update_signature">Podpis nie pasuje do podpisu Aeri.</string>
+    <string name="update_incompatible">Aktualizacja niezgodna z tą instalacją.</string>
+    <string name="update_storage">Błąd zapisu. Sprawdź wolne miejsce.</string>
+    <string name="update_corrupt">Plik niepełny lub uszkodzony. Spróbuj ponownie.</string>
     <string name="no_new">Aeri jest aktualne.</string>
     <string name="update_error">Sprawdź Wi-Fi i aktualizację.</string>
     <string name="install_permission">Zezwól na instalowanie z Aeri.</string>

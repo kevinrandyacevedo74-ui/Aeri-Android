@@ -19,7 +19,13 @@
     <string name="update_message">Güncelleme hazır. Wi-Fi üzerinden yükleyin.</string>
     <string name="review">Aç</string>
     <string name="install_question">Güncelleme Wi-Fi üzerinden hazırlansın mı?</string>
-    <string name="verifying">İndiriliyor ve doğrulanıyor…</string>
+    <string name="downloading">Aeri indiriliyor…</string>
+    <string name="verifying">APK ve imza doğrulanıyor…</string>
+    <string name="update_reader">Android APK sertifikasını okuyamadı. Tekrar deneyin.</string>
+    <string name="update_signature">İmza Aeri ile eşleşmiyor.</string>
+    <string name="update_incompatible">Güncelleme bu kurulumla uyumlu değil.</string>
+    <string name="update_storage">Kaydedilemedi. Boş alanı kontrol edin.</string>
+    <string name="update_corrupt">Dosya eksik veya bozuk. Tekrar deneyin.</string>
     <string name="no_new">Aeri güncel.</string>
     <string name="update_error">Wi-Fi bağlantısını ve güncellemeyi kontrol edin.</string>
     <string name="install_permission">Aeri üzerinden yüklemeye izin verin.</string>

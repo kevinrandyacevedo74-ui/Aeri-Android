@@ -1,4 +1,4 @@
-# Verificación de Aeri Android 10.3
+# Verificación de Aeri Android 10.3.1
 
 El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py actual.apk anterior.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
 
@@ -9,7 +9,7 @@ El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La compro
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
 | Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección y reapertura con catorce iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
 | Red y actualizaciones | 668 comprobaciones Java de frecuencia de audio, reanudación de descargas, transporte, validación, consentimiento, carpetas, límites, versión, URL, SHA-256, compatibilidad y decisión de firma. Además se simula la conexión inicial sin red, la validación de Wi-Fi, el cambio a datos móviles y la persistencia de la preferencia de ahorro. |
-| Idiomas | Correspondencia de 31 recursos nativos y 16 mensajes específicos en 23 idiomas. Presencia de las 1.899 claves en español y comprobación de sus variables. |
+| Idiomas | Correspondencia de 37 recursos nativos y 16 mensajes específicos en 23 idiomas. Presencia de las 1.899 claves en español y comprobación de sus variables. |
 | Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y segmentos de 16 KiB. |
 
 La simulación distingue un indicador de gestos de una barra de botones y verifica los márgenes tras volver al modo original. Comprueba que las áreas táctiles de transporte y herramientas están dentro del área útil y separadas entre sí. La prueba de teléfono usa un área de 720 × 1600 con márgenes y varias densidades. Mide las etiquetas españolas de reproducción con Inter y comprueba que el gesto vertical sobre los filtros conserva la inercia. La prueba de reconocimiento genera una huella local con bloques de audio a 16 kHz. La prueba de búsqueda usa muestras de respuestas JSON.
@@ -24,12 +24,18 @@ Cuatro pruebas comprueban los límites de precarga con datos móviles, la priori
 
 Se simulan salidas multimedia de 44,1 y 48 kHz, frecuencias no declaradas y formatos de voz. La prueba de reserva comprueba ambos canales antes y después de la interrupción, incluidas las rampas de 2 ms. Para el APK se comprueban respuestas completas y parciales, rangos incorrectos, pérdida de red, contenido incompleto, bytes sobrantes y archivos alterados.
 
-El verificador compara la firma del APK con las de las versiones móviles 8.0.0, 9.0.0 y 10.2.0 y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
+El verificador compara la firma del APK con las de las versiones móviles 8.0.0, 9.0.0, 10.2.0 y 10.3.0 y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
 
 Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validación-pendiente-en-dispositivo), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 
 
 Las pruebas de [listas locales](../src/ui/offline_store.rs) cubren el guardado y la carga tras reiniciar, la lectura del formato anterior, los archivos dañados y la separación de cuentas y canales. Una prueba de [cola](../android/tests/layout/queue.rs) lee una lista con una pista repetida, empieza desde dos posiciones distintas y avanza hasta el final. También se verifica el acceso por el identificador habitual, el orden de la barra lateral y la exclusión de listas incompletas. Son pruebas con datos sintéticos.
+
+## Actualizador de la versión 10.3.1
+
+La [simulación del gestor de paquetes](../android/tests/update_package.py) emplea el APK compilado para probar la escritura, la comprobación del SHA-256 y el paso desde el área privada al archivo de instalación. Simula respuestas sin información de firma, certificados distintos, varios firmantes, paquete o versión incorrectos y un reintento tras un fallo de lectura. La comprobación de la firma real con el SDK de Android se realiza por separado.
+
+En una tablet Huawei y en otro dispositivo Android, instala 10.3.1 sobre una versión anterior con la misma firma. Para probar el actualizador corregido se necesita una publicación posterior. Comprueba que al terminar la descarga se muestre la verificación y después la opción de instalar. Repite al interrumpir la red, vuelve a conectarte por Wi-Fi y pulsa **Reintentar**. Revisa la autorización del sistema sin desinstalar Aeri.
 
 ## Pruebas manuales de la versión 10.3
 

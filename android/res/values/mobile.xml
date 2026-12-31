@@ -19,7 +19,13 @@
     <string name="update_message">Your update is ready. Review installation on Wi-Fi.</string>
     <string name="review">Review</string>
     <string name="install_question">Prepare this update over Wi-Fi? Aeri will check the file before opening the installer.</string>
-    <string name="verifying">Downloading and verifying Aeri…</string>
+    <string name="downloading">Downloading Aeri…</string>
+    <string name="verifying">Verifying the APK and its signature…</string>
+    <string name="update_reader">Android could not read the APK certificate. Try again.</string>
+    <string name="update_signature">The update signature does not match Aeri.</string>
+    <string name="update_incompatible">This update is not compatible with this installation.</string>
+    <string name="update_storage">Could not save the update. Check free space.</string>
+    <string name="update_corrupt">The file is incomplete or damaged. Try again.</string>
     <string name="no_new">You already have the latest version.</string>
     <string name="update_error">Unable to download or verify a compatible update. Check your Wi-Fi connection and try again.</string>
     <string name="install_permission">Allow Android to install updates from Aeri to continue. You can revoke this permission afterward.</string>

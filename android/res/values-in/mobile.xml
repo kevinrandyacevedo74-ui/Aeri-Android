@@ -19,7 +19,13 @@
     <string name="update_message">Pembaruan siap. Instal melalui Wi-Fi.</string>
     <string name="review">Buka</string>
     <string name="install_question">Siapkan pembaruan melalui Wi-Fi?</string>
-    <string name="verifying">Mengunduh dan memverifikasi…</string>
+    <string name="downloading">Mengunduh Aeri…</string>
+    <string name="verifying">Memeriksa APK dan tanda tangan…</string>
+    <string name="update_reader">Android tidak dapat membaca sertifikat APK. Coba lagi.</string>
+    <string name="update_signature">Tanda tangan tidak cocok dengan Aeri.</string>
+    <string name="update_incompatible">Pembaruan tidak kompatibel dengan instalasi ini.</string>
+    <string name="update_storage">Gagal menyimpan. Periksa ruang kosong.</string>
+    <string name="update_corrupt">Berkas tidak lengkap atau rusak. Coba lagi.</string>
     <string name="no_new">Versi sudah terbaru.</string>
     <string name="update_error">Periksa Wi-Fi dan pembaruan.</string>
     <string name="install_permission">Izinkan penginstalan dari Aeri.</string>

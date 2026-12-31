@@ -19,7 +19,13 @@
     <string name="update_message">อัปเดตพร้อมแล้ว ติดตั้งผ่าน Wi-Fi</string>
     <string name="review">เปิด</string>
     <string name="install_question">เตรียมอัปเดตผ่าน Wi-Fi ไหม</string>
-    <string name="verifying">กำลังดาวน์โหลดและตรวจสอบ…</string>
+    <string name="downloading">กำลังดาวน์โหลด Aeri…</string>
+    <string name="verifying">กำลังตรวจสอบ APK และลายเซ็น…</string>
+    <string name="update_reader">Android อ่านใบรับรอง APK ไม่ได้ ลองอีกครั้ง</string>
+    <string name="update_signature">ลายเซ็นไม่ตรงกับ Aeri</string>
+    <string name="update_incompatible">อัปเดตนี้ไม่รองรับเวอร์ชันที่ติดตั้ง</string>
+    <string name="update_storage">บันทึกไม่ได้ ตรวจสอบพื้นที่ว่าง</string>
+    <string name="update_corrupt">ไฟล์ไม่สมบูรณ์หรือเสียหาย ลองอีกครั้ง</string>
     <string name="no_new">เป็นเวอร์ชันล่าสุดแล้ว</string>
     <string name="update_error">ตรวจสอบ Wi-Fi และการอัปเดต</string>
     <string name="install_permission">อนุญาตให้ติดตั้งจาก Aeri</string>
