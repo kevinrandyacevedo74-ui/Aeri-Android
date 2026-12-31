@@ -596,6 +596,8 @@ settings-downloads-and-counting = { $count ->
 }
 settings-counting-downloads = A contar transferências…
 
+settings-android-note-white = Nota no branco
+settings-android-note-black = Nota no preto
 settings-android-icon = Altere o ícone no ecrã inicial e na lista de aplicações.
 
 settings-android-icon-error = Não foi possível alterar o ícone.

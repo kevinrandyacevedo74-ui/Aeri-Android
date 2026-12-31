@@ -432,7 +432,7 @@ fn list(ui: &mut Ui, rows: &Rows, liked: &HashSet<String>, tracks: &[Track], sho
     // aside: rows are dragged among the ones on show, then counted back in the whole list.
     let reordered = find.reordered(page);
     let movable = movable && !selecting && !find.searching(page) && !reordered;
-    let n = shown.as_ref().map_or(tracks.len(), Vec::len);
+    let n = shown.as_ref().map_or(tracks.len(), |s| s.len());
     #[cfg(target_os = "android")]
     if super::find::playlist_filter(page).is_some() && find.searching(page) {
         let total = if find.hide_explicit { tracks.iter().filter(|t| !t.explicit).count() } else { tracks.len() };
@@ -646,12 +646,14 @@ fn selection_bar(app: &mut App, ctx: &egui::Context, page: &Page, area: Rect) {
     let Some((tracks, own)) = selectable(app, page) else { return };
     // With a list narrowed by find, "all" is what's on show.
     let shown = app.find.rows(page, tracks);
-    let n = shown.as_ref().map_or(tracks.len(), Vec::len);
+    let n = shown.as_ref().map_or(tracks.len(), |s| s.len());
     // In the order on screen.
-    let picked: Vec<Track> = match &shown {
-        Some(s) => s.iter().filter(|i| app.selection.rows.contains(i)).map(|&i| tracks[i].clone()).collect(),
-        None => app.selection.rows.iter().filter_map(|&i| tracks.get(i).cloned()).collect(),
+    // Keep references while drawing. Only copy song metadata for a requested action.
+    let picked: Vec<&Track> = match &shown {
+        Some(s) => s.iter().filter(|i| app.selection.rows.contains(i)).map(|&i| &tracks[i]).collect(),
+        None => app.selection.rows.iter().filter_map(|&i| tracks.get(i)).collect(),
     };
+    let selected = || picked.iter().copied().cloned();
     let all = !picked.is_empty() && picked.len() == n;
     let all_liked = !picked.is_empty() && picked.iter().all(|t| app.liked.contains(&t.id));
     let unlike_target = all_liked.then(|| egui::Id::unique((page, picked.iter().map(|track| (&track.id, &track.stands_for)).collect::<Vec<_>>())));
@@ -682,7 +684,7 @@ fn selection_bar(app: &mut App, ctx: &egui::Context, page: &Page, area: Rect) {
                         ui.add_space(10.0);
                         if !picked.is_empty() {
                             if button(ui, crate::tr!("ui-add-playlist"), icon::LIST_PLUS, true).clicked() {
-                                acts.push(Action::AddToPlaylist(picked.clone()));
+                                acts.push(Action::AddToPlaylist(selected().collect()));
                             }
                             if own && button(ui, crate::tr!("ui-remove-playlist"), icon::LIST_MINUS, false).clicked() {
                                 acts.push(Action::RemoveFromPlaylist(app.selection.rows.iter().copied().collect()));
@@ -692,13 +694,13 @@ fn selection_bar(app: &mut App, ctx: &egui::Context, page: &Page, area: Rect) {
                                 None => button(ui, crate::tr!("ui-like"), icon::HEART, false).clicked(),
                             };
                             if rate {
-                                acts.push(Action::LikeMany(picked.clone(), !all_liked));
+                                acts.push(Action::LikeMany(selected().collect(), !all_liked));
                             }
                             if button(ui, crate::tr!("ui-add-queue"), icon::LIST_MUSIC, false).clicked() {
-                                acts.extend(picked.iter().cloned().map(Action::Enqueue));
+                                acts.extend(selected().map(Action::Enqueue));
                             }
                             if !matches!(page, Page::Library(LibTab::Downloads)) && button(ui, crate::tr!("settings-download"), icon::DOWNLOAD, false).clicked() {
-                                acts.push(Action::DownloadMany(None, String::new(), Some(picked.clone())));
+                                acts.push(Action::DownloadMany(None, String::new(), Some(selected().collect())));
                             }
                         }
                         toggle_all = button(ui, if all { crate::tr!("ui-select-none") } else { crate::tr!("ui-select-all") }, icon::LIST_CHECKS, false).clicked();
@@ -710,7 +712,7 @@ fn selection_bar(app: &mut App, ctx: &egui::Context, page: &Page, area: Rect) {
         let page = page.clone();
         app.selection.start(&page);
         if !all {
-            app.selection.rows = shown.map_or_else(|| (0..n).collect(), |s| s.into_iter().collect());
+            app.selection.rows = shown.map_or_else(|| (0..n).collect(), |s| s.iter().copied().collect());
         }
     }
     if done || !acts.is_empty() {
@@ -5268,7 +5270,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "10.3.1".to_owned();
+        let version = "10.4.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

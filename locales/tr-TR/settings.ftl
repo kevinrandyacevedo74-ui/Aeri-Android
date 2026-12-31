@@ -590,6 +590,8 @@ settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrum
 settings-downloads-and-counting = Şu ana kadar { $shown } indirme
 settings-counting-downloads = İndirmeler sayılıyor…
 
+settings-android-note-white = Beyazda nota
+settings-android-note-black = Siyahta nota
 settings-android-icon = Ana ekrandaki ve uygulama listesindeki simgeyi değiştir.
 
 settings-android-icon-error = Simge değiştirilemedi.

@@ -49,6 +49,10 @@ pub static ALL: &[Variant] = &[
     variant!("pulse", || "Pulse"),
     #[cfg(target_os = "android")]
     variant!("prisma", || "Prisma"),
+    #[cfg(target_os = "android")]
+    variant!("note_white", || crate::tr!("settings-android-note-white")),
+    #[cfg(target_os = "android")]
+    variant!("note_black", || crate::tr!("settings-android-note-black")),
 ];
 
 /// Where the website serves the icons' badges (`site/badge`).

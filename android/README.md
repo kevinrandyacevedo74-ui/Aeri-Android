@@ -1,8 +1,15 @@
-# Aeri para Android · Versión 10.3.1
+# Aeri para Android · Versión 10.4.0
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
 ## Novedades
+
+- **Inicio y carátulas.** La caché mantiene el recuento de memoria y de imágenes pendientes. Al desplazarte, Aeri reutiliza memoria para buscar las miniaturas y descarta respuestas que ya no corresponden a la imagen solicitada.
+- **Playlists.** La búsqueda y la selección comparten el orden de las filas. Al seleccionar varias canciones, Aeri solo copia sus datos cuando una acción los necesita.
+- **Música sin conexión.** Aeri usa el índice de descargas para encontrar la portada de un vídeo cuya versión de audio está guardada. Se conservan las rutas de las carátulas anteriores.
+- **Iconos.** En **Ajustes → Icono de la app**, elige **Nota en blanco** o **Nota en negro**. Las dos opciones muestran una nota musical roja. Se mantienen los catorce iconos anteriores.
+
+## Cambios de la versión 10.3.1
 
 - Aeri termina de escribir y cerrar el APK antes de indicar que la descarga terminó. Después muestra la verificación como una etapa separada.
 - Si Android omite el certificado en la primera consulta, Aeri utiliza otra consulta del sistema. Una firma diferente sigue bloqueando la instalación.
@@ -73,6 +80,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 10.2.0 | `10.2.0-android.22` | 22 |
 | 10.3.0 | `10.3.0-android.23` | 23 |
 | 10.3.1 | `10.3.1-android.24` | 24 |
+| 10.4.0 | `10.4.0-android.25` | 25 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 

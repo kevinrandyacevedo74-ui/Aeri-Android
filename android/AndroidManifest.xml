@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="app.aerimusic.android" android:versionCode="24" android:versionName="10.3.1-android.24">
+    package="app.aerimusic.android" android:versionCode="25" android:versionName="10.4.0-android.25">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -124,6 +124,20 @@
         </activity-alias>
         <activity-alias android:name=".Launcher_prisma" android:targetActivity=".IconEntry"
             android:enabled="false" android:exported="true" android:icon="@drawable/launcher_prisma">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher_note_white" android:targetActivity=".IconEntry"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_note_white">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Launcher_note_black" android:targetActivity=".IconEntry"
+            android:enabled="false" android:exported="true" android:icon="@drawable/launcher_note_black">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

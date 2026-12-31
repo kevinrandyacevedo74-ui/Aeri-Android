@@ -590,6 +590,8 @@ settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrum
 settings-downloads-and-counting = ดาวน์โหลดแล้ว { $shown } ครั้ง
 settings-counting-downloads = กำลังนับการดาวน์โหลด...
 
+settings-android-note-white = โน้ตบนพื้นขาว
+settings-android-note-black = โน้ตบนพื้นดำ
 settings-android-icon = เปลี่ยนไอคอนบนหน้าจอหลักและในรายการแอป
 
 settings-android-icon-error = เปลี่ยนไอคอนไม่ได้

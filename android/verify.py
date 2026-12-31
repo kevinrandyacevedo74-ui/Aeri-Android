@@ -46,7 +46,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='24' versionName='10.3.1-android.24'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='25' versionName='10.4.0-android.25'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-permission: name='android.permission.INTERNET'"):
@@ -83,7 +83,7 @@ require(mode and int(mode[1], 16) & 0x200, "Activity must handle uiMode changes"
 require('"android.app.lib_name"' in component("AeriActivity") and '"aeri"' in component("AeriActivity"),
         "Missing native library on stable playback activity")
 aliases = [block.split("\n      E: ")[0] for block in tree.split("      E: activity-alias ")[1:]]
-ids = "classic official smilering gear wave vinyl lyrics duet kawarp fluent aurora orbit pulse prisma".split()
+ids = "classic official smilering gear wave vinyl lyrics duet kawarp fluent aurora orbit pulse prisma note_white note_black".split()
 require(len(aliases) == len(ids), "Unexpected launcher alias count")
 icons = set()
 for variant in ids:
@@ -101,7 +101,7 @@ for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
     version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([0-9]+)'", old_manifest)
-    require(version and int(version[1]) < 24, "Expected an older Android build")
+    require(version and int(version[1]) < 25, "Expected an older Android build")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -109,7 +109,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 24 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 25 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:

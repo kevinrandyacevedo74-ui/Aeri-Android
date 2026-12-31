@@ -7,6 +7,8 @@ mod model;
 mod offline_store;
 #[path = "../../../src/android/covers.rs"]
 mod covers;
+#[path = "../../../src/images/byte_cache.rs"]
+mod byte_cache;
 #[path = "../../../src/ui/queue.rs"]
 mod queue;
 #[path = "../../../src/ui/shuffle.rs"]

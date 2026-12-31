@@ -595,6 +595,8 @@ settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrum
 settings-downloads-and-counting = Già { $shown } download
 settings-counting-downloads = Conteggio dei download…
 
+settings-android-note-white = Nota su bianco
+settings-android-note-black = Nota su nero
 settings-android-icon = Cambia l’icona nella schermata iniziale e nell’elenco delle app.
 
 settings-android-icon-error = Impossibile cambiare icona.

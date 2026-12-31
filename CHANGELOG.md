@@ -1,5 +1,12 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.4.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.4.0-android.25)
+
+- **Inicio y carátulas.** La caché mantiene el recuento de memoria y de imágenes pendientes. Al desplazarte, Aeri reutiliza memoria para buscar las miniaturas y descarta respuestas que ya no corresponden a la imagen solicitada.
+- **Playlists.** La búsqueda y la selección comparten el orden de las filas. Al seleccionar varias canciones, Aeri solo copia sus datos cuando una acción los necesita.
+- **Música sin conexión.** Aeri usa el índice de descargas para encontrar la portada de un vídeo cuya versión de audio está guardada. Se conservan las rutas de las carátulas anteriores.
+- **Iconos.** En **Ajustes → Icono de la app**, elige **Nota en blanco** o **Nota en negro**. Las dos opciones muestran una nota musical roja. Se mantienen los catorce iconos anteriores.
+
 ## [Aeri Android 10.3.1](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.3.1-android.24)
 
 - Aeri termina de escribir y cerrar el APK antes de indicar que la descarga terminó. Después muestra la verificación como una etapa separada.

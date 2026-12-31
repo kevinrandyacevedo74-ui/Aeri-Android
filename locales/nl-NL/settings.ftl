@@ -596,6 +596,8 @@ settings-downloads-and-counting = { $count ->
 }
 settings-counting-downloads = Downloads tellen…
 
+settings-android-note-white = Noot op wit
+settings-android-note-black = Noot op zwart
 settings-android-icon = Wijzig het pictogram op het startscherm en in de app-lijst.
 
 settings-android-icon-error = Pictogram wijzigen mislukt.

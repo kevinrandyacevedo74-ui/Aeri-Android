@@ -61,13 +61,6 @@ struct Entry {
     kept_for: Vec<String>,
 }
 
-impl Entry {
-    /// Whether it's the song version of the music video `video_id`.
-    fn stands_for(&self, video_id: &str) -> bool {
-        self.stands_for.as_deref() == Some(video_id) || self.videos.iter().any(|v| v == video_id)
-    }
-}
-
 /// An album or playlist whose songs go in a folder of their own: its id, the name its
 /// folder takes, and the artist whose folder that one goes in (none: the downloads
 /// folder itself).
@@ -908,7 +901,9 @@ fn file_of(id: &str) -> Option<PathBuf> {
     let st = STATE.read().unwrap();
     // A file that's gone isn't played from (`entry_for`), so it isn't read either.
     // Only the song versions' files are looked at, not every download's.
-    st.index.get(id).and_then(|e| there(&st, e)).or_else(|| st.index.values().filter(|e| e.stands_for(id)).find_map(|e| there(&st, e)))
+    st.index.get(id).and_then(|e| there(&st, e)).or_else(|| {
+        st.by_video.get(id)?.iter().filter_map(|key| st.index.get(key)).find_map(|e| there(&st, e))
+    })
 }
 
 // Artwork is independent of the thumbnail cache and of the provider's ability

@@ -5,7 +5,12 @@ pub const LIMIT: usize = 4 * 1024 * 1024;
 
 pub fn path(root: &Path, id: &str) -> Option<PathBuf> {
     if id.is_empty() || id.len() > 120 { return None; }
-    let name: String = id.as_bytes().iter().map(|b| format!("{b:02x}")).collect();
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut name = String::with_capacity(id.len() * 2);
+    for b in id.bytes() {
+        name.push(HEX[(b >> 4) as usize] as char);
+        name.push(HEX[(b & 15) as usize] as char);
+    }
     Some(root.join("download-covers").join(name))
 }
 
@@ -44,6 +49,15 @@ pub fn cached<T>(url: &str, mut decode: impl FnMut(&str) -> Option<T>) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn previous_cover_paths_are_preserved() {
+        let root = Path::new("data");
+        for id in ["-A_z0", "a/b", "Música 🎶"] {
+            let name: String = id.bytes().map(|b| format!("{b:02x}")).collect();
+            assert_eq!(path(root, id).unwrap(), root.join("download-covers").join(name));
+        }
+    }
 
     #[test]
     fn cache_falls_back_to_player_and_list_sizes_without_repeating_static_urls() {

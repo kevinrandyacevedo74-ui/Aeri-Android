@@ -592,6 +592,8 @@ settings-downloads-and-counting = { $count ->
 }
 settings-counting-downloads = Menghitung jumlah unduhan…
 
+settings-android-note-white = Not di putih
+settings-android-note-black = Not di hitam
 settings-android-icon = Ubah ikon di layar utama dan daftar aplikasi.
 
 settings-android-icon-error = Ikon tidak dapat diubah.

@@ -625,6 +625,8 @@ settings-downloads-and-counting = { $count ->
 }
 settings-counting-downloads = סופר הורדות…
 
+settings-android-note-white = תו על לבן
+settings-android-note-black = תו על שחור
 settings-android-icon = שינוי הסמל במסך הבית וברשימת האפליקציות.
 
 settings-android-icon-error = לא ניתן לשנות את הסמל.

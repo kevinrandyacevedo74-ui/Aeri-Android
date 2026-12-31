@@ -733,5 +733,7 @@ settings-sing-remove = Remove
 settings-sing-removed = Removed Sing's download
 settings-sing-remove-failed = Couldn't remove all of Sing's download: { $error }
 
+settings-android-note-white = Note on white
+settings-android-note-black = Note on black
 settings-android-icon = Change the icon on your home screen and in the app drawer. Your launcher may take a moment to update
 settings-android-icon-error = Android could not change the icon. Try again.

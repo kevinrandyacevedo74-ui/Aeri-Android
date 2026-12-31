@@ -596,6 +596,8 @@ settings-downloads-and-counting = { $count ->
 }
 settings-counting-downloads = Comptage des téléchargements…
 
+settings-android-note-white = Note sur blanc
+settings-android-note-black = Note sur noir
 settings-android-icon = Modifier l’icône sur l’écran d’accueil et dans la liste des applications.
 
 settings-android-icon-error = Impossible de modifier l’icône.

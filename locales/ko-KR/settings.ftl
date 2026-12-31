@@ -590,6 +590,8 @@ settings-about-fonts-credit = Inter, DM Sans, Google Sans Flex, Figtree, Instrum
 settings-downloads-and-counting = 현재까지 다운로드 { $shown }회
 settings-counting-downloads = 다운로드 횟수를 계산하는 중…
 
+settings-android-note-white = 흰 배경 음표
+settings-android-note-black = 검은 배경 음표
 settings-android-icon = 홈 화면과 앱 목록의 아이콘을 변경합니다.
 
 settings-android-icon-error = 아이콘을 변경할 수 없습니다.

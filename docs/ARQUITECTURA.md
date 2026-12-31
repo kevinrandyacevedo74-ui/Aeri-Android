@@ -29,6 +29,12 @@ flowchart TD
 
 [android_bar.rs](../src/ui/android_bar.rs) utiliza los mismos destinos, acciones de reproducción y carátulas que [shell.rs](../src/ui/shell.rs). La estructura `Dock` de [android_layout.rs](../src/ui/android_layout.rs) determina el espacio reservado por el panel inferior y las zonas táctiles. La barra compacta comparte el control de reproducción, la posición y el gesto vertical con la vista completa. Al expandirla, se recuperan las herramientas del reproductor original. La distribución se recalcula con las dimensiones útiles de la ventana en cada orientación.
 
+### Miniaturas y listas
+
+[La caché de imágenes](../src/images/byte_cache.rs) registra los bytes de imágenes listas y el número de peticiones pendientes al iniciar, completar, eliminar o vaciar entradas. Cada petición tiene un número que se conserva aunque se limpie la caché. Un resultado tardío queda descartado si una petición posterior ocupa la misma dirección. El límite de memoria sigue siendo de 16 MiB en Android antes de convertir las imágenes en texturas.
+
+Los resultados filtrados de una playlist comparten una secuencia inmutable de índices entre la lista, el contador y la barra de selección. La barra utiliza referencias a las canciones mientras se dibuja. Las acciones de cola, valoración, descarga y adición a playlists reciben copias en el orden mostrado.
+
 ## Filtro de playlists
 
 El editor envía el texto completo y los dos extremos de la selección UTF-16 en un único evento. El filtro consume el último estado de la playlist activa antes de pintar. La consulta vacía invalida los resultados anteriores. Las teclas de borrado que llegan por la conexión de entrada se entregan al editor de Android.
@@ -54,7 +60,7 @@ El editor envía el texto completo y los dos extremos de la selección UTF-16 en
 
 Android comunica el modo de la interfaz al arrancar, al reanudar la actividad y al cambiar la configuración. Rust conserva los bits del modo nocturno y solicita un redibujado solo cuando cambian. La selección manual mantiene su prioridad. Las barras del sistema siguen el contraste de la vista visible.
 
-Los catorce accesos alternativos pasan por IconEntry, una actividad transitoria que abre AeriActivity en su propia tarea. El reproductor nunca depende del nombre del acceso elegido. En Android 13 y posteriores el gestor de paquetes cambia los accesos en bloque. En versiones anteriores se comprueba el nuevo acceso antes de desactivar el anterior.
+Los dieciséis accesos alternativos pasan por IconEntry, una actividad transitoria que abre AeriActivity en su propia tarea. El reproductor nunca depende del nombre del acceso elegido. En Android 13 y posteriores el gestor de paquetes cambia los accesos en bloque. En versiones anteriores se comprueba el nuevo acceso antes de desactivar el anterior.
 
 ## Cuando la actividad está en segundo plano
 

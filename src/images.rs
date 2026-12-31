@@ -35,11 +35,8 @@ const MAX_DOWNLOADS: usize = if cfg!(target_os = "android") { 4 } else { 8 };
 /// Downloaded pictures not made into textures yet, kept in memory.
 const BYTES_BUDGET: usize = if cfg!(target_os = "android") { 16 } else { 32 } * 1024 * 1024;
 
-enum Entry {
-    Pending,
-    Ready(Arc<[u8]>, Option<String>),
-    Failed(String, Instant),
-}
+mod byte_cache;
+use byte_cache::{ByteCache, Entry};
 
 fn is_http(uri: &str) -> bool {
     uri.starts_with("https://") || uri.starts_with("http://")
@@ -91,7 +88,7 @@ pub const FILE_COVER: &str = "song-cover://";
 
 pub struct HttpImages {
     backend: Backend,
-    cache: Arc<Mutex<HashMap<String, Entry>>>,
+    cache: Arc<Mutex<ByteCache>>,
     dir: std::path::PathBuf,
     /// Downloads wait for one of these.
     turns: Arc<tokio::sync::Semaphore>,
@@ -107,27 +104,6 @@ impl HttpImages {
         });
         Self { backend, cache: Default::default(), dir, turns: Arc::new(tokio::sync::Semaphore::new(MAX_DOWNLOADS)) }
     }
-}
-
-/// A download's outcome, unless `uri` was forgotten while in flight. Pictures that never
-/// become a texture (one that can't be decoded) would otherwise stay: past the budget,
-/// others go. One still wanted just comes again, mostly from the disk.
-fn store(cache: &Mutex<HashMap<String, Entry>>, uri: &str, entry: Entry) {
-    let mut cache = cache.lock().unwrap();
-    let Some(slot) = cache.get_mut(uri) else { return };
-    *slot = entry;
-    let mut total: usize = cache.values().map(|e| if let Entry::Ready(b, _) = e { b.len() } else { 0 }).sum();
-    if total <= BYTES_BUDGET {
-        return;
-    }
-    cache.retain(|k, e| {
-        let Entry::Ready(b, _) = e else { return true };
-        if total <= BYTES_BUDGET || k == uri {
-            return true;
-        }
-        total -= b.len();
-        false
-    });
 }
 
 /// Where `uri` is kept on disk. Thumbnail URLs change when the picture does.
@@ -179,11 +155,11 @@ impl BytesLoader for HttpImages {
                     mime: mime.clone(),
                 });
             }
-            Some(Entry::Pending) => return Ok(BytesPoll::Pending { size: None }),
+            Some(Entry::Pending(_)) => return Ok(BytesPoll::Pending { size: None }),
             Some(Entry::Failed(e, at)) if at.elapsed() < RETRY_AFTER => return Err(LoadError::Loading(e.clone())),
             Some(Entry::Failed(..)) | None => {}
         }
-        cache.insert(uri.to_owned(), Entry::Pending);
+        let ticket = cache.begin(uri);
         drop(cache);
 
         let (http, cache, uri, backend) =
@@ -191,32 +167,36 @@ impl BytesLoader for HttpImages {
         let turns = self.turns.clone();
         let file = disk_path(&self.dir, &uri);
         self.backend.spawn(async move {
+            let finish = |entry| {
+                if cache.lock().unwrap().finish(&uri, ticket, entry, BYTES_BUDGET) {
+                    backend.wake();
+                }
+            };
             // From the song's file, which is kept anyway: not copied to the disk cache.
             if let Some(id) = uri.strip_prefix(FILE_COVER).map(str::to_owned) {
                 let entry = match tokio::task::spawn_blocking(move || crate::downloads::cover(&id)).await {
                     Ok(Some(bytes)) => Entry::Ready(Arc::from(bytes), None),
                     _ => Entry::Failed("no cover in the file".into(), Instant::now()),
                 };
-                store(&cache, &uri, entry);
-                backend.wake();
+                finish(entry);
                 return;
             }
             #[cfg(target_os = "android")]
             let _guard = cover_lock(&file).await;
+            if !cache.lock().unwrap().wanted(&uri, ticket) { return; }
             if let Ok(bytes) = std::fs::read(&file) {
                 // Touch it, so trimming drops pictures that aren't used any more.
                 if std::fs::metadata(&file).and_then(|m| m.modified()).ok()
                     .and_then(|t| t.elapsed().ok()).is_some_and(|age| age >= Duration::from_secs(3600)) {
                     crate::cache::touch(&file);
                 }
-                store(&cache, &uri, Entry::Ready(Arc::from(bytes), None));
-                backend.wake();
+                finish(Entry::Ready(Arc::from(bytes), None));
                 return;
             }
             let res = async {
                 let _turn = turns.acquire().await;
                 #[cfg(target_os = "android")]
-                if crate::android::network::disconnected() || !cache.lock().unwrap().contains_key(&uri) {
+                if crate::android::network::disconnected() || !cache.lock().unwrap().wanted(&uri, ticket) {
                     return Err("thumbnail unavailable".to_owned());
                 }
                 #[cfg(target_os = "android")]
@@ -238,14 +218,13 @@ impl BytesLoader for HttpImages {
                 }
                 Err(e) => Entry::Failed(e, Instant::now()),
             };
-            store(&cache, &uri, entry);
-            backend.wake();
+            finish(entry);
         });
         Ok(BytesPoll::Pending { size: None })
     }
 
     fn forget(&self, uri: &str) {
-        self.cache.lock().unwrap().remove(uri);
+        self.cache.lock().unwrap().forget(uri);
     }
 
     fn forget_all(&self) {
@@ -253,19 +232,11 @@ impl BytesLoader for HttpImages {
     }
 
     fn byte_size(&self) -> usize {
-        self.cache
-            .lock()
-            .unwrap()
-            .values()
-            .map(|e| match e {
-                Entry::Ready(b, _) => b.len(),
-                _ => 0,
-            })
-            .sum()
+        self.cache.lock().unwrap().byte_size()
     }
 
     fn has_pending(&self) -> bool {
-        self.cache.lock().unwrap().values().any(|e| matches!(e, Entry::Pending))
+        self.cache.lock().unwrap().has_pending()
     }
 }
 
@@ -289,7 +260,7 @@ struct Texture {
     drawn: Instant,
 }
 
-#[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Debug, Default, Eq, Hash, Ord, PartialEq, PartialOrd)]
 struct TextureKey {
     uri: String,
     size_hint: Option<SizeHint>,
@@ -306,6 +277,7 @@ struct TextureState {
     pass: u64,
     total_bytes: usize,
     cache: HashMap<TextureKey, Texture>,
+    lookup: TextureKey,
 }
 
 /// Run age-based cleanup once a second; ordinary passes only check the cached byte total.
@@ -335,8 +307,13 @@ impl TextureLoader for Textures {
         {
             let mut state = self.state.lock().unwrap();
             let pass = state.pass;
-            let key = TextureKey::new(uri, size_hint);
-            if let Some(t) = state.cache.get_mut(&key).filter(|t| t.options == options) {
+            // Reuse one lookup buffer while drawing rows instead of allocating
+            // a new URL for each visible texture on every frame.
+            let TextureState { cache, lookup, .. } = &mut *state;
+            lookup.uri.clear();
+            lookup.uri.push_str(uri);
+            lookup.size_hint = uri.starts_with(FILE_COVER).then_some(size_hint);
+            if let Some(t) = cache.get_mut(lookup).filter(|t| t.options == options) {
                 t.last_used = pass;
                 t.drawn = Instant::now();
                 return Ok(TexturePoll::Ready { texture: SizedTexture::new(t.handle.id(), t.size) });

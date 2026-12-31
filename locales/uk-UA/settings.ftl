@@ -600,6 +600,8 @@ settings-downloads-and-counting = { $count ->
 }
 settings-counting-downloads = Підрахунок завантажень…
 
+settings-android-note-white = Нота на білому
+settings-android-note-black = Нота на чорному
 settings-android-icon = Змінити значок на головному екрані та в списку застосунків.
 
 settings-android-icon-error = Не вдалося змінити значок.

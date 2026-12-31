@@ -3,6 +3,7 @@
 //! removing. Explicit songs, when hidden, are left out here too.
 
 use std::cell::RefCell;
+use std::sync::Arc;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
@@ -62,7 +63,7 @@ struct Memo {
     hide_explicit: bool,
     sort: Sort,
     list: ListKey,
-    rows: Vec<usize>,
+    rows: Arc<[usize]>,
 }
 
 /// Which songs, in which order: where they're kept, how many, and their ids (a row moved
@@ -126,7 +127,7 @@ impl ListFind {
 
     /// The rows of `tracks` to show on `page`, in the order shown; `None` when it's
     /// neither narrowed nor sorted.
-    pub fn rows(&self, page: &Page, tracks: &[Track]) -> Option<Vec<usize>> {
+    pub fn rows(&self, page: &Page, tracks: &[Track]) -> Option<Arc<[usize]>> {
         let asked = if self.page.as_ref() == Some(page) { self.query.as_str() } else { "" };
         let sort = self.sort(page);
         if asked.trim().is_empty() && sort == Sort::Default && !(self.hide_explicit && tracks.iter().any(|t| t.explicit)) {
@@ -149,6 +150,8 @@ impl ListFind {
         #[cfg(not(target_os = "android"))]
         let mut rows = standard();
         sort_rows(&mut rows, tracks, sort);
+        // The list, selection bar and match count share the same immutable order.
+        let rows: Arc<[usize]> = rows.into();
         *memo = Some(Memo { query: asked.to_owned(), hide_explicit: self.hide_explicit, sort, list, rows: rows.clone() });
         Some(rows)
     }
@@ -457,7 +460,7 @@ mod tests {
 
     fn find(query: &str) -> Option<Vec<usize>> {
         let f = ListFind { page: Some(Page::Playlist("a".into())), query: query.into(), ..Default::default() };
-        f.rows(&Page::Playlist("a".into()), &songs())
+        f.rows(&Page::Playlist("a".into()), &songs()).map(|rows| rows.to_vec())
     }
 
     #[test]
@@ -486,6 +489,18 @@ mod tests {
     }
 
     #[test]
+    fn filtered_rows_are_shared_until_the_query_changes() {
+        let page = Page::Playlist("a".into());
+        let mut f = ListFind { page: Some(page.clone()), query: "daft".into(), ..Default::default() };
+        let tracks = songs();
+        let first = f.rows(&page, &tracks).unwrap();
+        assert!(std::sync::Arc::ptr_eq(&first, &f.rows(&page, &tracks).unwrap()));
+        f.query = "dua".into();
+        assert_eq!(&*f.rows(&page, &tracks).unwrap(), &[1]);
+        assert_eq!(&*first, &[0, 2]);
+    }
+
+    #[test]
     fn it_belongs_to_one_list() {
         let f = ListFind { page: Some(Page::Playlist("a".into())), query: "daft".into(), ..Default::default() };
         assert_eq!(f.rows(&Page::Playlist("b".into()), &songs()), None);
@@ -497,19 +512,19 @@ mod tests {
         tracks[2].explicit = true;
         let page = Page::Playlist("a".into());
         let mut f = ListFind { page: Some(page.clone()), query: String::new(), hide_explicit: true, ..Default::default() };
-        assert_eq!(f.rows(&page, &tracks), Some(vec![0, 1, 3]));
+        assert_eq!(f.rows(&page, &tracks), Some(vec![0, 1, 3].into()));
         f.query = "daft".into();
-        assert_eq!(f.rows(&page, &tracks), Some(vec![0]));
+        assert_eq!(f.rows(&page, &tracks), Some(vec![0].into()));
         // Another list's search doesn't apply, but hiding still does.
-        assert_eq!(f.rows(&Page::Playlist("b".into()), &tracks), Some(vec![0, 1, 3]));
-        assert_eq!(f.rows(&page, &songs()[..2]), Some(vec![0]));
+        assert_eq!(f.rows(&Page::Playlist("b".into()), &tracks), Some(vec![0, 1, 3].into()));
+        assert_eq!(f.rows(&page, &songs()[..2]), Some(vec![0].into()));
     }
 
     fn sorted(sort: Sort, query: &str, tracks: &[Track]) -> Option<Vec<usize>> {
         let page = Page::Playlist("a".into());
         let mut f = ListFind { page: Some(page.clone()), query: query.into(), ..Default::default() };
         f.set_sort(&page, sort);
-        f.rows(&page, tracks)
+        f.rows(&page, tracks).map(|rows| rows.to_vec())
     }
 
     #[test]
@@ -577,7 +592,7 @@ mod tests {
         assert_eq!(f.rows(&page, &songs()), None);
         assert!(!f.reordered(&page));
         f.hold(&page, false);
-        assert_eq!(f.rows(&page, &songs()), Some(vec![0, 3, 1, 2]));
+        assert_eq!(f.rows(&page, &songs()), Some(vec![0, 3, 1, 2].into()));
     }
 
     #[test]

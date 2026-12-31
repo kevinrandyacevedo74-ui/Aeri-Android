@@ -596,6 +596,8 @@ settings-downloads-and-counting = { $count ->
 }
 settings-counting-downloads = Downloads werden gezählt…
 
+settings-android-note-white = Note auf Weiß
+settings-android-note-black = Note auf Schwarz
 settings-android-icon = App-Symbol auf dem Startbildschirm und in der App-Liste ändern.
 
 settings-android-icon-error = Symbol konnte nicht geändert werden.

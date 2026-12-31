@@ -593,6 +593,8 @@ settings-about-fonts-credit = Inter, DM Sans, Google सैन्स फ्ल�
 settings-downloads-and-counting = अब तक { $shown } डाउनलोड
 settings-counting-downloads = डाउनलोड की गिनती हो रही है...
 
+settings-android-note-white = सफ़ेद पर सुर
+settings-android-note-black = काले पर सुर
 settings-android-icon = होम स्क्रीन और ऐप सूची में आइकन बदलें।
 
 settings-android-icon-error = आइकन नहीं बदला जा सका।

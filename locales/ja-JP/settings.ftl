@@ -711,6 +711,8 @@ settings-sing-remove = 削除
 settings-sing-removed = Sing のダウンロードデータを削除しました
 settings-sing-remove-failed = Sing のダウンロードデータの一部を削除できませんでした：{ $error }
 
+settings-android-note-white = 白地の音符
+settings-android-note-black = 黒地の音符
 settings-android-icon = ホーム画面とアプリ一覧のアイコンを変更します。
 
 settings-android-icon-error = アイコンを変更できませんでした。
