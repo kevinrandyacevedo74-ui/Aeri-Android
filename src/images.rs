@@ -720,3 +720,32 @@ pub fn android_art(backend: &Backend, id: String, url: Option<String>, key: Stri
         }
     });
 }
+
+// Use the same source and palette for a downloaded song with or without a network.
+// Keep disk access and decoding on the backend's blocking pool.
+#[cfg(target_os = "android")]
+pub(crate) fn local_art(root: &std::path::Path, id: &str, alternate: Option<&str>, url: Option<&str>, offline: bool) -> Option<crate::art::Art> {
+    let mut downloaded = None;
+    for key in std::iter::once(id).chain(alternate) {
+        if crate::downloads::cover_path(key).is_some() {
+            downloaded.get_or_insert(key);
+            if let Some(bytes) = crate::downloads::cover(key) && let Ok(art) = crate::art::process(&bytes) {
+                return Some(art);
+            }
+        }
+    }
+    if !offline && downloaded.is_none() {
+        return None;
+    }
+    // An older download may have only the cached player or notification image.
+    let url = url?;
+    let dir = root.join("thumbs");
+    crate::android::covers::cached(url, |uri| {
+        let bytes = crate::android::covers::read(&disk_path(&dir, uri))?;
+        let art = crate::art::process(&bytes).ok()?;
+        if let Some(key) = downloaded {
+            crate::downloads::remember_cover(key, &bytes);
+        }
+        Some(art)
+    })
+}

@@ -41,6 +41,14 @@ pub static ALL: &[Variant] = &[
     variant!("duet", || crate::tr!("settings-app-icon-duet")),
     variant!("kawarp", || crate::tr!("settings-app-icon-warp")),
     variant!("fluent", || "Fluent"),
+    #[cfg(target_os = "android")]
+    variant!("aurora", || "Aurora"),
+    #[cfg(target_os = "android")]
+    variant!("orbit", || "Orbit"),
+    #[cfg(target_os = "android")]
+    variant!("pulse", || "Pulse"),
+    #[cfg(target_os = "android")]
+    variant!("prisma", || "Prisma"),
 ];
 
 /// Where the website serves the icons' badges (`site/badge`).

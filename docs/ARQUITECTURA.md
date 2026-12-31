@@ -50,6 +50,12 @@ El editor envía el texto completo y los dos extremos de la selección UTF-16 en
 - [ytm_pages](../src/ytm_pages.rs) interpreta las respuestas de secciones y los comandos de continuación. El cliente descarta las respuestas de paginación que ya no corresponden al token solicitado.
 - En imagen en imagen, la pausa de Android permite dibujar si la actividad aún está iniciada y la superficie sigue disponible. [mini](../src/ui/mini.rs) encaja la imagen completa en la ventana y vuelve a calcular su proporción al cambiar el vídeo.
 
+### Tema e icono de inicio
+
+Android comunica el modo de la interfaz al arrancar, al reanudar la actividad y al cambiar la configuración. Rust conserva los bits del modo nocturno y solicita un redibujado solo cuando cambian. La selección manual mantiene su prioridad. Las barras del sistema siguen el contraste de la vista visible.
+
+Los catorce accesos alternativos pasan por IconEntry, una actividad transitoria que abre AeriActivity en su propia tarea. El reproductor nunca depende del nombre del acceso elegido. En Android 13 y posteriores el gestor de paquetes cambia los accesos en bloque. En versiones anteriores se comprueba el nuevo acceso antes de desactivar el anterior.
+
 ## Cuando la actividad está en segundo plano
 
 El adaptador incorpora una llamada en el [bucle de Android de winit](../vendor/winit/src/platform_impl/android/mod.rs). [NativePlayer](../src/ui/android_player.rs) atiende los canales de audio, red y sesión en el hilo propietario de la aplicación aunque la ventana esté suspendida. Los eventos despiertan el bucle nativo. Los temporizadores de reproducción determinan cuánto puede esperar si no hay eventos.
@@ -85,6 +91,10 @@ En Android, [la salida PCM](../src/android/pcm.rs) mantiene una reserva acotada 
 [MusicTree](../android/java/app/aerimusic/android/MusicTree.java) solicita el acceso de lectura y escritura mediante el selector de directorios del sistema. El permiso se conserva para reproducir los documentos anteriores al cambiar de destino. Android decide qué ubicaciones se pueden autorizar. Aeri usa el formato original de mejor calidad disponible. La cola procesa una pista a la vez y da prioridad al audio en curso.
 
 El escritor original prepara el archivo temporal con las etiquetas y la portada. [El puente de documentos](../src/android/music.rs) publica el archivo en el directorio elegido y guarda una referencia privada a su URI. Las letras se conservan por separado para escucharlas sin conexión. El reproductor abre el descriptor del proveedor y también admite los archivos privados de versiones anteriores. Los APK de actualización tienen un flujo independiente.
+
+### Colores del reproductor
+
+Para una descarga, el reproductor busca primero la portada local de la pista de la cola o de su versión de audio. Si falta, prueba las miniaturas de la caché y conserva una copia recuperada junto a los datos de la descarga. La lectura y el cálculo del fondo, el brillo y el acento se hacen fuera del hilo de interfaz. La respuesta lleva el identificador de la pista de la cola para descartar resultados tardíos.
 
 ### Playlists sin conexión
 

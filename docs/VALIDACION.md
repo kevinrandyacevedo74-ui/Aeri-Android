@@ -1,13 +1,13 @@
-# Verificación de Aeri Android 10.2
+# Verificación de Aeri Android 10.3
 
 El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py actual.apk anterior.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
 
 | Área | Qué se comprueba |
 | --- | --- |
-| Interfaz, eventos y servicios de música | 54 pruebas de limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
-| Cola y modelo | 79 pruebas del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
+| Interfaz, eventos y servicios de música | 55 pruebas de modo del sistema, limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
+| Cola y modelo | 80 pruebas de recuperación de miniaturas, del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
-| Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección de diez iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
+| Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección y reapertura con catorce iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
 | Red y actualizaciones | 668 comprobaciones Java de frecuencia de audio, reanudación de descargas, transporte, validación, consentimiento, carpetas, límites, versión, URL, SHA-256, compatibilidad y decisión de firma. Además se simula la conexión inicial sin red, la validación de Wi-Fi, el cambio a datos móviles y la persistencia de la preferencia de ahorro. |
 | Idiomas | Correspondencia de 31 recursos nativos y 16 mensajes específicos en 23 idiomas. Presencia de las 1.899 claves en español y comprobación de sus variables. |
 | Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y segmentos de 16 KiB. |
@@ -24,14 +24,20 @@ Cuatro pruebas comprueban los límites de precarga con datos móviles, la priori
 
 Se simulan salidas multimedia de 44,1 y 48 kHz, frecuencias no declaradas y formatos de voz. La prueba de reserva comprueba ambos canales antes y después de la interrupción, incluidas las rampas de 2 ms. Para el APK se comprueban respuestas completas y parciales, rangos incorrectos, pérdida de red, contenido incompleto, bytes sobrantes y archivos alterados.
 
-El verificador compara la firma del APK con las de las versiones móviles 8.0.0, 9.0.0 y 10.1.0 y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
+El verificador compara la firma del APK con las de las versiones móviles 8.0.0, 9.0.0 y 10.2.0 y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
 
 Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validación-pendiente-en-dispositivo), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 
 
 Las pruebas de [listas locales](../src/ui/offline_store.rs) cubren el guardado y la carga tras reiniciar, la lectura del formato anterior, los archivos dañados y la separación de cuentas y canales. Una prueba de [cola](../android/tests/layout/queue.rs) lee una lista con una pista repetida, empieza desde dos posiciones distintas y avanza hasta el final. También se verifica el acceso por el identificador habitual, el orden de la barra lateral y la exclusión de listas incompletas. Son pruebas con datos sintéticos.
 
-## Pruebas manuales de la versión 10.2
+## Pruebas manuales de la versión 10.3
+
+- En **Ajustes → Temas → Modo**, elige **Sistema** y cambia el modo de Android con Aeri abierta y en segundo plano. Comprueba las páginas y el contraste del reloj. Repite con **Claro** y **Oscuro** fijos.
+- Actualiza con un icono alternativo activo. Mientras suena una canción, elige otro icono y comprueba que la cola siga avanzando. Vuelve al inicio, abre desde el nuevo icono, cierra la tarea y vuelve a entrar. Repite con el clásico. Comprueba que solo quede un acceso en el cajón de aplicaciones.
+- Descarga dos pistas con portadas de colores distintos. Con el fondo y el acento derivados de la portada, compara cada pista con y sin conexión tras reiniciar. Alterna rápidamente entre las dos y comprueba que el fondo corresponde a la última selección. Prueba también una pista sin imagen.
+
+## Pruebas de regresión
 
 - En Huawei y en otro dispositivo, comprueba que la pantalla muestre versión y tamaño. Prueba la cancelación, la reanudación, la denegación del permiso y el retorno desde Ajustes. Confirma que al pasar a datos móviles se detiene la descarga. Comprueba tanto la confirmación por sesión como la entrega por URI en sistemas compatibles.
 - Abre una playlist, pega una búsqueda con acentos y emoji, borra un fragmento y luego todo. Comprueba después de cada cambio el texto, el cursor y las filas visibles. Repite con otro teclado.
@@ -46,7 +52,7 @@ Las pruebas de [listas locales](../src/ui/offline_store.rs) cubren el guardado y
 - Compara una misma pista autorizada por altavoz, A2DP y Bluetooth LE donde esté disponible. Alterna entre canciones, pausa, reanuda, cambia de salida y comprueba la sincronización del vídeo con y sin ecualizador.
 - Abre la publicación desde Actualizaciones y desde el aviso. Con una versión posterior disponible, corta el Wi-Fi durante la descarga, vuelve a comprobarla y revisa el porcentaje. Prueba el regreso desde el permiso de instalación y la cancelación.
 
-- Con el mismo teléfono, brillo, volumen, señal y estado de caché, compara las versiones 10.1.0 y 10.2.0. Repite una lista completa y otra con saltos frecuentes. Anota los bytes móviles por aplicación, el consumo de batería, la temperatura y los cortes de audio. Repite con Wi-Fi y cambia de red durante una pista.
+- Con el mismo teléfono, brillo, volumen, señal y estado de caché, compara las versiones 10.2.0 y 10.3.0. Repite una lista completa y otra con saltos frecuentes. Anota los bytes móviles por aplicación, el consumo de batería, la temperatura y los cortes de audio. Repite con Wi-Fi y cambia de red durante una pista.
 - Bloquea la pantalla mientras ves vídeo, vuelve a la aplicación y comprueba el vídeo y el audio. Repite con PiP visible y con el visualizador. Pausa durante más de cinco segundos y reanuda desde la notificación. Comprueba también la salida Bluetooth y el cambio automático de canción.
 
 - Con el filtro de una playlist junto al teclado, selecciona una palabra, desplázate y comprueba que puedes seguir escribiendo, copiar y pegar. Repite en horizontal, con teclado flotante y en tablet.

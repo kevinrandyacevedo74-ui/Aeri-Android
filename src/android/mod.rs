@@ -8,6 +8,12 @@ pub mod playlist;
 pub mod video_cache;
 pub(crate) mod policy;
 
+static UI_MODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+pub fn system_light() -> Option<bool> {
+    policy::system_light(UI_MODE.load(std::sync::atomic::Ordering::Relaxed))
+}
+
 pub static SAVE_NOW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static HIDE_SEARCH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -61,6 +67,9 @@ fn android_main(app: AndroidApp) {
         }
     };
     *HOST.lock().unwrap() = Some(std::sync::Arc::new(host));
+    if let Ok(value) = call("ui-mode", "") && let Ok(mode) = value.parse::<u8>() {
+        UI_MODE.store(mode, std::sync::atomic::Ordering::Relaxed);
+    }
     if let Err(e) = crate::main(app) {
         log::error!("Android: {e}");
     }
@@ -123,6 +132,12 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_command(
     let Ok(event) = env.get_string(&event) else { return };
     let event = String::from(event);
     let ev = match event.as_str() {
+        "ui-mode" => {
+            if UI_MODE.swap(at as u8, std::sync::atomic::Ordering::Relaxed) != at as u8 {
+                wake();
+            }
+            return;
+        }
         "save-state" => {
             SAVE_NOW.store(true, std::sync::atomic::Ordering::Release);
             wake();

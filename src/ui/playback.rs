@@ -359,7 +359,12 @@ impl App {
         }
         // Asked for without a cover too: the answer takes the song before's colours away.
         let (key, url) = (track.id.clone(), backend::art_url(track));
-        self.backend.request(Req::Art { key, url });
+        self.backend.request(Req::Art {
+            #[cfg(target_os = "android")]
+            alternate: self.playing_id().filter(|id| *id != key.as_str()).map(str::to_owned),
+            key,
+            url,
+        });
     }
 
     pub(super) fn play_list(&mut self, tracks: Vec<Track>, start: usize) {

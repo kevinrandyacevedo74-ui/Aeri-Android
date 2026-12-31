@@ -914,7 +914,7 @@ fn file_of(id: &str) -> Option<PathBuf> {
 // Artwork is independent of the thumbnail cache and of the provider's ability
 // to seek in a SAF document. A video's song and the video share one picture.
 #[cfg(target_os = "android")]
-fn cover_path(id: &str) -> Option<PathBuf> {
+pub(crate) fn cover_path(id: &str) -> Option<PathBuf> {
     let st = STATE.read().unwrap();
     let id = if st.index.contains_key(id) && !st.gone.contains(id) { id } else {
         st.by_video.get(id)?.iter().find(|s| !st.gone.contains(*s) && st.index.contains_key(*s))?

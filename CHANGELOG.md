@@ -1,5 +1,12 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.3.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.3.0-android.23)
+
+- **Tema del dispositivo.** Elige **Ajustes → Temas → Modo → Sistema**. Aeri lee el modo claro u oscuro al iniciarse, al volver a la aplicación y cuando Android cambia de tema. Las opciones **Claro** y **Oscuro** siguen disponibles.
+- **Cambio de icono.** El acceso de la pantalla de inicio se gestiona por separado del reproductor. Al abrir Aeri se comprueba qué icono está activo en Android.
+- **Colores sin conexión.** Las canciones descargadas usan la misma carátula local para calcular el fondo y el acento con y sin conexión. Si falta la portada de una descarga anterior, Aeri intenta recuperarla del archivo de audio o de las miniaturas guardadas.
+- **Cuatro iconos nuevos.** Aurora, Orbit, Pulse y Prisma se suman a las diez opciones anteriores en **Ajustes → Icono de la app**.
+
 ## [Aeri Android 10.2.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.2.0-android.22)
 
 - **Carátulas sin conexión.** Aeri guarda la imagen disponible con los datos privados de cada descarga y la usa también en el reproductor y en la notificación. Para descargas anteriores, intenta recuperar la carátula incrustada al reproducir. Si falta, reproduce la pista una vez con conexión para que Aeri pueda guardar la imagen disponible.

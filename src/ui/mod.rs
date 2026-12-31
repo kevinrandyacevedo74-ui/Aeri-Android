@@ -1369,7 +1369,8 @@ impl App {
         let sing_model = get("sing_model");
         let app_icon = crate::appicon::load(backend.data_dir());
         #[cfg(target_os = "android")]
-        crate::android::send("launcher", app_icon);
+        let app_icon = crate::android::call("launcher-current", app_icon).ok()
+            .filter(|id| !id.is_empty()).map(|id| crate::appicon::get(&id).id).unwrap_or(app_icon);
         let offline_playlist_scope = backend.playlist_cache_scope();
         let offline_playlists = offline_playlists::Snapshots::load(backend.data_dir(), offline_playlist_scope.as_ref());
         let wgpu_renderer = crate::renderer::load(backend.data_dir()) == crate::renderer::Renderer::Wgpu;
@@ -1377,6 +1378,7 @@ impl App {
         // Updates reinstall the shortcuts. The installer gives them the chosen icon, but
         // one from before it did, or run as another (admin) account, doesn't, and an
         // all-users install gives them the icon of whoever ran it.
+        #[cfg(not(target_os = "android"))]
         crate::appicon::sync_shortcuts_at_launch(app_icon, backend.data_dir());
         crate::downloads::init(
             backend.data_dir(),
@@ -3029,6 +3031,14 @@ impl eframe::App for App {
         theme::set_file_theme(&ctx, self.file_theme());
         let light = self.light_pages(&ctx) && !self.fullscreen;
         let bar_light = light && np < 0.5;
+        #[cfg(target_os = "android")]
+        {
+            let id = egui::Id::unique("android-bars-light");
+            if ctx.data(|d| d.get_temp::<bool>(id)) != Some(bar_light) {
+                ctx.data_mut(|d| d.insert_temp(id, bar_light));
+                crate::android::send("bar-light", if bar_light { "1" } else { "0" });
+            }
+        }
         theme::set_mode(&ctx, light);
         // The mini player, or nothing but the background while the window changes size.
         let layout = self.mini.layout(&ctx);
@@ -3111,7 +3121,7 @@ impl eframe::App for App {
         #[cfg(target_os = "android")]
         let ui = {
             let viewport = ctx.viewport_rect();
-            if screen.top() > viewport.top() {
+            if !bar_light && screen.top() > viewport.top() {
                 // Keep the system clock readable even over light cover art.
                 ui.painter().rect_filled(viewport.with_max_y(screen.top()), 0.0, theme::shade(0.42));
             }

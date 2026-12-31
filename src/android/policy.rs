@@ -94,3 +94,22 @@ pub fn playback_window(mobile: bool, playing: bool, own: bool, hls: bool) -> Opt
 pub fn near_reader(block: usize, readers: &[(u64, usize)], count: usize) -> bool {
     readers.iter().any(|&(_, at)| block >= at && block - at < count)
 }
+
+// Android Configuration.UI_MODE_NIGHT_MASK. Undefined falls back to egui.
+pub fn system_light(ui_mode: u8) -> Option<bool> {
+    match ui_mode & 0x30 {
+        0x10 => Some(true),
+        0x20 => Some(false),
+        _ => None,
+    }
+}
+
+#[test]
+fn follows_android_night_bits_independently_of_device_type() {
+    for kind in 0..16 {
+        assert_eq!(system_light(0x10 | kind), Some(true));
+        assert_eq!(system_light(0x20 | kind), Some(false));
+        assert_eq!(system_light(kind), None);
+        assert_eq!(system_light(0x30 | kind), None);
+    }
+}

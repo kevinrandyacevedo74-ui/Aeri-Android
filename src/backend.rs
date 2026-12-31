@@ -118,7 +118,12 @@ pub enum Req {
     LyricsExtras { video_id: String, source: String, lines: Vec<String>, lang: Option<String>, target: String, translate: bool, generation: u64 },
     /// Process cover art for the background; `key` is echoed back. `None`: the song has
     /// no cover (answered at once, with none).
-    Art { key: String, url: Option<String> },
+    Art {
+        key: String,
+        url: Option<String>,
+        #[cfg(target_os = "android")]
+        alternate: Option<String>,
+    },
     /// Radio seeded from a track (`seed`, its id); appended to the queue. `song_of`: the
     /// track, when it's a music video to play as its song: the song's radio is asked for.
     /// `mix`: a list's own mix to take the radio from instead of the seed's (see `ytm::radio`).
@@ -2084,14 +2089,22 @@ impl Backend {
                     let Some(extras) = self.translate.extras(&key, &lines, lang.as_deref(), &target, translate).await else { return Ok(None) };
                     Resp::LyricsExtras { video_id, source, target, extras, generation }
                 }
-                Req::Art { key, url } => {
+                Req::Art {
+                    key, url,
+                    #[cfg(target_os = "android")]
+                    alternate,
+                } => {
                     let fetched = async {
                         #[cfg(target_os = "android")]
-                        if crate::android::network::disconnected() || url.is_none() {
-                            let id = key.clone();
-                            return tokio::task::spawn_blocking(move || {
-                                crate::downloads::cover(&id).map(|bytes| crate::art::process(&bytes)).transpose()
+                        {
+                            let offline = crate::android::network::disconnected();
+                            let (root, id, uri) = (self.data_dir().to_owned(), key.clone(), url.clone());
+                            let local = tokio::task::spawn_blocking(move || {
+                                crate::images::local_art(&root, &id, alternate.as_deref(), uri.as_deref(), offline)
                             }).await?;
+                            if local.is_some() || offline {
+                                return Ok(local);
+                            }
                         }
                         let Some(url) = url else { return Ok(None) };
                         // The backdrop is a 64 px blur; fetch near that, not the 544 px art.

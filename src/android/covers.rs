@@ -22,9 +22,40 @@ pub fn read(file: &Path) -> Option<Vec<u8>> {
     supported(&bytes).then_some(bytes)
 }
 
+/// Old installs may have cached only a player, list or backdrop image. Start
+/// with the notification size, then try the other sizes used by the player.
+pub fn cached<T>(url: &str, mut decode: impl FnMut(&str) -> Option<T>) -> Option<T> {
+    if let Some(value) = decode(url) {
+        return Some(value);
+    }
+    for px in [720, 960, 1200, 360, 240, 180, 128, 120, 60] {
+        let uri = crate::model::sized(url, px);
+        if uri == url {
+            // This host does not support size parameters.
+            break;
+        }
+        if let Some(value) = decode(&uri) {
+            return Some(value);
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cache_falls_back_to_player_and_list_sizes_without_repeating_static_urls() {
+        let url = "https://lh3.googleusercontent.com/a=w544-h544-l90-rj";
+        for size in [544, 720, 960, 1200, 360, 240, 180, 128, 120, 60] {
+            let saved = crate::model::sized(url, size);
+            assert_eq!(cached(url, |uri| (uri == saved).then_some(size)), Some(size));
+        }
+        let mut reads = 0;
+        assert_eq!(cached("file", |_| { reads += 1; None::<u32> }), None);
+        assert_eq!(reads, 1);
+    }
 
     #[test]
     fn artwork_survives_thumbnail_eviction_and_rejects_partial_images() {

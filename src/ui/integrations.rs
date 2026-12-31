@@ -369,23 +369,28 @@ impl App {
             return;
         }
         self.app_icon = id;
-        let v = crate::appicon::get(id);
         crate::appicon::save(self.backend.data_dir(), id);
-        if cfg!(windows) {
-            crate::appicon::set_window_icon(v);
-        } else if let Some(icon) = v.icon_data() {
-            // winit ignores the window icon on macOS; the Dock takes the application's.
-            #[cfg(target_os = "macos")]
-            {
-                let _ = ctx;
-                crate::dock_icon::set(&icon);
+        #[cfg(target_os = "android")]
+        ctx.request_repaint();
+        #[cfg(not(target_os = "android"))]
+        {
+            let v = crate::appicon::get(id);
+            if cfg!(windows) {
+                crate::appicon::set_window_icon(v);
+            } else if let Some(icon) = v.icon_data() {
+                // winit ignores the window icon on macOS; the Dock takes the application's.
+                #[cfg(target_os = "macos")]
+                {
+                    let _ = ctx;
+                    crate::dock_icon::set(&icon);
+                }
+                #[cfg(not(target_os = "macos"))]
+                ctx.send_viewport_cmd(egui::ViewportCommand::Icon(Some(std::sync::Arc::new(icon))));
             }
-            #[cfg(not(target_os = "macos"))]
-            ctx.send_viewport_cmd(egui::ViewportCommand::Icon(Some(std::sync::Arc::new(icon))));
+            crate::appicon::sync_shortcuts(id, self.backend.data_dir());
+            // `tray_window` makes it again with the new icon.
+            self.tray = None;
         }
-        crate::appicon::sync_shortcuts(id, self.backend.data_dir());
-        // `tray_window` makes it again with the new icon.
-        self.tray = None;
         log::info!("app icon: {id}");
     }
 

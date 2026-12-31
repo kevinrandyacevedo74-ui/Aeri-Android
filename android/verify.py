@@ -46,7 +46,7 @@ def check_elf(elf):
 sp.run([tools / "apksigner", "verify", "--verbose", apk], check=True)
 sp.run([tools / "zipalign", "-c", "-P", "16", "4", apk], check=True)
 manifest = sp.check_output([tools / "aapt", "dump", "badging", apk], text=True)
-for entry in ("package: name='app.aerimusic.android' versionCode='22' versionName='10.2.0-android.22'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
+for entry in ("package: name='app.aerimusic.android' versionCode='23' versionName='10.3.0-android.23'", "sdkVersion:'28'", "targetSdkVersion:'35'", "native-code: 'arm64-v8a'",
               "uses-permission: name='android.permission.RECORD_AUDIO'",
               "uses-feature-not-required: name='android.hardware.microphone'",
               "uses-permission: name='android.permission.INTERNET'"):
@@ -61,7 +61,7 @@ for entry in ("android.permission.ACCESS_NETWORK_STATE", "android.permission.REC
 for entry in ("android.permission.MANAGE_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"):
     require(entry not in tree, "Unexpected storage permission " + entry)
 def component(name):
-    block = next((b for b in tree.split("      E: ") if f'=".{name}"' in b), None)
+    block = next((b for b in tree.split("\n      E: ") if f'=".{name}"' in b), None)
     require(block is not None, "Missing " + name)
     return block
 
@@ -74,14 +74,22 @@ require(private in component("UpdateFile") and private in component("UpdateActiv
 require("android.permission.BIND_JOB_SERVICE" in component("UpdateJob") and ":updates" in component("UpdateJob"),
         "Update job must be isolated from playback")
 print("Task removal and private update components OK", flush=True)
+entry = component("IconEntry")
+require(private in entry and 'android:taskAffinity(0x01010012)=""' in entry
+        and "android:noHistory(0x0101022d)=(type 0x12)0xffffffff" in entry,
+        "The transient icon entry must be private and separate from playback")
+mode = re.search(r"android:configChanges\(.*?\)=\(type 0x1[01]\)(0x[0-9a-f]+)", component("AeriActivity"))
+require(mode and int(mode[1], 16) & 0x200, "Activity must handle uiMode changes")
+require('"android.app.lib_name"' in component("AeriActivity") and '"aeri"' in component("AeriActivity"),
+        "Missing native library on stable playback activity")
 aliases = [block.split("\n      E: ")[0] for block in tree.split("      E: activity-alias ")[1:]]
-ids = "classic official smilering gear wave vinyl lyrics duet kawarp fluent".split()
+ids = "classic official smilering gear wave vinyl lyrics duet kawarp fluent aurora orbit pulse prisma".split()
 require(len(aliases) == len(ids), "Unexpected launcher alias count")
 icons = set()
 for variant in ids:
     block = next((b for b in aliases if f'".Launcher_{variant}"' in b), "")
-    for entry in ('".AeriActivity"', '"android.intent.action.MAIN"', '"android.intent.category.LAUNCHER"',
-                  '"android.app.lib_name"', '"aeri"', "android:exported(0x01010010)=(type 0x12)0xffffffff"):
+    for entry in ('".IconEntry"', '"android.intent.action.MAIN"', '"android.intent.category.LAUNCHER"',
+                  "android:exported(0x01010010)=(type 0x12)0xffffffff"):
         require(entry in block, f"Missing launcher entry {entry} for {variant}")
     enabled = "0xffffffff" if variant == "classic" else "0x0"
     require("android:enabled(0x0101000e)=(type 0x12)" + enabled in block, "Invalid default launcher " + variant)
@@ -93,7 +101,7 @@ for path in sys.argv[2:]:
     previous = Path(path)
     old_manifest = sp.check_output([tools / "aapt", "dump", "badging", previous], text=True)
     version = re.search(r"package: name='app\.aerimusic\.android' versionCode='([0-9]+)'", old_manifest)
-    require(version and int(version[1]) < 22, "Expected an older Android build")
+    require(version and int(version[1]) < 23, "Expected an older Android build")
 
     def certificate(path):
         info = sp.check_output([tools / "apksigner", "verify", "--print-certs", path], text=True)
@@ -101,7 +109,7 @@ for path in sys.argv[2:]:
 
     current = certificate(apk)
     require(len(current) == 1 and current == certificate(previous), "APK certificate mismatch")
-    print(f"app.aerimusic.android · versionCode {version[1]} → 22 · same certificate SHA-256", current[0], flush=True)
+    print(f"app.aerimusic.android · versionCode {version[1]} → 23 · same certificate SHA-256", current[0], flush=True)
 
 with TemporaryDirectory() as tmp:
     with ZipFile(apk) as package:
@@ -116,7 +124,7 @@ with TemporaryDirectory() as tmp:
     methods.update("Java_app_aerimusic_android_AeriActivity_" + name for name in ("command", "edit", "label", "insets"))
     require(not methods - native, f"Missing JNI exports: {methods - native}")
     classes = sp.check_output([tools / "dexdump", dex], text=True)
-    for name in ("PlaylistEditor", "AppLanguage", "InstallResult", "Route", "Connections", "Folder", "UpdateJob", "UpdateActivity", "Release", "Updates", "UpdateFile", "AeriActivity", "AeriActivity$Microphone", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
+    for name in ("PlaylistEditor", "AppLanguage", "InstallResult", "Route", "Connections", "Folder", "UpdateJob", "UpdateActivity", "Release", "Updates", "UpdateFile", "AeriActivity", "AeriActivity$Microphone", "IconEntry", "Launcher", "Launcher$Batch", "Playback", "Vault", "Keyboard", "Documents", "Avc", "Edges", "SafeArea", "ArtworkSlot", "SessionState"):
         require("Lapp/aerimusic/android/" + name + ";" in classes, "Missing class " + name)
     signatures = {
         "onStartJob": "(Landroid/app/job/JobParameters;)Z",
@@ -133,6 +141,9 @@ with TemporaryDirectory() as tmp:
         "close": "()V",
         "onRequestPermissionsResult": "(I[Ljava/lang/String;[I)V",
         "onPictureInPictureModeChanged": "(ZLandroid/content/res/Configuration;)V",
+        "nightMode": "()I",
+        "light": "(Z)V",
+        "current": "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
         "select": "(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;",
         "command": "(Ljava/lang/String;J)V",
         "onSkipToPrevious": "()V",

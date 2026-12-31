@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="berry" x1=".15" x2=".85" y2="1">
+      <stop stop-color="#ff7b5d"/><stop offset=".55" stop-color="#ff3058"/><stop offset="1" stop-color="#b4176a"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#berry)"/>
+  <path d="M51 130H78L102 65 139 190 165 98 179 130H205" fill="none" stroke="#fff8f1" stroke-width="18" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

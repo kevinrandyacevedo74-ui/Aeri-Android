@@ -35,6 +35,7 @@ public final class AeriActivity extends NativeActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        command("ui-mode", nightMode());
         foreground = true;
         connections.resume();
         if (voiceAfterResume) {
@@ -209,6 +210,7 @@ public final class AeriActivity extends NativeActivity {
 
     @Override public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
+        command("ui-mode", config.uiMode & Configuration.UI_MODE_NIGHT_MASK);
         getWindow().getDecorView().requestApplyInsets();
     }
 
@@ -259,6 +261,10 @@ public final class AeriActivity extends NativeActivity {
         return MediaRate.choose(preferred, null);
     }
 
+    private int nightMode() {
+        return getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+    }
+
     public String request(String op, String arg) throws Exception {
         switch (op) {
             case "media-rate": return mediaRate();
@@ -276,6 +282,8 @@ public final class AeriActivity extends NativeActivity {
             case "music-exists": return music.exists(arg) ? "1" : "0";
             case "music-delete": music.delete(arg); return "";
             case "music-browse": main.post(() -> music.browse(arg)); return "";
+            case "ui-mode": return Integer.toString(nightMode());
+            case "launcher-current": return Launcher.current(this, arg);
             case "launcher": return Launcher.select(this, arg);
             case "mic-access":
                 if (allowed()) return foreground ? "ok" : "inactive";
@@ -342,6 +350,7 @@ public final class AeriActivity extends NativeActivity {
                 case "playlist-field": filter.place(arg); break;
                 case "playlist-close": filter.close(); break;
                 case "keyboard": keyboard.show(arg); break;
+                case "bar-light": edges.light(arg.equals("1")); break;
                 case "fullscreen": fullscreen(arg.equals("1")); break;
                 case "awake":
                     if (arg.equals("1")) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -367,7 +376,7 @@ public final class AeriActivity extends NativeActivity {
             if (on) bars.hide(WindowInsets.Type.systemBars());
             else bars.show(WindowInsets.Type.systemBars());
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(Edges.LAYOUT | (on ?
+            getWindow().getDecorView().setSystemUiVisibility(Edges.LAYOUT | edges.lightFlags() | (on ?
                 View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                     | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY : View.SYSTEM_UI_FLAG_VISIBLE));
         }

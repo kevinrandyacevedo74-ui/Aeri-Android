@@ -1,12 +1,13 @@
-# Aeri para Android · Versión 10.2
+# Aeri para Android · Versión 10.3
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
 ## Novedades
 
-- **Carátulas sin conexión.** Aeri guarda la imagen disponible con los datos privados de cada descarga y la usa también en el reproductor y en la notificación. Para descargas anteriores, intenta recuperar la carátula incrustada al reproducir. Si falta, reproduce la pista una vez con conexión para que Aeri pueda guardar la imagen disponible.
-- **Actualizaciones en Huawei y otros dispositivos Android.** En **Ajustes → Acerca de → Actualizaciones → Comprobar ahora**, revisa la versión y el tamaño. Pulsa **Descargar** para ver el progreso. Cuando Aeri termine de verificar el APK, pulsa **Instalar actualización** y confirma en Android. Si el sistema lo solicita, autoriza la instalación desde Aeri. Se requiere Wi-Fi.
-- **Buscador de playlists.** El texto, el cursor y los resultados se actualizan juntos al escribir, pegar, borrar una selección o vaciar el campo.
+- **Tema del dispositivo.** Elige **Ajustes → Temas → Modo → Sistema**. Aeri lee el modo claro u oscuro al iniciarse, al volver a la aplicación y cuando Android cambia de tema. Las opciones **Claro** y **Oscuro** siguen disponibles.
+- **Cambio de icono.** El acceso de la pantalla de inicio se gestiona por separado del reproductor. Al abrir Aeri se comprueba qué icono está activo en Android.
+- **Colores sin conexión.** Las canciones descargadas usan la misma carátula local para calcular el fondo y el acento con y sin conexión. Si falta la portada de una descarga anterior, Aeri intenta recuperarla del archivo de audio o de las miniaturas guardadas.
+- **Cuatro iconos nuevos.** Aurora, Orbit, Pulse y Prisma se suman a las diez opciones anteriores en **Ajustes → Icono de la app**.
 
 ## Playlists sin conexión
 
@@ -61,6 +62,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 10.0.0 | `10.0.0-android.20` | 20 |
 | 10.1.0 | `10.1.0-android.21` | 21 |
 | 10.2.0 | `10.2.0-android.22` | 22 |
+| 10.3.0 | `10.3.0-android.23` | 23 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 

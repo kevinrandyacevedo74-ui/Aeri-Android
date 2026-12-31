@@ -43,7 +43,31 @@ final class Edges {
         refresh();
     }
 
+    private boolean light;
+
+    int lightFlags() {
+        if (!light) return 0;
+        return View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR |
+            (Build.VERSION.SDK_INT >= 29 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+    }
+
+    void light(boolean value) {
+        light = value;
+        Window window = activity.getWindow();
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController bars = window.getInsetsController();
+            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS |
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (bars != null) bars.setSystemBarsAppearance(light ? mask : 0, mask);
+        } else {
+            View decor = window.getDecorView();
+            int mask = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            decor.setSystemUiVisibility((decor.getSystemUiVisibility() & ~mask) | lightFlags());
+        }
+    }
+
     void refresh() {
+        light(light);
         View decor = activity.getWindow().getDecorView();
         WindowInsets current = decor.getRootWindowInsets();
         if (current != null) update(current);
