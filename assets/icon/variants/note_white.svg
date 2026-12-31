@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <rect width="256" height="256" rx="58" fill="#FFFFFF"/>
-  <path fill="#F3152D" d="M117 155V57C117 48 126 43 134 48L176 73C193 83 199 99 196 117C195 124 189 126 183 121L142 96V174C142 195 119 213 93 213C72 213 58 201 58 185C58 163 85 145 117 155Z"/>
+  <g fill="#F3152D">
+    <path d="M90 185V66L205 43V163H190V78L105 95V185Z"/>
+    <ellipse cx="72" cy="187" rx="35" ry="23" transform="rotate(-24 72 187)"/>
+    <ellipse cx="172" cy="165" rx="35" ry="23" transform="rotate(-24 172 165)"/>
+  </g>
 </svg>

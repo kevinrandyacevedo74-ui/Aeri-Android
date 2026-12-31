@@ -592,6 +592,8 @@ settings-counting-downloads = 正在计算下载量...
 
 settings-android-note-white = 白底音符
 settings-android-note-black = 黑底音符
+settings-android-white-on-red = 红底白音符
+settings-android-black-on-red = 红底黑音符
 settings-android-icon = 更改主屏幕和应用列表中的图标。
 
 settings-android-icon-error = 无法更改图标。

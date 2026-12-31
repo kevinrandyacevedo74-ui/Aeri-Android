@@ -1216,19 +1216,6 @@ fn search(app: &mut App, ui: &mut Ui, q: &str, now: f64) {
     let tracks: Vec<&Track> = r.tracks.iter().filter(|t| rows.shows(t)).collect();
     let videos: Vec<&Track> = r.videos.iter().filter(|t| rows.shows(t)).collect();
     let episodes: Vec<&Track> = r.episodes.iter().filter(|t| rows.shows(t)).collect();
-    // A list whose rows are all hidden (explicit ones, say) can still have more to show.
-    let more = r.tracks_more.is_some() || r.videos_more.is_some();
-    if !more && tracks.is_empty() && videos.is_empty() && r.artists.is_empty() && r.albums.is_empty() && r.playlists.is_empty() && r.community.is_empty() && r.podcasts.is_empty() && episodes.is_empty() {
-        page_title(
-            ui,
-            match scope {
-                Scope::Everywhere => crate::tr!("nav-no-results"),
-                Scope::Library => crate::tr!("nav-no-library-results"),
-                Scope::Uploads => crate::tr!("nav-no-upload-results"),
-            },
-        );
-        return;
-    }
     // The spelling the answer went by, as it says so.
     match &r.spelling {
         Some(Spelling::ShowingFor(words)) => {
@@ -1251,6 +1238,22 @@ fn search(app: &mut App, ui: &mut Ui, q: &str, now: f64) {
         Target::Song(t) => rows.shows(t) && !(hide_videos && t.video),
         _ => true,
     });
+    // A list whose rows are all hidden (explicit ones, say) can still have more to show.
+    let more = r.tracks_more.is_some() || (!hide_videos && r.videos_more.is_some());
+    if own_top.is_none() && !more && tracks.is_empty() && (hide_videos || videos.is_empty())
+        && r.artists.is_empty() && r.albums.is_empty() && r.playlists.is_empty()
+        && r.community.is_empty() && r.podcasts.is_empty() && episodes.is_empty()
+    {
+        page_title(
+            ui,
+            match scope {
+                Scope::Everywhere => crate::tr!("nav-no-results"),
+                Scope::Library => crate::tr!("nav-no-library-results"),
+                Scope::Uploads => crate::tr!("nav-no-upload-results"),
+            },
+        );
+        return;
+    }
     // Without one (your library, your uploads): the first artist when the query names
     // one, otherwise the first song.
     let top_card = |ui: &mut Ui, acts: &mut Vec<Action>| {
@@ -5270,7 +5273,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "10.4.0".to_owned();
+        let version = "10.5.0".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

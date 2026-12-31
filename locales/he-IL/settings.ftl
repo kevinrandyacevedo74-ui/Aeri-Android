@@ -627,6 +627,8 @@ settings-counting-downloads = סופר הורדות…
 
 settings-android-note-white = תו על לבן
 settings-android-note-black = תו על שחור
+settings-android-white-on-red = לבן על אדום
+settings-android-black-on-red = שחור על אדום
 settings-android-icon = שינוי הסמל במסך הבית וברשימת האפליקציות.
 
 settings-android-icon-error = לא ניתן לשנות את הסמל.

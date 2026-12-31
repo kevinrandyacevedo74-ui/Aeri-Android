@@ -2643,6 +2643,8 @@ impl Backend {
                 page.tracks = found;
             }
             crate::ytm_pages::merge(&mut page.tracks, lead.songs, |t| &t.id);
+            #[cfg(target_os = "android")]
+            crate::android::song_search::rank(&mut page.tracks, &query);
             page
         } else { t? };
         let (albums, artists, playlists) = (al.unwrap_or_default(), ar.unwrap_or_default(), pl.unwrap_or_default());

@@ -198,9 +198,23 @@ fn search_rows(v: &Value) -> Vec<Value> {
     search_page_rows(v).0
 }
 
+// Some search responses use the same two-line song cards as the home page.
+// Only a card's own playback endpoint qualifies, not a play button on an album.
+fn search_track(item: &Value) -> Option<Track> {
+    let card = &item["musicTwoRowItemRenderer"];
+    if cfg!(target_os = "android") && card.is_object() {
+        let nav = &card["navigationEndpoint"];
+        nav["watchEndpoint"]["videoId"].as_str().filter(|id| !id.is_empty())?;
+        if video_type(&[nav]) == Some("MUSIC_VIDEO_TYPE_PODCAST_EPISODE") { return None; }
+        let Target::Song(song) = two_row(card)?.target else { return None };
+        return Some(song);
+    }
+    list_item(&item["musicResponsiveListItemRenderer"])
+}
+
 fn track_page(v: &Value) -> SearchPage {
     let (rows, continuation) = search_page_rows(v);
-    SearchPage { tracks: rows.iter().filter_map(|i| list_item(&i["musicResponsiveListItemRenderer"])).collect(), continuation }
+    SearchPage { tracks: rows.iter().filter_map(search_track).collect(), continuation }
 }
 
 /// The songs for a search, with the token for its next page.
@@ -249,10 +263,10 @@ fn parse_lead(v: &Value) -> SearchLead {
     let mut out = SearchLead::default();
     if cfg!(target_os = "android") {
         // The unfiltered response can rank recordings absent from the Songs filter.
-        out.songs = search_rows(v).iter().filter_map(|i| {
+        out.songs = ytm_pages::lead_rows(v).iter().filter_map(|i| {
             let row = &i["musicResponsiveListItemRenderer"];
             if page_type(row).is_some() || video_type(&[row]) == Some("MUSIC_VIDEO_TYPE_PODCAST_EPISODE") { return None; }
-            list_item(row).filter(|track| !track.has_video())
+            search_track(i).filter(|track| !track.has_video())
         }).collect();
     }
     for s in arr(&ytm_pages::search_sections(v)["contents"]) {
@@ -325,7 +339,7 @@ pub async fn search_songs(api: &Api, query: &str, auth: bool) -> anyhow::Result<
 /// by "ザ・ウィークエンド" wouldn't.
 pub async fn search_songs_in_english(api: &Api, query: &str, auth: bool) -> anyhow::Result<Vec<Track>> {
     let v = api.call_in_english("search", json!({ "query": query, "params": Filter::Songs.params() }), auth).await?;
-    Ok(search_rows(&v).iter().filter_map(|i| list_item(&i["musicResponsiveListItemRenderer"])).collect())
+    Ok(search_rows(&v).iter().filter_map(search_track).collect())
 }
 
 /// Videos for a search: music videos and plain uploads, which song results leave out.

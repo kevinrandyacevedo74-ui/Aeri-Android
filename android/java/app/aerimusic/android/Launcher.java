@@ -9,7 +9,7 @@ import java.util.Arrays;
 
 final class Launcher {
     private static final String[] IDS = {"classic", "official", "smilering", "gear", "wave", "vinyl", "lyrics", "duet", "kawarp", "fluent",
-        "aurora", "orbit", "pulse", "prisma", "note_white", "note_black"};
+        "aurora", "orbit", "pulse", "prisma", "note_white", "note_black", "white_on_red", "black_on_red"};
 
     private static ComponentName alias(Context ctx, String id) {
         return new ComponentName(ctx, ctx.getPackageName() + ".Launcher_" + id);

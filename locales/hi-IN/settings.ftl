@@ -595,6 +595,8 @@ settings-counting-downloads = डाउनलोड की गिनती ह�
 
 settings-android-note-white = सफ़ेद पर सुर
 settings-android-note-black = काले पर सुर
+settings-android-white-on-red = लाल पर सफ़ेद
+settings-android-black-on-red = लाल पर काला
 settings-android-icon = होम स्क्रीन और ऐप सूची में आइकन बदलें।
 
 settings-android-icon-error = आइकन नहीं बदला जा सका।

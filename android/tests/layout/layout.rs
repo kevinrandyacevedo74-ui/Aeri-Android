@@ -902,3 +902,38 @@ fn deleting_pasted_text_repaints_the_query_and_restores_all_rows() {
         assert_eq!(painted, [if value.is_empty() { "Buscar" } else { value }]);
     }
 }
+
+#[test]
+fn song_cards_from_unmarked_tabs_do_not_replace_the_songs_cursor() {
+    use serde_json::json;
+    let card = json!({"musicTwoRowItemRenderer":{"navigationEndpoint":{"watchEndpoint":{"videoId":"extra"}}}});
+    let carousel = json!({"musicCarouselShelfRenderer":{"contents":[card],
+        "continuations":[{"nextContinuationData":{"continuation":"horizontal"}}]}});
+    let shelf = json!({"musicShelfRenderer":{"contents":[{"musicResponsiveListItemRenderer":{}}],
+        "continuations":[{"nextContinuationData":{"continuation":"songs"}}]}});
+    for extra in [carousel.clone(), json!({"itemSectionRenderer":{"contents":[carousel]}})] {
+        let response = json!({"contents":{"tabbedSearchResultsRenderer":{"tabs":[
+            {"tabRenderer":{"endpoint":{}}},
+            {"tabRenderer":{"content":{"sectionListRenderer":{"contents":[extra,shelf]}}}}
+        ]}}});
+        let lead = ytm_pages::lead_rows(&response);
+        assert_eq!(lead.len(), 2);
+        assert_eq!(lead[0], card);
+        let (rows, token) = ytm_pages::search_page_rows(&response);
+        assert_eq!(token.as_deref(), Some("songs"));
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0]["musicResponsiveListItemRenderer"].is_object());
+    }
+}
+
+#[test]
+fn direct_song_cards_survive_page_continuations() {
+    use serde_json::json;
+    let card = json!({"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"A"}]}}});
+    let page = json!({"continuationContents":{"musicShelfContinuation":{"contents":[
+        card, {"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"next"}}}}
+    ]}}});
+    let (rows, token) = ytm_pages::search_page_rows(&page);
+    assert_eq!(rows, [card]);
+    assert_eq!(token.as_deref(), Some("next"));
+}

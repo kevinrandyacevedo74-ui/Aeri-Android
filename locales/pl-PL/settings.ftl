@@ -602,6 +602,8 @@ settings-counting-downloads = Zliczanie pobrań…
 
 settings-android-note-white = Nuta na bieli
 settings-android-note-black = Nuta na czerni
+settings-android-white-on-red = Biel na czerwieni
+settings-android-black-on-red = Czerń na czerwieni
 settings-android-icon = Zmień ikonę na ekranie głównym i liście aplikacji.
 
 settings-android-icon-error = Nie udało się zmienić ikony.

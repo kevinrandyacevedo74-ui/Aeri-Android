@@ -5,6 +5,7 @@ pub mod network;
 pub mod music;
 pub mod pcm;
 pub mod playlist;
+pub mod song_search;
 pub mod video_cache;
 pub(crate) mod policy;
 

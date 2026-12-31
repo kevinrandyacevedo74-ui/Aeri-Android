@@ -3,6 +3,8 @@
 #![allow(dead_code)]
 #[path = "../../../src/model.rs"]
 mod model;
+#[path = "../../../src/android/song_search.rs"]
+mod song_search;
 #[path = "../../../src/ui/offline_store.rs"]
 mod offline_store;
 #[path = "../../../src/android/covers.rs"]

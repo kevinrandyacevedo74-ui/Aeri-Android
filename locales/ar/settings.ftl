@@ -633,6 +633,8 @@ settings-counting-downloads = جارٍ حساب التنزيلات…
 
 settings-android-note-white = نوتة على الأبيض
 settings-android-note-black = نوتة على الأسود
+settings-android-white-on-red = أبيض على أحمر
+settings-android-black-on-red = أسود على أحمر
 settings-android-icon = تغيير الرمز على الشاشة الرئيسية وفي قائمة التطبيقات.
 
 settings-android-icon-error = تعذر تغيير الرمز.

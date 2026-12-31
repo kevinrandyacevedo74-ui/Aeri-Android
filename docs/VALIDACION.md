@@ -1,15 +1,15 @@
-# Verificación de Aeri Android 10.4.0
+# Verificación de Aeri Android 10.5.0
 
 El APK requiere Android 9 o posterior en ARM64. La API objetivo es 35. La comprobación se repite con `python3 android/verify.py actual.apk anterior.apk`. El campo `versionCode` es un identificador interno independiente de la numeración pública.
 
 | Área | Qué se comprueba |
 | --- | --- |
-| Interfaz, eventos y servicios de música | 55 pruebas de modo del sistema, limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
-| Cola y modelo | 83 pruebas de gestión de caché, recuperación de miniaturas, del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
+| Interfaz, eventos y servicios de música | 57 pruebas de modo del sistema, limitación de picos, geometría y gestos con egui, estados de ventana, interpretación de respuestas de búsqueda, detección de fin prematuro, copia de consultas, reutilización de metadatos de vídeo y generación de la huella acústica a partir de señales sintéticas. |
+| Cola y modelo | 86 pruebas de búsqueda, gestión de caché, recuperación de miniaturas, del modelo de datos, reproducción, transición de pistas y orden aleatorio. |
 | Vídeo | 3 pruebas de límites de cola y conversión de planos YUV. |
-| Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección y reapertura con dieciséis iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
+| Integración Java | Teclado simulado con composición, borrado, envío y cambio de editor. 17 casos de márgenes, además de carátula y sesión. Selección y reapertura con dieciocho iconos con un gestor de paquetes simulado para los niveles de API 28, 32, 33 y 35. |
 | Red y actualizaciones | 668 comprobaciones Java de frecuencia de audio, reanudación de descargas, transporte, validación, consentimiento, carpetas, límites, versión, URL, SHA-256, compatibilidad y decisión de firma. Además se simula la conexión inicial sin red, la validación de Wi-Fi, el cambio a datos móviles y la persistencia de la preferencia de ahorro. |
-| Idiomas | Correspondencia de 37 recursos nativos y 18 mensajes específicos en 23 idiomas. Presencia de las 1.901 claves en español y comprobación de sus variables. |
+| Idiomas | Correspondencia de 37 recursos nativos y 20 mensajes específicos en 23 idiomas. Presencia de las 1.903 claves en español y comprobación de sus variables. |
 | Empaquetado | Firma, alineación, manifiesto binario, iconos, permiso de audio, métodos DEX, JNI, bibliotecas ARM64 y segmentos de 16 KiB. |
 
 La simulación distingue un indicador de gestos de una barra de botones y verifica los márgenes tras volver al modo original. Comprueba que las áreas táctiles de transporte y herramientas están dentro del área útil y separadas entre sí. La prueba de teléfono usa un área de 720 × 1600 con márgenes y varias densidades. Mide las etiquetas españolas de reproducción con Inter y comprueba que el gesto vertical sobre los filtros conserva la inercia. La prueba de reconocimiento genera una huella local con bloques de audio a 16 kHz. La prueba de búsqueda usa muestras de respuestas JSON.
@@ -24,16 +24,18 @@ Cuatro pruebas comprueban los límites de precarga con datos móviles, la priori
 
 Se simulan salidas multimedia de 44,1 y 48 kHz, frecuencias no declaradas y formatos de voz. La prueba de reserva comprueba ambos canales antes y después de la interrupción, incluidas las rampas de 2 ms. Para el APK se comprueban respuestas completas y parciales, rangos incorrectos, pérdida de red, contenido incompleto, bytes sobrantes y archivos alterados.
 
-El verificador compara la firma del APK con las de las versiones móviles 8.0.0, 9.0.0, 10.2.0, 10.3.0 y 10.3.1 y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
+El verificador compara la firma del APK con las de las versiones móviles 8.0.0, 9.0.0, 10.2.0, 10.3.0, 10.3.1 y 10.4.0 y comprueba el incremento del código interno. Los casos Java sobre compatibilidad simulan la decisión del gestor de paquetes. La instalación, la comprobación periódica y el consumo de datos deben probarse en Android.
 
 Queda pendiente la [prueba en teléfonos y tablets](../android/README.md#validación-pendiente-en-dispositivo), incluidos el acceso real al micrófono, los resultados en línea, los lanzadores de cada fabricante y la transición del vídeo a la ventana flotante.
 
 
 Las pruebas de [listas locales](../src/ui/offline_store.rs) cubren el guardado y la carga tras reiniciar, la lectura del formato anterior, los archivos dañados y la separación de cuentas y canales. Una prueba de [cola](../android/tests/layout/queue.rs) lee una lista con una pista repetida, empieza desde dos posiciones distintas y avanza hasta el final. También se verifica el acceso por el identificador habitual, el orden de la barra lateral y la exclusión de listas incompletas. Son pruebas con datos sintéticos.
 
-## Pruebas de la versión 10.4.0
+## Pruebas de la versión 10.5.0
 
-- Comprueba en **Ajustes → Icono de la app** las dos notas rojas y verifica sus fondos en el lanzador. Abre Aeri desde cada una, reinicia el dispositivo y vuelve al icono anterior.
+- Las pruebas de búsqueda comparan título y artista en ambos órdenes, acentos, puntuación, versiones remix, empates, letras intercambiadas y resultados en varios alfabetos. Los casos de paginación comprueban las tarjetas de canción y la separación de los carruseles.
+- En un dispositivo, busca un título con y sin el artista. Prueba una falta de ortografía y comprueba que, si el servicio ofrece una corrección, puedes pulsarla. Abre todas las canciones, desplázate hasta la página siguiente y comprueba que las primeras no cambian de sitio.
+- Comprueba en **Ajustes → Icono de la app** los cuatro iconos de corcheas y verifica sus colores en el lanzador. Abre Aeri desde cada uno, reinicia el dispositivo y vuelve al icono anterior.
 - Recorre rápidamente Inicio, abre y cierra una playlist grande y regresa a las primeras filas. Comprueba que cada carátula siga junto a su canción. Repite sin conexión con canciones descargadas antes de actualizar.
 - Filtra, ordena, selecciona y añade varias filas a la cola. Cambia la búsqueda y borra el filtro. Verifica el orden de la cola y la selección en teléfono y tablet.
 - Las pruebas automáticas de la caché cubren los recuentos al eliminar, reintentar y vaciar entradas, la expulsión por límite de memoria y las respuestas tardías para una dirección reutilizada.
@@ -42,7 +44,7 @@ Las pruebas de [listas locales](../src/ui/offline_store.rs) cubren el guardado y
 
 La [simulación del gestor de paquetes](../android/tests/update_package.py) emplea el APK compilado para probar la escritura, la comprobación del SHA-256 y el paso desde el área privada al archivo de instalación. Simula respuestas sin información de firma, certificados distintos, varios firmantes, paquete o versión incorrectos y un reintento tras un fallo de lectura. La comprobación de la firma real con el SDK de Android se realiza por separado.
 
-En una tablet Huawei y en otro dispositivo Android, instala 10.3.1 sobre una versión anterior con la misma firma. Busca la versión 10.4.0 desde el actualizador integrado. Comprueba que al terminar la descarga se muestre la verificación y después la opción de instalar. Repite al interrumpir la red, vuelve a conectarte por Wi-Fi y pulsa **Reintentar**. Revisa la autorización del sistema sin desinstalar Aeri.
+En una tablet Huawei y en otro dispositivo Android, instala 10.4.0 sobre una versión anterior con la misma firma. Busca la versión 10.5.0 desde el actualizador integrado. Comprueba que al terminar la descarga se muestre la verificación y después la opción de instalar. Repite al interrumpir la red, vuelve a conectarte por Wi-Fi y pulsa **Reintentar**. Revisa la autorización del sistema sin desinstalar Aeri.
 
 ## Pruebas manuales de la versión 10.3
 
@@ -65,7 +67,7 @@ En una tablet Huawei y en otro dispositivo Android, instala 10.3.1 sobre una ver
 - Compara una misma pista autorizada por altavoz, A2DP y Bluetooth LE donde esté disponible. Alterna entre canciones, pausa, reanuda, cambia de salida y comprueba la sincronización del vídeo con y sin ecualizador.
 - Abre la publicación desde Actualizaciones y desde el aviso. Con una versión posterior disponible, corta el Wi-Fi durante la descarga, vuelve a comprobarla y revisa el porcentaje. Prueba el regreso desde el permiso de instalación y la cancelación.
 
-- Con el mismo teléfono, brillo, volumen, señal y estado de caché, compara las versiones 10.3.1 y 10.4.0. Repite una lista completa y otra con saltos frecuentes. Anota los bytes móviles por aplicación, el consumo de batería, la temperatura y los cortes de audio. Repite con Wi-Fi y cambia de red durante una pista.
+- Con el mismo teléfono, brillo, volumen, señal y estado de caché, compara las versiones 10.4.0 y 10.5.0. Repite una lista completa y otra con saltos frecuentes. Anota los bytes móviles por aplicación, el consumo de batería, la temperatura y los cortes de audio. Repite con Wi-Fi y cambia de red durante una pista.
 - Bloquea la pantalla mientras ves vídeo, vuelve a la aplicación y comprueba el vídeo y el audio. Repite con PiP visible y con el visualizador. Pausa durante más de cinco segundos y reanuda desde la notificación. Comprueba también la salida Bluetooth y el cambio automático de canción.
 
 - Con el filtro de una playlist junto al teclado, selecciona una palabra, desplázate y comprueba que puedes seguir escribiendo, copiar y pegar. Repite en horizontal, con teclado flotante y en tablet.

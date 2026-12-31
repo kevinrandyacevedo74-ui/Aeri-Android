@@ -602,6 +602,8 @@ settings-counting-downloads = Подсчёт загрузок…
 
 settings-android-note-white = Нота на белом
 settings-android-note-black = Нота на чёрном
+settings-android-white-on-red = Белый на красном
+settings-android-black-on-red = Чёрный на красном
 settings-android-icon = Изменить значок на главном экране и в списке приложений.
 
 settings-android-icon-error = Не удалось изменить значок.

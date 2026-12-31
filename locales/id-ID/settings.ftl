@@ -594,6 +594,8 @@ settings-counting-downloads = Menghitung jumlah unduhan…
 
 settings-android-note-white = Not di putih
 settings-android-note-black = Not di hitam
+settings-android-white-on-red = Putih di merah
+settings-android-black-on-red = Hitam di merah
 settings-android-icon = Ubah ikon di layar utama dan daftar aplikasi.
 
 settings-android-icon-error = Ikon tidak dapat diubah.

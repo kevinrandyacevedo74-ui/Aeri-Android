@@ -592,6 +592,8 @@ settings-counting-downloads = 다운로드 횟수를 계산하는 중…
 
 settings-android-note-white = 흰 배경 음표
 settings-android-note-black = 검은 배경 음표
+settings-android-white-on-red = 빨간 배경 흰 음표
+settings-android-black-on-red = 빨간 배경 검은 음표
 settings-android-icon = 홈 화면과 앱 목록의 아이콘을 변경합니다.
 
 settings-android-icon-error = 아이콘을 변경할 수 없습니다.

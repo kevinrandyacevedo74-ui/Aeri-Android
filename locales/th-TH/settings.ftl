@@ -592,6 +592,8 @@ settings-counting-downloads = กำลังนับการดาวน์�
 
 settings-android-note-white = โน้ตบนพื้นขาว
 settings-android-note-black = โน้ตบนพื้นดำ
+settings-android-white-on-red = สีขาวบนพื้นแดง
+settings-android-black-on-red = สีดำบนพื้นแดง
 settings-android-icon = เปลี่ยนไอคอนบนหน้าจอหลักและในรายการแอป
 
 settings-android-icon-error = เปลี่ยนไอคอนไม่ได้

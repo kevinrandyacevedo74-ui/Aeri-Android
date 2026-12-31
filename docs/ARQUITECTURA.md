@@ -45,6 +45,10 @@ El editor envía el texto completo y los dos extremos de la selección UTF-16 en
 
 [La búsqueda local](../src/android/playlist.rs) normaliza los títulos, artistas y álbumes de la lista abierta. Conserva los índices originales de las pistas. La clave incluye los datos de cada canción para detectar cambios de metadatos incluso si el identificador sigue igual. El editor de Android es el único que modifica el texto mientras se escribe.
 
+## Búsqueda general de canciones
+
+[El lector de resultados](../src/ytm_pages.rs) distingue las tarjetas del carrusel de la página siguiente de canciones. [El cliente](../src/ytm.rs) comprueba que la tarjeta tenga un identificador propio de reproducción. Tras combinar y deduplicar las canciones por identificador, [el ordenamiento](../src/android/song_search.rs) compara títulos y artistas una vez por búsqueda. En caso de empate respeta la posición de YouTube Music. Las páginas siguientes se añaden al final y el filtro de cada playlist sigue siendo independiente.
+
 ## Cuenta activa en Android
 
 [El backend](../src/backend.rs) y [la integración de Spotify](../src/transfer/mod.rs) coordinan el cambio de sesión después de validar la nueva cuenta. Las consultas de red se hacen fuera del bloqueo. El cierre de Spotify invalida las respuestas pendientes y el cierre de YouTube Music utiliza la limpieza habitual de listas, favoritos e Inicio. En instalaciones con dos sesiones guardadas se conserva YouTube Music. La transferencia por enlace público puede usar el cliente anónimo de Spotify.
@@ -60,7 +64,7 @@ El editor envía el texto completo y los dos extremos de la selección UTF-16 en
 
 Android comunica el modo de la interfaz al arrancar, al reanudar la actividad y al cambiar la configuración. Rust conserva los bits del modo nocturno y solicita un redibujado solo cuando cambian. La selección manual mantiene su prioridad. Las barras del sistema siguen el contraste de la vista visible.
 
-Los dieciséis accesos alternativos pasan por IconEntry, una actividad transitoria que abre AeriActivity en su propia tarea. El reproductor nunca depende del nombre del acceso elegido. En Android 13 y posteriores el gestor de paquetes cambia los accesos en bloque. En versiones anteriores se comprueba el nuevo acceso antes de desactivar el anterior.
+Los dieciocho accesos alternativos pasan por IconEntry, una actividad transitoria que abre AeriActivity en su propia tarea. El reproductor nunca depende del nombre del acceso elegido. En Android 13 y posteriores el gestor de paquetes cambia los accesos en bloque. En versiones anteriores se comprueba el nuevo acceso antes de desactivar el anterior.
 
 ## Cuando la actividad está en segundo plano
 

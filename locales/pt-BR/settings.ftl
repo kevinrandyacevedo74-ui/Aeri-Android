@@ -598,6 +598,8 @@ settings-counting-downloads = Contando downloads…
 
 settings-android-note-white = Nota no branco
 settings-android-note-black = Nota no preto
+settings-android-white-on-red = Branco sobre vermelho
+settings-android-black-on-red = Preto sobre vermelho
 settings-android-icon = Altere o ícone na tela inicial e na lista de apps.
 
 settings-android-icon-error = Não foi possível alterar o ícone.

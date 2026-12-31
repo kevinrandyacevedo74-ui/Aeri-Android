@@ -1,5 +1,11 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.5.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.5.0-android.26)
+
+- **Búsqueda de canciones.** Las coincidencias exactas de título y artista suben en la lista. Prueba a escribir «Corazón Maluma» o «maluma corazon». Aeri también reconoce palabras incompletas y algunos errores de una letra en los resultados que devuelve YouTube Music.
+- **Más resultados visibles.** Aeri reconoce canciones que llegan como tarjetas y muestra la sugerencia de ortografía incluso si no hay resultados. Al cargar más canciones se conserva el orden de las filas que ya ves.
+- **Iconos.** Las notas ahora son dos corcheas unidas. En **Ajustes → Icono de la app** puedes elegir **Rojo sobre blanco**, **Rojo sobre negro**, **Blanco sobre rojo** o **Negro sobre rojo**. Si ya tenías uno de los dos primeros, se conserva tu combinación de colores.
+
 ## [Aeri Android 10.4.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.4.0-android.25)
 
 - **Inicio y carátulas.** La caché mantiene el recuento de memoria y de imágenes pendientes. Al desplazarte, Aeri reutiliza memoria para buscar las miniaturas y descarta respuestas que ya no corresponden a la imagen solicitada.

@@ -596,8 +596,10 @@ settings-downloads-and-counting = { $count ->
 }
 settings-counting-downloads = Contando descargas…
 
-settings-android-note-white = Nota en blanco
-settings-android-note-black = Nota en negro
+settings-android-note-white = Rojo sobre blanco
+settings-android-note-black = Rojo sobre negro
+settings-android-white-on-red = Blanco sobre rojo
+settings-android-black-on-red = Negro sobre rojo
 settings-android-icon = Cambia el icono en la pantalla de inicio y el cajón de aplicaciones. El lanzador puede tardar en actualizarlo
 settings-android-icon-error = Android no pudo cambiar el icono. Vuelve a intentarlo.
 

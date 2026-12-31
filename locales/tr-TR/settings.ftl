@@ -592,6 +592,8 @@ settings-counting-downloads = İndirmeler sayılıyor…
 
 settings-android-note-white = Beyazda nota
 settings-android-note-black = Siyahta nota
+settings-android-white-on-red = Kırmızıda beyaz
+settings-android-black-on-red = Kırmızıda siyah
 settings-android-icon = Ana ekrandaki ve uygulama listesindeki simgeyi değiştir.
 
 settings-android-icon-error = Simge değiştirilemedi.

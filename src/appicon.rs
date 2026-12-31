@@ -53,6 +53,10 @@ pub static ALL: &[Variant] = &[
     variant!("note_white", || crate::tr!("settings-android-note-white")),
     #[cfg(target_os = "android")]
     variant!("note_black", || crate::tr!("settings-android-note-black")),
+    #[cfg(target_os = "android")]
+    variant!("white_on_red", || crate::tr!("settings-android-white-on-red")),
+    #[cfg(target_os = "android")]
+    variant!("black_on_red", || crate::tr!("settings-android-black-on-red")),
 ];
 
 /// Where the website serves the icons' badges (`site/badge`).

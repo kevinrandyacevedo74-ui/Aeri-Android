@@ -592,6 +592,8 @@ settings-counting-downloads = Đang đếm số lượt tải xuống…
 
 settings-android-note-white = Nốt nền trắng
 settings-android-note-black = Nốt nền đen
+settings-android-white-on-red = Trắng nền đỏ
+settings-android-black-on-red = Đen nền đỏ
 settings-android-icon = Đổi biểu tượng trên màn hình chính và trong danh sách ứng dụng.
 
 settings-android-icon-error = Không thể đổi biểu tượng.

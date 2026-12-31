@@ -712,6 +712,8 @@ settings-sing-remove-failed = Nu s-au putut elimina toate fișierele descărcate
 
 settings-android-note-white = Notă pe alb
 settings-android-note-black = Notă pe negru
+settings-android-white-on-red = Alb pe roșu
+settings-android-black-on-red = Negru pe roșu
 settings-android-icon = Schimbă pictograma pe ecranul principal și în lista de aplicații.
 
 settings-android-icon-error = Pictograma nu a putut fi schimbată.

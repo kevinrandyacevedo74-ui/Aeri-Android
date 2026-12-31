@@ -713,6 +713,8 @@ settings-sing-remove-failed = Sing のダウンロードデータの一部を削
 
 settings-android-note-white = 白地の音符
 settings-android-note-black = 黒地の音符
+settings-android-white-on-red = 赤地に白い音符
+settings-android-black-on-red = 赤地に黒い音符
 settings-android-icon = ホーム画面とアプリ一覧のアイコンを変更します。
 
 settings-android-icon-error = アイコンを変更できませんでした。

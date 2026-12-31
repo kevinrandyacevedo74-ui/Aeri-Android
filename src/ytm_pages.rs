@@ -23,7 +23,9 @@ pub fn appended(v: &Value) -> Option<&Value> {
 
 pub fn search_sections(v: &Value) -> &Value {
     let tabs = arr(&v["contents"]["tabbedSearchResultsRenderer"]["tabs"]);
-    let tab = tabs.iter().find(|t| t["tabRenderer"]["selected"] == true).or_else(|| tabs.first());
+    let tab = tabs.iter().find(|t| t["tabRenderer"]["selected"] == true).or_else(|| {
+        tabs.iter().find(|t| t["tabRenderer"]["content"]["sectionListRenderer"].is_object())
+    });
     if let Some(tab) = tab {
         &tab["tabRenderer"]["content"]["sectionListRenderer"]
     } else {
@@ -32,6 +34,16 @@ pub fn search_sections(v: &Value) -> &Value {
 }
 
 pub fn search_page_rows(v: &Value) -> (Vec<Value>, Option<String>) {
+    search_rows(v, false)
+}
+
+/// Only the unfiltered search can mix in horizontal recommendations.
+/// Their paging tokens must not replace the continuation for a vertical list.
+pub fn lead_rows(v: &Value) -> Vec<Value> {
+    search_rows(v, true).0
+}
+
+fn search_rows(v: &Value, include_carousels: bool) -> (Vec<Value>, Option<String>) {
     let mut rows = vec![];
     let mut token = None;
     let more = &v["continuationContents"];
@@ -45,8 +57,11 @@ pub fn search_page_rows(v: &Value) -> (Vec<Value>, Option<String>) {
     }
     let items = if section.is_object() { &section["contents"] } else { appended(v).unwrap_or(&Value::Null) };
     for s in arr(items) {
-        if s["musicResponsiveListItemRenderer"].is_object() {
+        if s["musicResponsiveListItemRenderer"].is_object() || s["musicTwoRowItemRenderer"].is_object() {
             rows.push(s.clone());
+        }
+        if include_carousels {
+            rows.extend(arr(&s["musicCarouselShelfRenderer"]["contents"]).iter().cloned());
         }
         for key in ["musicShelfRenderer", "itemSectionRenderer", "musicCardShelfRenderer"] {
             let shelf = &s[key];
@@ -58,6 +73,10 @@ pub fn search_page_rows(v: &Value) -> (Vec<Value>, Option<String>) {
                     let children = arr(&inner["contents"]);
                     rows.extend(children.iter().cloned());
                     token = token.or_else(|| continuation(inner)).or_else(|| item_token(children));
+                } else if row["musicCarouselShelfRenderer"].is_object() {
+                    if include_carousels {
+                        rows.extend(arr(&row["musicCarouselShelfRenderer"]["contents"]).iter().cloned());
+                    }
                 } else {
                     rows.push(row.clone());
                 }
