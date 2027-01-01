@@ -32,8 +32,8 @@ public final class UpdateJob extends JobService {
         new Thread(() -> {
             boolean retry = false;
             try {
-                Release r = run.latest();
                 long code = Updates.installed(this).getLongVersionCode();
+                Release r = run.scheduledAfter(code);
                 if (r != null && r.code > code && running == run) {
                     run.download(this, r);
                     run.check();

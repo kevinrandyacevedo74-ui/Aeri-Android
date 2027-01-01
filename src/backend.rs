@@ -1402,6 +1402,10 @@ pub struct Backend {
     pub(crate) accounts: Arc<std::sync::Mutex<std::sync::Weak<crate::transfer::Transfer>>>,
     #[cfg(target_os = "android")]
     recent_search: Arc<std::sync::Mutex<Option<MobileSearch>>>,
+    #[cfg(target_os = "android")]
+    searches: Arc<crate::android::load_control::Latest>,
+    #[cfg(target_os = "android")]
+    suggestions: Arc<crate::android::load_control::Latest>,
     tx: Sender<Resp>,
     audio: AudioHandle,
     wake: Arc<dyn Fn() + Send + Sync>,
@@ -1486,6 +1490,10 @@ impl Backend {
             accounts: Default::default(),
             #[cfg(target_os = "android")]
             recent_search: Default::default(),
+            #[cfg(target_os = "android")]
+            searches: Default::default(),
+            #[cfg(target_os = "android")]
+            suggestions: Default::default(),
             rt: Arc::new(rt), api, tx, audio, wake, prefetched: Default::default(), staged: Default::default(), current: Default::default(), data_dir, lyrics, translate, jsc, premium: Arc::new(tokio::sync::Mutex::new(Err(None))), hq: Default::default(), audio_cache: Default::default(), audio_cache_writes: Default::default(), backup_stream: Default::default(), music_premium: Default::default(), clean: Default::default(), visionos_hls: Default::default(), refusals: Default::default(), lookups: Default::default(), listed: Default::default(), ytdlp_runs: Default::default(), prefetch_for: Default::default(), songs: Default::default(), batch: Default::default(), new_playlists: Default::default() };
         backend.keep_signed_in();
         Ok(backend)
@@ -1721,8 +1729,23 @@ impl Backend {
         let this = self.clone();
         let t0 = std::time::Instant::now();
         let epoch = self.api.epoch();
+        // Only supersede reads whose UI has a single current query. Paging,
+        // library scopes, playlist edits and playback each own their replies.
+        #[cfg(target_os = "android")]
+        let ticket = match &req {
+            Req::Search(_) | Req::SearchSignedOut(_) => Some(self.searches.claim()),
+            Req::Suggest { .. } => Some(self.suggestions.claim()),
+            _ => None,
+        };
         let task = self.rt.spawn(async move {
-            let r = this.handle(req, epoch).await;
+            let work = this.handle(req, epoch);
+            #[cfg(target_os = "android")]
+            let r = match ticket {
+                Some(ticket) => ticket.run(work).await.flatten(),
+                None => work.await,
+            };
+            #[cfg(not(target_os = "android"))]
+            let r = work.await;
             log::debug!("{what}: done in {:?}", t0.elapsed());
             r
         });

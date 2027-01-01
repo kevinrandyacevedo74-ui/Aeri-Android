@@ -49,6 +49,16 @@ El editor envía el texto completo y los dos extremos de la selección UTF-16 en
 
 [El lector de resultados](../src/ytm_pages.rs) distingue las tarjetas del carrusel de la página siguiente de canciones. [El cliente](../src/ytm.rs) comprueba que la tarjeta tenga un identificador propio de reproducción. Tras combinar y deduplicar las canciones por identificador, [el ordenamiento](../src/android/song_search.rs) compara títulos y artistas una vez por búsqueda. En caso de empate respeta la posición de YouTube Music. Las páginas siguientes se añaden al final y el filtro de cada playlist sigue siendo independiente.
 
+## Estabilidad con varias consultas
+
+El [control de carga](../src/android/load_control.rs) se aplica en cada cliente. Las búsquedas y sugerencias comparten cuatro permisos. Inicio, álbumes y playlists usan otros tres para las llamadas a `browse`. Al terminar o cancelar una petición se devuelve su permiso. Una consulta nueva sustituye a la anterior del mismo tipo, sin cancelar la paginación, la reproducción ni los cambios de la biblioteca.
+
+Ante HTTP 429 o un 503 con `Retry-After`, Aeri suspende las consultas de ese grupo. Durante la pausa, los intentos reciben el error sin generar otra petición. Los intervalos numéricos se limitan a entre 1 y 3600 segundos. En ausencia de un número se usan cinco segundos. La espera usa un reloj monotónico y añade una demora aleatoria inferior a un segundo. Las respuestas del catálogo se limitan a 16 MiB por petición también cuando llegan comprimidas o en fragmentos.
+
+La caché admite hasta 40 solicitudes de miniaturas en espera general y hasta 48 al incluir portadas de archivos locales. Cuando se libera espacio, la interfaz vuelve a pedir las imágenes que siguen visibles. Se conservan como máximo 256 entradas de error. El lector de carátulas de archivos procesa hasta dos a la vez.
+
+La tarea automática consulta la redirección oficial de GitHub para `SHA256SUMS.txt` mediante HEAD. Si la versión es más reciente, fija la etiqueta para verificar los archivos de esa publicación. Si la red no permite esta consulta, se mantiene la API de GitHub como alternativa sobre la misma conexión Wi-Fi.
+
 ## Cuenta activa en Android
 
 [El backend](../src/backend.rs) y [la integración de Spotify](../src/transfer/mod.rs) coordinan el cambio de sesión después de validar la nueva cuenta. Las consultas de red se hacen fuera del bloqueo. El cierre de Spotify invalida las respuestas pendientes y el cierre de YouTube Music utiliza la limpieza habitual de listas, favoritos e Inicio. En instalaciones con dos sesiones guardadas se conserva YouTube Music. La transferencia por enlace público puede usar el cliente anónimo de Spotify.

@@ -1,5 +1,6 @@
 //! JNI boundary. Never wait for a picker or a browser on the native event loop.
 pub mod covers;
+pub(crate) mod load_control;
 pub mod files;
 pub mod network;
 pub mod music;

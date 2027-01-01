@@ -159,6 +159,10 @@ impl BytesLoader for HttpImages {
             Some(Entry::Failed(e, at)) if at.elapsed() < RETRY_AFTER => return Err(LoadError::Loading(e.clone())),
             Some(Entry::Failed(..)) | None => {}
         }
+        #[cfg(target_os = "android")]
+        if !cache.has_room(uri.starts_with(FILE_COVER)) {
+            return Ok(BytesPoll::Pending { size: None });
+        }
         let ticket = cache.begin(uri);
         drop(cache);
 
@@ -174,6 +178,11 @@ impl BytesLoader for HttpImages {
             };
             // From the song's file, which is kept anyway: not copied to the disk cache.
             if let Some(id) = uri.strip_prefix(FILE_COVER).map(str::to_owned) {
+                #[cfg(target_os = "android")]
+                static LOCAL: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+                #[cfg(target_os = "android")]
+                let _local = LOCAL.acquire().await;
+                if !cache.lock().unwrap().wanted(&uri, ticket) { return; }
                 let entry = match tokio::task::spawn_blocking(move || crate::downloads::cover(&id)).await {
                     Ok(Some(bytes)) => Entry::Ready(Arc::from(bytes), None),
                     _ => Entry::Failed("no cover in the file".into(), Instant::now()),

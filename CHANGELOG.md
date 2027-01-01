@@ -1,5 +1,12 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.5.1](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.5.1-android.27)
+
+- **Búsqueda.** Al enviar otra consulta, Aeri cancela el trabajo pendiente de la anterior. Las sugerencias se gestionan por separado.
+- **Redes con mucha actividad.** El catálogo limita las peticiones simultáneas por dispositivo. Si el servicio indica que está saturado, Aeri espacia los reintentos. El audio y el inicio de sesión quedan fuera de estas colas.
+- **Carátulas.** Al desplazarte rápido, Aeri limita las miniaturas en espera, reserva espacio para las portadas locales y elimina los errores antiguos de la caché.
+- **Actualizaciones por Wi-Fi.** Si ya tienes la versión actual, la comprobación automática puede terminar con una sola consulta de cabeceras a GitHub. Al actualizar, Aeri sigue comprobando el tamaño, la suma SHA-256, el paquete y la firma.
+
 ## [Aeri Android 10.5.0](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.5.0-android.26)
 
 - **Búsqueda de canciones.** Las coincidencias exactas de título y artista suben en la lista. Prueba a escribir «Corazón Maluma» o «maluma corazon». Aeri también reconoce palabras incompletas y algunos errores de una letra en los resultados que devuelve YouTube Music.

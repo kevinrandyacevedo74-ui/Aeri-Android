@@ -15,6 +15,8 @@ pub(super) struct ByteCache {
     entries: HashMap<String, Entry>,
     next: u64,
     pending: usize,
+    // Failed downloads contain no image bytes and were invisible to the byte budget.
+    failures: std::collections::VecDeque<String>,
     bytes: usize,
 }
 
@@ -26,6 +28,12 @@ impl ByteCache {
     pub(super) fn byte_size(&self) -> usize { self.bytes }
 
     pub(super) fn has_pending(&self) -> bool { self.pending != 0 }
+
+    // A completed ticket wakes the UI. Only still-visible rows will ask again.
+    // Reserve a few slots for local covers even when every network slot is busy.
+    pub(super) fn has_room(&self, local: bool) -> bool {
+        self.pending < if local { 48 } else { 40 }
+    }
 
     pub(super) fn begin(&mut self, uri: &str) -> u64 {
         self.next = self.next.wrapping_add(1);
@@ -48,7 +56,14 @@ impl ByteCache {
         if let Entry::Ready(b, _) = &entry {
             self.bytes += b.len();
         }
+        let failed = matches!(entry, Entry::Failed(..));
         *slot = entry;
+        if failed {
+            if self.failures.len() == 256 && let Some(oldest) = self.failures.pop_front() {
+                self.entries.remove(&oldest);
+            }
+            self.failures.push_back(uri.to_owned());
+        }
         if self.bytes > budget {
             // Keep the latest image until it can be uploaded as a texture.
             self.entries.retain(|key, entry| {
@@ -66,12 +81,14 @@ impl ByteCache {
         match self.entries.remove(uri) {
             Some(Entry::Pending(_)) => self.pending -= 1,
             Some(Entry::Ready(bytes, _)) => self.bytes -= bytes.len(),
-            _ => {}
+            Some(Entry::Failed(..)) => self.failures.retain(|name| name != uri),
+            None => {}
         }
     }
 
     pub(super) fn clear(&mut self) {
         self.entries.clear();
+        self.failures.clear();
         self.pending = 0;
         self.bytes = 0;
     }
@@ -104,6 +121,37 @@ mod tests {
         assert_eq!(cache.byte_size(), 12);
         cache.clear();
         assert_eq!(cache.byte_size(), 0);
+    }
+
+    #[test]
+    fn slow_scroll_and_repeated_failures_remain_bounded() {
+        let mut cache = ByteCache::default();
+        for i in 0..10_000 {
+            if cache.has_room(false) { cache.begin(&i.to_string()); }
+        }
+        assert_eq!(cache.pending, 40);
+        for i in 0..100 {
+            if cache.has_room(true) { cache.begin(&format!("local{i}")); }
+        }
+        assert_eq!(cache.pending, 48);
+        cache.clear();
+        for i in 0..10_000 {
+            let uri = i.to_string();
+            let ticket = cache.begin(&uri);
+            assert!(cache.finish(&uri, ticket, Entry::Failed("offline".into(), Instant::now()), 32));
+            assert!(cache.entries.len() <= 256);
+        }
+        let retry = cache.begin("9744");
+        assert!(cache.finish("9744", retry, picture(4), 32));
+        for name in ["new", "another"] {
+            let ticket = cache.begin(name);
+            assert!(cache.finish(name, ticket, Entry::Failed(String::new(), Instant::now()), 32));
+        }
+        assert!(matches!(cache.get("9744"), Some(Entry::Ready(..))));
+        assert_eq!(cache.byte_size(), 4);
+        assert!(!cache.has_pending());
+        cache.clear();
+        assert!(cache.failures.is_empty());
     }
 
     #[test]

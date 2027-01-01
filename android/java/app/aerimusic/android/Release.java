@@ -20,13 +20,17 @@ final class Release {
 
     private static final String TAG = "v[0-9]{1,6}\\.[0-9]{1,6}\\.[0-9]{1,6}-android\\.[1-9][0-9]{0,8}";
     Release(String tag, String digest, long size) {
-        if (!tag.matches(TAG)
-                || !digest.matches("sha256:[a-f0-9]{64}") || size <= 0 || size > LIMIT)
+        if (!digest.matches("sha256:[a-f0-9]{64}") || size <= 0 || size > LIMIT)
             throw new IllegalArgumentException();
         this.tag = tag;
         this.digest = digest;
-        this.code = Long.parseLong(tag.substring(tag.lastIndexOf('.') + 1));
+        this.code = codeOf(tag);
         this.size = size;
+    }
+
+    static long codeOf(String tag) {
+        if (!tag.matches(TAG)) throw new IllegalArgumentException();
+        return Long.parseLong(tag.substring(tag.lastIndexOf('.') + 1));
     }
 
     static final String SUMS = "SHA256SUMS.txt";

@@ -33,6 +33,8 @@ struct Web {
 }
 
 pub struct Api {
+    #[cfg(target_os = "android")]
+    catalog: crate::android::load_control::Catalog,
     file: PathBuf,
     web: tokio::sync::Mutex<Option<Web>>,
     account: RwLock<Option<Arc<Session>>>,
@@ -156,6 +158,8 @@ impl Api {
         let web = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice::<Web>(&b).ok());
         Self {
             file,
+            #[cfg(target_os = "android")]
+            catalog: Default::default(),
             web: tokio::sync::Mutex::new(web),
             account: RwLock::new(Session::load(data_dir).map(Arc::new)),
             epoch: Default::default(),
@@ -584,6 +588,15 @@ impl Api {
         Ok(self.epoch.fetch_add(1, Relaxed) + 1)
     }
 
+    fn can_retry(&self, endpoint: &str) -> bool {
+        #[cfg(target_os = "android")]
+        if let Some(lane) = self.catalog.lane(endpoint) {
+            return lane.check().is_ok();
+        }
+        let _ = endpoint;
+        true
+    }
+
     /// YouTube refuses the odd anonymous request (403) too, at random: the same one goes
     /// through a moment later, with the same visitor ID (a new one is refused as often).
     /// So send it again shortly, up to three times, and read music.youtube.com for a
@@ -593,10 +606,11 @@ impl Api {
     async fn retry_anonymous(&self, endpoint: &str, body: &Value, e: anyhow::Error) -> anyhow::Result<Value> {
         let mut last = e;
         for (i, wait) in [500, 1_500, 3_000].into_iter().enumerate() {
+            if !self.can_retry(endpoint) { break; }
             let stale = last.downcast_ref::<ApiError>().is_some_and(|a| a.status == 400);
             let fresh = stale || i == 2;
             log::debug!("{endpoint}: {last:#}; trying again{}", if fresh { " with a fresh visitor ID" } else { "" });
-            tokio::time::sleep(Duration::from_millis(wait + crate::unix_ms() % 300)).await;
+            tokio::time::sleep(Duration::from_millis(wait + retry_jitter() % 300)).await;
             match self.call_once(endpoint, body, None, fresh).await {
                 Err(e) if is_retryable(&e) => last = e,
                 r => return r,
@@ -614,8 +628,9 @@ impl Api {
     async fn retry_signed_in(&self, endpoint: &str, body: &Value, account: Option<&Session>, e: anyhow::Error) -> anyhow::Result<Value> {
         let mut last = e;
         for wait in [700, 2_000, 4_000] {
+            if !self.can_retry(endpoint) { break; }
             log::debug!("{endpoint}: {last:#}; trying again");
-            tokio::time::sleep(Duration::from_millis(wait + crate::unix_ms() % 300)).await;
+            tokio::time::sleep(Duration::from_millis(wait + retry_jitter() % 300)).await;
             match self.call_once(endpoint, body, account, false).await {
                 Err(e) if is_signed_in_retryable(&e) => last = e,
                 r => return r,
@@ -625,6 +640,13 @@ impl Api {
     }
 
     async fn call_once(&self, endpoint: &str, body: &Value, account: Option<&Session>, fresh: bool) -> anyhow::Result<Value> {
+        #[cfg(target_os = "android")]
+        let lane = self.catalog.lane(endpoint);
+        #[cfg(target_os = "android")]
+        let _permit = match lane {
+            Some(group) => Some(group.enter().await.map_err(|status| ApiError { status, msg: String::new() })?),
+            None => None,
+        };
         let mut web = self.web(fresh).await;
         if account.is_some() {
             self.wait_if_paused().await;
@@ -681,11 +703,26 @@ impl Api {
             Some(a) => a.sign(req, ORIGIN)?,
             None => req.header("Cookie", CONSENT),
         };
+        #[cfg(target_os = "android")]
+        if let Some(group) = lane {
+            group.check().map_err(|status| ApiError { status, msg: String::new() })?;
+        }
         let resp = req.json(&payload).send().await.map_err(sent)?;
         if let Some(a) = account {
             self.keep(a, resp.headers().get_all("set-cookie").iter().filter_map(|c| c.to_str().ok()));
         }
         let status = resp.status();
+        #[cfg(target_os = "android")]
+        let text = if let Some(group) = lane {
+            if matches!(status.as_u16(), 429 | 503) {
+                let delay = resp.headers().get(reqwest::header::RETRY_AFTER).and_then(|h| h.to_str().ok());
+                group.observe(status.as_u16(), delay, retry_jitter());
+            }
+            catalog_text(resp).await?
+        } else {
+            resp.text().await?
+        };
+        #[cfg(not(target_os = "android"))]
         let text = resp.text().await?;
         if status.is_success() {
             if account.is_some() {
@@ -838,6 +875,26 @@ impl std::fmt::Display for ApiError {
 }
 
 impl std::error::Error for ApiError {}
+
+// Time alone made requests started in the same millisecond retry in lockstep.
+fn retry_jitter() -> u64 {
+    #[cfg(target_os = "android")]
+    if let Ok(random) = getrandom::u64() { return random; }
+    crate::unix_ms()
+}
+
+#[cfg(target_os = "android")]
+async fn catalog_text(mut response: reqwest::Response) -> anyhow::Result<String> {
+    use crate::android::load_control::{MAX_JSON, fits};
+    anyhow::ensure!(response.content_length().is_none_or(|n| n <= MAX_JSON as u64),
+        crate::tr!("backend-unexpected-reply"));
+    let mut data = Vec::new();
+    while let Some(chunk) = response.chunk().await? {
+        anyhow::ensure!(fits(data.len(), chunk.len()), crate::tr!("backend-unexpected-reply"));
+        data.extend_from_slice(&chunk);
+    }
+    Ok(String::from_utf8(data)?)
+}
 
 fn is_retryable(e: &anyhow::Error) -> bool {
     match e.downcast_ref::<ApiError>() {

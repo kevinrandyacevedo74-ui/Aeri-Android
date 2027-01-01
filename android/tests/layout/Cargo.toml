@@ -19,6 +19,7 @@ debug = 0
 incremental = false
 
 [dev-dependencies]
+tokio = { version = "=1.53.3", features = ["rt-multi-thread", "macros", "sync", "time", "test-util"] }
 unicode-normalization = "=0.1.26"
 base64 = "=0.22.1"
 realfft = "=3.5.1"

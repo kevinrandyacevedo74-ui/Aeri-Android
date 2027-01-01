@@ -1,8 +1,15 @@
-# Aeri para Android · Versión 10.5.0
+# Aeri para Android · Versión 10.5.1
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
 ## Novedades
+
+- **Búsqueda.** Al enviar otra consulta, Aeri cancela el trabajo pendiente de la anterior. Las sugerencias se gestionan por separado.
+- **Redes con mucha actividad.** El catálogo limita las peticiones simultáneas por dispositivo. Si el servicio indica que está saturado, Aeri espacia los reintentos. El audio y el inicio de sesión quedan fuera de estas colas.
+- **Carátulas.** Al desplazarte rápido, Aeri limita las miniaturas en espera, reserva espacio para las portadas locales y elimina los errores antiguos de la caché.
+- **Actualizaciones por Wi-Fi.** Si ya tienes la versión actual, la comprobación automática puede terminar con una sola consulta de cabeceras a GitHub. Al actualizar, Aeri sigue comprobando el tamaño, la suma SHA-256, el paquete y la firma.
+
+## Cambios de la versión 10.5.0
 
 - **Búsqueda de canciones.** Las coincidencias exactas de título y artista suben en la lista. Prueba a escribir «Corazón Maluma» o «maluma corazon». Aeri también reconoce palabras incompletas y algunos errores de una letra en los resultados que devuelve YouTube Music.
 - **Más resultados visibles.** Aeri reconoce canciones que llegan como tarjetas y muestra la sugerencia de ortografía incluso si no hay resultados. Al cargar más canciones se conserva el orden de las filas que ya ves.
@@ -87,6 +94,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 10.3.1 | `10.3.1-android.24` | 24 |
 | 10.4.0 | `10.4.0-android.25` | 25 |
 | 10.5.0 | `10.5.0-android.26` | 26 |
+| 10.5.1 | `10.5.1-android.27` | 27 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 

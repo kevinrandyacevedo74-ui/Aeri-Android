@@ -116,13 +116,24 @@ final class Updates {
         catch (IOException | JSONException unavailable) {
             check();
             if (!manual) throw unavailable;
-            return viaPublicRelease();
+            return viaPublicRelease(0);
+        }
+    }
+
+    // On shared Wi-Fi, current installations need just the public redirect.
+    // Keep the API as a fallback for networks that do not support HEAD.
+    Release scheduledAfter(long installed) throws Exception {
+        try { return viaPublicRelease(installed); }
+        catch (IOException unavailable) {
+            check();
+            return viaApi();
         }
     }
 
     // The anonymous API can be rate-limited on shared Wi-Fi. Resolve the
     // stable tag via GitHub itself, then pin both files to that exact tag.
-    private Release viaPublicRelease() throws Exception {
+    private Release viaPublicRelease(long installed) throws Exception {
+        check();
         String address = Release.LATEST_PAGE + "/download/" + Release.SUMS;
         HttpURLConnection conn = (HttpURLConnection) wifi.openConnection(new URL(address));
         current = conn;
@@ -134,6 +145,8 @@ final class Updates {
             conn.setConnectTimeout(12000);
             conn.setReadTimeout(15000);
             conn.setRequestMethod("HEAD");
+            conn.setRequestProperty("User-Agent", "Aeri-Android");
+            conn.setRequestProperty("Cache-Control", "no-cache");
             int status = conn.getResponseCode();
             if (status != 302 && status != 307) throw new IOException("Expected release redirect");
             tag = Release.releaseTag(new URL(conn.getHeaderField("Location")));
@@ -141,6 +154,8 @@ final class Updates {
             current = null;
             conn.disconnect();
         }
+        check();
+        if (Release.codeOf(tag) <= installed) return null;
         String base = Release.DOWNLOAD + tag + "/";
         ByteArrayOutputStream sums = new ByteArrayOutputStream();
         transfer(base + Release.SUMS, sums, null, 16384, null);
@@ -158,7 +173,7 @@ final class Updates {
         for (int i = 0; i < assets.length(); ++i) {
             JSONObject a = assets.getJSONObject(i);
             if (!Release.APK.equals(a.getString("name"))) continue;
-            if (manual && a.isNull("digest")) return viaPublicRelease();
+            if (manual && a.isNull("digest")) return viaPublicRelease(0);
             Release r = new Release(data.getString("tag_name"), a.getString("digest"), a.getLong("size"));
             if (r.url().equals(a.getString("browser_download_url"))) return r;
         }
