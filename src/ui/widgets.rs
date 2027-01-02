@@ -2361,7 +2361,7 @@ const TEN_HOURS: u32 = 36_000;
 
 /// A song row's duration column: room for "59:59" and "9:59:59", and a little more for a
 /// length of ten hours or more ("10:00:00"), which would run into the like button.
-fn time_col_w(secs: u32) -> f32 {
+pub(super) fn time_col_w(secs: u32) -> f32 {
     if secs >= TEN_HOURS { 64.0 } else { 52.0 }
 }
 

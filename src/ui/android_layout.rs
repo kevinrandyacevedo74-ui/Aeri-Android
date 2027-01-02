@@ -189,6 +189,22 @@ pub fn coasting(state: &egui::scroll_area::State) -> bool {
     state.velocity().y.abs() > 1.0 || state.overscroll().y.abs() > 0.5
 }
 
+/// Song columns have a nested UI. Reserve each row at its actual theme
+/// height to keep pixel rounding, the last partial column and scroll range.
+/// Avoid rating lookups, animation passes and response construction offscreen.
+pub fn skip_song_column(ui: &mut Ui, count: usize, height: f32) -> bool {
+    let clip = ui.clip_rect().expand(32.);
+    let x = ui.cursor().left();
+    let width = ui.available_width();
+    if ui.is_sizing_pass() || (x <= clip.right() && x + width >= clip.left()) {
+        return false;
+    }
+    for _ in 0..count {
+        ui.allocate_space(egui::vec2(width, height));
+    }
+    true
+}
+
 /// Invisible cards keep the same layout and implicit widget ID as a rendered
 /// card, without starting animations or looking up metadata.
 pub fn skip_card(ui: &mut Ui, width: f32, side: f32) -> bool {

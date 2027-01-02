@@ -73,6 +73,7 @@ pub struct Unliked {
 
 /// An album or playlist page kept for going back to.
 pub struct Opened {
+    metrics: super::list_metrics::Metrics,
     pub c: Collection,
     /// The load it came from; only that load's next pages are added.
     pub load: u64,
@@ -81,6 +82,17 @@ pub struct Opened {
     /// All of it came. A load that failed partway keeps what came, which isn't the whole
     /// playlist: "the end" of it isn't the playlist's.
     pub complete: bool,
+}
+
+impl Opened {
+    pub(super) fn summary(&self) -> super::list_metrics::Summary {
+        self.metrics.get(&self.c.tracks)
+    }
+
+    fn edit(&mut self) -> &mut Collection {
+        self.metrics.invalidate();
+        &mut self.c
+    }
 }
 
 /// Songs of a playlist dragged to new places, not answered yet. A load now could answer
@@ -178,7 +190,7 @@ impl Lists {
             set_ids: vec![None; len], count: Some(len as u64),
             owned: false, sorts: Vec::new(), suggestions_token: None,
         };
-        self.opened.insert(0, Opened { c, load: 0, at: None, complete: true });
+        self.opened.insert(0, Opened { metrics: Default::default(), c, load: 0, at: None, complete: true });
         self.trim(keep);
     }
 
@@ -194,7 +206,7 @@ impl Lists {
     }
 
     pub fn collection_mut(&mut self, id: &str) -> Option<&mut Collection> {
-        self.opened.iter_mut().find(|o| o.c.id == id).map(|o| &mut o.c)
+        self.opened.iter_mut().find(|o| o.c.id == id).map(Opened::edit)
     }
 
     /// A load of it is under way.
@@ -302,8 +314,8 @@ impl Lists {
         let at = Some(Instant::now());
         let complete = !more;
         match self.opened.iter_mut().find(|o| o.c.id == id) {
-            Some(o) => *o = Opened { c, load, at, complete },
-            None => self.opened.insert(0, Opened { c, load, at, complete }),
+            Some(o) => *o = Opened { metrics: Default::default(), c, load, at, complete },
+            None => self.opened.insert(0, Opened { metrics: Default::default(), c, load, at, complete }),
         }
         self.trim(keep);
         if more {
@@ -329,7 +341,7 @@ impl Lists {
                     let have: HashSet<&str> = o.c.tracks.iter().map(|x| x.id.as_str()).collect();
                     (tracks, set_ids) = tracks.into_iter().zip(set_ids).filter(|(t, _)| !have.contains(t.id.as_str())).unzip();
                 }
-                o.c.tracks.extend(tracks.iter().cloned());
+                o.edit().tracks.extend(tracks.iter().cloned());
                 o.c.set_ids.extend(set_ids.iter().cloned());
                 o.complete = !more;
                 if !more {
@@ -458,7 +470,7 @@ impl Lists {
     pub fn added(&mut self, playlist: &str, tracks: &[Track]) {
         self.edits.add(playlist, tracks);
         if let Some(o) = self.opened.iter_mut().find(|o| o.c.id == playlist && o.complete) {
-            self.edits.complete(&mut o.c);
+            self.edits.complete(o.edit());
         }
     }
 
@@ -468,7 +480,7 @@ impl Lists {
         if let Some(o) = self.opened.iter_mut().find(|o| o.c.id == playlist) {
             // Its rows that YouTube Music didn't list (no setVideoId).
             let rows: Vec<usize> = (0..o.c.tracks.len()).filter(|&i| !o.c.set_ids.get(i).is_some_and(Option::is_some) && gone.contains(&o.c.tracks[i].id)).collect();
-            o.c.remove_rows(&rows);
+            o.edit().remove_rows(&rows);
         }
     }
 

@@ -1,5 +1,11 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.5.2](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.5.2-android.28)
+
+- **Inicio y Explorar.** Al deslizar una fila de canciones, Aeri prepara las columnas visibles y las que están a punto de entrar en pantalla. Mantiene el espacio de las demás para que el desplazamiento sea continuo.
+- **Playlists largas.** Aeri reutiliza los cálculos de duración y los resultados de búsqueda mientras la lista y los filtros sigan iguales. Si editas la lista o llegan más canciones, actualiza esos datos.
+- **Reproductor.** La barra evita copiar de nuevo los datos de la pista en cada fotograma. También se reduce el trabajo al mostrar los nombres de los artistas.
+
 ## [Aeri Android 10.5.1](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.5.1-android.27)
 
 - **Búsqueda.** Al enviar otra consulta, Aeri cancela el trabajo pendiente de la anterior. Las sugerencias se gestionan por separado.

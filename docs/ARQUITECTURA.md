@@ -49,6 +49,12 @@ El editor envía el texto completo y los dos extremos de la selección UTF-16 en
 
 [El lector de resultados](../src/ytm_pages.rs) distingue las tarjetas del carrusel de la página siguiente de canciones. [El cliente](../src/ytm.rs) comprueba que la tarjeta tenga un identificador propio de reproducción. Tras combinar y deduplicar las canciones por identificador, [el ordenamiento](../src/android/song_search.rs) compara títulos y artistas una vez por búsqueda. En caso de empate respeta la posición de YouTube Music. Las páginas siguientes se añaden al final y el filtro de cada playlist sigue siendo independiente.
 
+## Desplazamiento y búsqueda en listas grandes
+
+Cada colección abierta calcula una vez su duración total, duración máxima, presencia de reproducciones y número de pistas explícitas. La revisión del resumen identifica la lista tanto en el índice de búsqueda como en los resultados ordenados y en la comprobación de descargas. Esta última también conserva la carpeta y el estado de los archivos en su clave. Cualquier cambio en las pistas debe pasar por `Opened::edit` o reemplazar la colección completa, incluso al añadir páginas o reordenar sin cambiar la longitud.
+
+En Android, las cuadrículas de canciones reservan el espacio de las columnas que quedan fuera del área visible y de un margen de 32 puntos. Conservan el alto de cada fila del tema, incluida la última columna incompleta. En la fase de medición se calcula la disposición completa.
+
 ## Estabilidad con varias consultas
 
 El [control de carga](../src/android/load_control.rs) se aplica en cada cliente. Las búsquedas y sugerencias comparten cuatro permisos. Inicio, álbumes y playlists usan otros tres para las llamadas a `browse`. Al terminar o cancelar una petición se devuelve su permiso. Una consulta nueva sustituye a la anterior del mismo tipo, sin cancelar la paginación, la reproducción ni los cambios de la biblioteca.

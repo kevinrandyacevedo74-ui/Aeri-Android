@@ -1,8 +1,14 @@
-# Aeri para Android · Versión 10.5.1
+# Aeri para Android · Versión 10.5.2
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
 ## Novedades
+
+- **Inicio y Explorar.** Al deslizar una fila de canciones, Aeri prepara las columnas visibles y las que están a punto de entrar en pantalla. Mantiene el espacio de las demás para que el desplazamiento sea continuo.
+- **Playlists largas.** Aeri reutiliza los cálculos de duración y los resultados de búsqueda mientras la lista y los filtros sigan iguales. Si editas la lista o llegan más canciones, actualiza esos datos.
+- **Reproductor.** La barra evita copiar de nuevo los datos de la pista en cada fotograma. También se reduce el trabajo al mostrar los nombres de los artistas.
+
+## Cambios de la versión 10.5.1
 
 - **Búsqueda.** Al enviar otra consulta, Aeri cancela el trabajo pendiente de la anterior. Las sugerencias se gestionan por separado.
 - **Redes con mucha actividad.** El catálogo limita las peticiones simultáneas por dispositivo. Si el servicio indica que está saturado, Aeri espacia los reintentos. El audio y el inicio de sesión quedan fuera de estas colas.
@@ -95,6 +101,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 10.4.0 | `10.4.0-android.25` | 25 |
 | 10.5.0 | `10.5.0-android.26` | 26 |
 | 10.5.1 | `10.5.1-android.27` | 27 |
+| 10.5.2 | `10.5.2-android.28` | 28 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 

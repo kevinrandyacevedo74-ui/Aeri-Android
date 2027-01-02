@@ -2818,7 +2818,10 @@ fn player_contents(app: &mut App, ui: &mut Ui, now: f64, mini: bool) {
         }
         // Like: a heart right after the title/artist, filled red when liked.
         // What's heard, like Now playing's menu: a song version standing in for the music video.
-        let t = &app.playing_track().cloned().unwrap_or_else(|| t.clone());
+        // The bar already owns the listed track. Only a separate audio
+        // counterpart needs its own snapshot while the controls mutate App.
+        let counterpart = app.playing_as().cloned();
+        let t = counterpart.as_ref().unwrap_or(t);
         let liked = app.heard_liked();
         let text_end = tr.right().max(ax).min(x + w);
         let lpos = pos2(text_end + 24.0, cy);

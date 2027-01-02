@@ -53,7 +53,7 @@ pub struct ListFind {
     /// The last answer: looking through thousands of songs every frame shows.
     memo: RefCell<Option<Memo>>,
     #[cfg(target_os = "android")]
-    index: RefCell<Option<(ListKey, Vec<String>)>>,
+    index: RefCell<Option<(TrackKey, Vec<String>)>>,
     /// The Library grid's last order, the same way: its sort, its cards and their order.
     card_memo: RefCell<Option<(Sort, ListKey, Vec<usize>)>>,
 }
@@ -62,13 +62,19 @@ struct Memo {
     query: String,
     hide_explicit: bool,
     sort: Sort,
-    list: ListKey,
+    list: TrackKey,
     rows: Arc<[usize]>,
 }
 
 /// Which songs, in which order: where they're kept, how many, and their ids (a row moved
 /// in place keeps the first two, and rows go by number).
 type ListKey = (usize, usize, u64);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TrackKey {
+    Opened(u64),
+    Other(ListKey),
+}
 
 fn list_key(tracks: &[Track]) -> ListKey {
     let mut ids = DefaultHasher::new();
@@ -109,7 +115,7 @@ impl ListFind {
     }
 
     #[cfg(target_os = "android")]
-    fn filtered(&self, tracks: &[Track], list: ListKey, asked: &str) -> Vec<usize> {
+    fn filtered(&self, tracks: &[Track], list: TrackKey, asked: &str) -> Vec<usize> {
         use crate::android::playlist::{Query, index};
         let mut cached = self.index.borrow_mut();
         if cached.as_ref().is_none_or(|(key, _)| *key != list) {
@@ -128,12 +134,16 @@ impl ListFind {
     /// The rows of `tracks` to show on `page`, in the order shown; `None` when it's
     /// neither narrowed nor sorted.
     pub fn rows(&self, page: &Page, tracks: &[Track]) -> Option<Arc<[usize]>> {
+        self.rows_for(page, tracks, None)
+    }
+
+    pub(super) fn rows_for(&self, page: &Page, tracks: &[Track], summary: Option<super::list_metrics::Summary>) -> Option<Arc<[usize]>> {
         let asked = if self.page.as_ref() == Some(page) { self.query.as_str() } else { "" };
         let sort = self.sort(page);
-        if asked.trim().is_empty() && sort == Sort::Default && !(self.hide_explicit && tracks.iter().any(|t| t.explicit)) {
+        if asked.trim().is_empty() && sort == Sort::Default && !(self.hide_explicit && summary.map_or_else(|| tracks.iter().any(|t| t.explicit), |s| s.explicit > 0)) {
             return None;
         }
-        let list = list_key(tracks);
+        let list = summary.map_or_else(|| TrackKey::Other(list_key(tracks)), |s| TrackKey::Opened(s.revision));
         let mut memo = self.memo.borrow_mut();
         if let Some(m) = memo.as_ref().filter(|m| m.query == asked && m.hide_explicit == self.hide_explicit && m.sort == sort && m.list == list) {
             return Some(m.rows.clone());
@@ -237,7 +247,7 @@ impl ListFind {
     /// The box, for a list of `tracks`, with how many match inside it: true when what's
     /// looked for changed.
     pub fn show(&mut self, ui: &mut Ui, page: &Page, tracks: &[Track]) -> bool {
-        let total = if self.hide_explicit { tracks.iter().filter(|t| !t.explicit).count() } else { tracks.len() };
+        let total = if playlist_filter(page).is_none() && self.hide_explicit { tracks.iter().filter(|t| !t.explicit).count() } else { tracks.len() };
         if self.page.as_ref() != Some(page) {
             self.page = Some(page.clone());
             self.query.clear();

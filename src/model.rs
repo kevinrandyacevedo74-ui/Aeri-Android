@@ -86,7 +86,16 @@ pub struct Track {
 
 impl Track {
     pub fn artist_line(&self) -> String {
-        self.artists.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ")
+        let Some((first, rest)) = self.artists.split_first() else { return String::new() };
+        if rest.is_empty() { return first.name.clone(); }
+        let bytes = first.name.len() + rest.iter().map(|a| a.name.len() + 2).sum::<usize>();
+        let mut line = String::with_capacity(bytes);
+        line.push_str(&first.name);
+        for artist in rest {
+            line.push_str(", ");
+            line.push_str(&artist.name);
+        }
+        line
     }
 
     /// Whether there's a video to show. Saved before `video` was, an official music video

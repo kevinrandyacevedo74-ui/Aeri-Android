@@ -368,6 +368,10 @@ fn song_grid(ui: &mut Ui, rows_ctx: &Rows, liked: &HashSet<String>, acts: &mut V
             ui.allocate_ui(vec2(col_w, rows as f32 * 60.0), |ui| {
                 ui.set_width(col_w);
                 ui.vertical(|ui| {
+                    #[cfg(target_os = "android")]
+                    if super::android_layout::skip_song_column(ui, col.len(), crate::preset::active().app.row_look.height) {
+                        return;
+                    }
                     for (i, t) in col.iter().enumerate() {
                         let o = RowOpts { dur_w, ..rows_ctx.opts(liked, t, None, false) };
                         let resp = arrive::item(ui, g, 1 + c + i, 10.0, |ui| track_row(ui, t, &o, acts));
@@ -388,6 +392,7 @@ fn song_grid(ui: &mut Ui, rows_ctx: &Rows, liked: &HashSet<String>, acts: &mut V
 /// Where a song list lives: the page its selection belongs to, and whether it's your own
 /// playlist (so songs can be taken out of it).
 struct ListCtx<'a> {
+    summary: Option<super::list_metrics::Summary>,
     sel: &'a mut Selection,
     find: &'a ListFind,
     drag: &'a mut Option<RowDrag>,
@@ -423,11 +428,13 @@ fn row_artists(song: &[Link], album: Option<&[Link]>, column: bool) -> (bool, bo
 /// or picks it while selecting: Ctrl-click picks one song, Shift-click a run of them.
 #[allow(clippy::too_many_arguments)]
 fn list(ui: &mut Ui, rows: &Rows, liked: &HashSet<String>, tracks: &[Track], show_album: bool, number: impl Fn(usize, &Track) -> Option<usize>, cx: ListCtx, acts: &mut Vec<Action>) {
-    let ListCtx { sel, find, drag, movable, page, own, album } = cx;
-    let shown = find.rows(page, tracks);
+    let ListCtx { summary, sel, find, drag, movable, page, own, album } = cx;
+    let shown = find.rows_for(page, tracks, summary);
     let selecting = sel.on(page);
-    let plays_col = tracks.iter().any(|t| t.plays.is_some());
-    let dur_w = widgets::list_dur_w(tracks);
+    let (plays_col, dur_w) = match summary {
+        Some(s) => (s.plays, s.longest.map_or(0.0, widgets::time_col_w)),
+        None => (tracks.iter().any(|t| t.plays.is_some()), widgets::list_dur_w(tracks)),
+    };
     // Only the whole list in its own order has an order to change. Hidden explicit songs
     // aside: rows are dragged among the ones on show, then counted back in the whole list.
     let reordered = find.reordered(page);
@@ -435,7 +442,9 @@ fn list(ui: &mut Ui, rows: &Rows, liked: &HashSet<String>, tracks: &[Track], sho
     let n = shown.as_ref().map_or(tracks.len(), |s| s.len());
     #[cfg(target_os = "android")]
     if super::find::playlist_filter(page).is_some() && find.searching(page) {
-        let total = if find.hide_explicit { tracks.iter().filter(|t| !t.explicit).count() } else { tracks.len() };
+        let total = if find.hide_explicit {
+            summary.map_or_else(|| tracks.iter().filter(|t| !t.explicit).count(), |s| tracks.len() - s.explicit)
+        } else { tracks.len() };
         let label = if n == 0 && !find.holding(page) { tr!("nav-no-results").to_owned() }
             else { tr!("ui-find-count", found = n, total = total) };
         ui.label(RichText::new(label).font(theme::regular(12.5)).color(theme::text_dim()));
@@ -624,18 +633,19 @@ fn select_pill(ui: &mut Ui, sel: &mut Selection, page: &Page) {
 }
 
 /// The songs a page lists, and whether they're your own playlist's.
-fn selectable<'a>(app: &'a App, page: &Page) -> Option<(&'a [Track], bool)> {
-    match page {
-        Page::Album(id) | Page::Playlist(id) => {
-            app.opened(id).map(|o| &o.c).map(|c| (c.tracks.as_slice(), app.logged_in && c.owned && !c.is_album))
-        }
-        Page::Library(LibTab::Songs) => app.opened(super::LIKED_MUSIC).map(|o| (o.c.tracks.as_slice(), false)),
-        Page::Library(LibTab::Saved) => app.opened(super::LIBRARY_SONGS).map(|o| (o.c.tracks.as_slice(), false)),
-        Page::Library(LibTab::History) => app.history.as_deref().map(|h| (h, false)),
-        Page::Library(LibTab::Uploads) => app.uploads.as_deref().map(|u| (u, false)),
-        Page::Library(LibTab::Downloads) => app.downloads.as_deref().map(|d| (d, false)),
-        _ => None,
-    }
+fn selectable<'a>(app: &'a App, page: &Page) -> Option<(&'a [Track], bool, Option<super::list_metrics::Summary>)> {
+    let opened = match page {
+        Page::Album(id) | Page::Playlist(id) => app.opened(id)?,
+        Page::Library(LibTab::Songs) => app.opened(super::LIKED_MUSIC)?,
+        Page::Library(LibTab::Saved) => app.opened(super::LIBRARY_SONGS)?,
+        Page::Library(LibTab::History) => return Some((app.history.as_deref()?, false, None)),
+        Page::Library(LibTab::Uploads) => return Some((app.uploads.as_deref()?, false, None)),
+        Page::Library(LibTab::Downloads) => return Some((app.downloads.as_deref()?, false, None)),
+        _ => return None,
+    };
+    let c = &opened.c;
+    let own = !matches!(page, Page::Library(_)) && app.logged_in && c.owned && !c.is_album;
+    Some((&c.tracks, own, Some(opened.summary())))
 }
 
 /// While selecting: a bar floating over the bottom of the page with what to do with the picks.
@@ -643,9 +653,9 @@ fn selection_bar(app: &mut App, ctx: &egui::Context, page: &Page, area: Rect) {
     if !app.selection.on(page) {
         return;
     }
-    let Some((tracks, own)) = selectable(app, page) else { return };
+    let Some((tracks, own, summary)) = selectable(app, page) else { return };
     // With a list narrowed by find, "all" is what's on show.
-    let shown = app.find.rows(page, tracks);
+    let shown = app.find.rows_for(page, tracks, summary);
     let n = shown.as_ref().map_or(tracks.len(), |s| s.len());
     // In the order on screen.
     // Keep references while drawing. Only copy song metadata for a requested action.
@@ -1820,7 +1830,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
                 ui.add_space(2.0);
                 let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 20.0), Sense::hover());
                 widgets::linked_text(ui, r.min, &c.byline(), &c.artists, theme::regular(15.0), theme::text_dim(), r.width(), acts);
-                let total_seconds: u64 = tracks.iter().filter_map(|t| t.duration).map(u64::from).sum();
+                let total_seconds = o.summary().seconds;
                 if total_seconds > 0 {
                     ui.label(
                         RichText::new(format!("{} • {}", c.item_count(tracks.len() as u64), collection_duration(total_seconds))).font(theme::regular(13.5)).color(theme::text_faint()),
@@ -1977,7 +1987,7 @@ fn collection(app: &mut App, ui: &mut Ui, id: &str, now: f64) {
     // And in the custom order, not one of YouTube Music's sorts.
     let suggest = own && o.complete && !matches!(id, "LM" | "SE");
     let movable = own && o.complete && !app.lists.loading(id) && !matches!(id, "LM" | "SE") && c.sorts.iter().all(|s| !s.on || s.manual);
-    list(ui, &rows, &app.liked, tracks, !is_album, number, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable, page: &app.page, own, album: is_album.then_some(c) }, acts);
+    list(ui, &rows, &app.liked, tracks, !is_album, number, ListCtx { summary: Some(o.summary()), sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable, page: &app.page, own, album: is_album.then_some(c) }, acts);
     if more {
         widgets::skeleton_rows(ui, now, 3);
     }
@@ -1999,7 +2009,7 @@ fn all_downloaded(app: &mut App, id: &str) -> bool {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     crate::downloads::folder().hash(&mut h);
     crate::downloads::looks().hash(&mut h);
-    o.c.tracks.iter().for_each(|t| t.id.hash(&mut h));
+    o.summary().revision.hash(&mut h);
     let seen = h.finish();
     if let Some(&(s, all)) = app.all_downloaded.get(id)
         && s == seen
@@ -2380,7 +2390,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
             let Some(h) = &app.history else { return };
             ui.horizontal(|ui| find_box_right(ui, &mut app.find, &mut app.selection, &app.page, h));
             ui.add_space(8.0);
-            list(ui, &rows, &app.liked, h, true, plain, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
+            list(ui, &rows, &app.liked, h, true, plain, ListCtx { summary: None, sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
         }
         LibTab::Uploads => {
             ui.horizontal(|ui| {
@@ -2410,7 +2420,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 ui.add_space(20.0);
                 ui.label(RichText::new(crate::tr!("nav-no-uploads")).color(theme::text_dim()));
             }
-            list(ui, &rows, &app.liked, up, true, plain, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
+            list(ui, &rows, &app.liked, up, true, plain, ListCtx { summary: None, sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
         }
         LibTab::Downloads => {
             if super::offline_playlists::draw(app, ui, &rows) {
@@ -2470,7 +2480,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 ui.label(RichText::new(crate::tr!("nav-no-downloads")).color(theme::text_dim()));
                 return;
             }
-            list(ui, &rows, &app.liked, songs, true, plain, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
+            list(ui, &rows, &app.liked, songs, true, plain, ListCtx { summary: None, sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
         }
         // Liked Music, and the songs saved to the library: kept like any playlist.
         LibTab::Songs | LibTab::Saved => {
@@ -2503,7 +2513,7 @@ fn library(app: &mut App, ui: &mut Ui, tab: LibTab, now: f64) {
                 find_tools(ui, &mut app.find, &mut app.selection, &app.page, liked, &[], false, false, &mut Vec::new(), false);
                 ui.add_space(10.0);
             }
-            list(ui, &rows, &app.liked, liked, true, plain, ListCtx { sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
+            list(ui, &rows, &app.liked, liked, true, plain, ListCtx { summary: Some(o.summary()), sel: &mut app.selection, find: &app.find, drag: &mut app.row_drag, movable: false, page: &app.page, own: false, album: None }, &mut app.actions);
             if more {
                 widgets::skeleton_rows(ui, now, 3);
             }
@@ -5273,7 +5283,7 @@ fn settings_about(app: &mut App, ui: &mut Ui) {
         #[cfg(not(target_os = "android"))]
         let version = crate::update::build_version();
         #[cfg(target_os = "android")]
-        let version = "10.5.1".to_owned();
+        let version = "10.5.2".to_owned();
         // The row only senses hover, so it's no extra Tab stop: the pill is the one for
         // the keyboard and screen readers.
         let (mut copy, mut on_pill) = (false, false);

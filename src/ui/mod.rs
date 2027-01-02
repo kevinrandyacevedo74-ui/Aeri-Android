@@ -33,6 +33,7 @@ mod hotkeys;
 mod integrations;
 mod jam;
 mod karaoke;
+mod list_metrics;
 mod lists;
 mod lyric_prefs;
 mod lyrics_ask;

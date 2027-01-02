@@ -937,3 +937,47 @@ fn direct_song_cards_survive_page_continuations() {
     assert_eq!(rows, [card]);
     assert_eq!(token.as_deref(), Some("next"));
 }
+
+#[test]
+fn song_columns_keep_visible_hit_boxes_scroll_range_and_ids() {
+    for (w,h,scale) in [(720.,1600.,2.), (1600.,720.,2.), (1600.,2560.,2.)] {
+        for (height, offset) in [(52.,0.), (57.5,790.), (64.,2150.)] {
+            let ctx = Context::default();
+            let mut reference = None;
+            for skip in [false,true] {
+                let mut out = ctx.run_ui(input(w,h,scale,[0.,64.,0.,32.]), |root| {
+                    let mut ui = android_layout::content(root);
+                    let mut visible = Vec::new();
+                    let mut built = 0;
+                    let end = ui.horizontal(|ui| {
+                        let clip = ui.clip_rect();
+                        ui.set_clip_rect(clip.translate(vec2(offset,0.)));
+                        ui.spacing_mut().item_spacing.x = 16.;
+                        for col in 0..60 {
+                            ui.allocate_ui(vec2(300.,240.), |ui| {
+                                ui.set_width(300.);
+                                ui.vertical(|ui| {
+                                    let rows = if col == 59 { 1 } else { 4 };
+                                    if skip && android_layout::skip_song_column(ui, rows, height) {
+                                        return;
+                                    }
+                                    built += 1;
+                                    for i in 0..rows {
+                                        let (r, response) = ui.allocate_exact_size(vec2(ui.available_width(),height),Sense::hover());
+                                        if ui.is_rect_visible(r) { visible.push((col,i,r,response.id)); }
+                                    }
+                                });
+                            });
+                        }
+                        (ui.min_rect(), ui.next_auto_id())
+                    }).inner;
+                    assert!(!visible.is_empty());
+                    if skip { assert!(built <= 5); }
+                    let actual = (end, visible);
+                    assert_eq!(&actual, reference.get_or_insert_with(|| actual.clone()));
+                });
+                out.textures_delta.clear();
+            }
+        }
+    }
+}

@@ -3,6 +3,8 @@
 #![allow(dead_code)]
 #[path = "../../../src/model.rs"]
 mod model;
+#[path = "../../../src/ui/list_metrics.rs"]
+mod list_metrics;
 #[path = "../../../src/android/load_control.rs"]
 mod load_control;
 mod stability;
@@ -135,4 +137,14 @@ fn local_library_respects_sidebar_order_and_account_changes() {
         assert!(store.available(&other, "p", |_| true).is_none());
     }
     assert!(store.cards(&scope, &prior, |_| false).is_empty());
+}
+
+#[test]
+fn artist_lines_preserve_all_credits_and_separators() {
+    let mut song = model::Track::default();
+    assert_eq!(song.artist_line(), "");
+    for name in ["Ángel", "次", "", "Grupo 🎵"] {
+        song.artists.push(model::Link { name: name.into(), id: None });
+        assert_eq!(song.artist_line(), song.artists.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", "));
+    }
 }
