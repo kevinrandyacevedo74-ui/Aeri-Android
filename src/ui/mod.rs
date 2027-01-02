@@ -2108,6 +2108,8 @@ impl App {
 
     /// The search box holds the query of the search page you're on, and is empty elsewhere.
     fn reset_search(&mut self) {
+        #[cfg(target_os = "android")]
+        crate::android::reset_search_input();
         self.search_text = match &self.page {
             Page::Search(q) => q.clone(),
             _ => String::new(),

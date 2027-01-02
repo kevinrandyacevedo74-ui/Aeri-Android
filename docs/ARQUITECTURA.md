@@ -35,6 +35,12 @@ flowchart TD
 
 Los resultados filtrados de una playlist comparten una secuencia inmutable de índices entre la lista, el contador y la barra de selección. La barra utiliza referencias a las canciones mientras se dibuja. Las acciones de cola, valoración, descarga y adición a playlists reciben copias en el orden mostrado.
 
+## Buscador principal de Android
+
+El buscador principal y el filtro de playlists comparten un único `EditText` nativo. Rust dibuja la consulta y la selección en la barra original. El teclado recibe el texto editable completo, conserva la composición al cambiar el área visible y entrega al buscador cada cambio de valor o selección.
+
+El prefijo `s` separa la sesión de búsqueda principal de los identificadores numéricos de playlist. Las acciones JNI 12 y 13 llevan respectivamente una edición y el texto final al pulsar Buscar. Rust consume el envío una sola vez y descarta las ediciones pendientes al borrar la consulta o cambiar de sesión. El dictado usa su canal independiente.
+
 ## Filtro de playlists
 
 El editor envía el texto completo y los dos extremos de la selección UTF-16 en un único evento. El filtro consume el último estado de la playlist activa antes de pintar. La consulta vacía invalida los resultados anteriores. Las teclas de borrado que llegan por la conexión de entrada se entregan al editor de Android.

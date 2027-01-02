@@ -5,7 +5,7 @@
   <p>
     <img alt="Android 9 o superior" src="https://img.shields.io/badge/Android-9%2B-3DDC84?style=flat-square">
     <img alt="Arquitectura ARM64" src="https://img.shields.io/badge/ABI-arm64--v8a-464656?style=flat-square">
-    <img alt="Versión 10.5.2" src="https://img.shields.io/badge/versión-10.5.2-9B5DE5?style=flat-square">
+    <img alt="Versión 10.5.3" src="https://img.shields.io/badge/versión-10.5.3-9B5DE5?style=flat-square">
     <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-GPL--3.0--only-246A91?style=flat-square" alt="GPL-3.0-only"></a>
   </p>
   <p>
@@ -26,9 +26,14 @@ Aeri Android es una adaptación independiente de [Aeri de grapedjuice](https://g
 > [!IMPORTANT]
 > **Alcance de la verificación.** Hay una compilación ARM64 verificada y pruebas automatizadas de componentes. La autenticación, la reproducción en línea, el funcionamiento con la pantalla bloqueada y la fluidez requieren validación en dispositivos reales. Algunas integraciones de escritorio siguen pendientes.
 
-## Aeri Android 10.5.2
+## Aeri Android 10.5.3
 
 ### Novedades
+
+- **Teclado del buscador principal.** La barra usa el editor de Android para escribir, corregir, seleccionar y borrar texto. Al pulsar **Buscar**, Aeri recibe la consulta completa, incluida la última palabra que acaba de confirmar el teclado.
+- **Cambio de buscador.** Al limpiar la barra o pasar al filtro de una playlist, Aeri descarta las pulsaciones pendientes del campo anterior. El dictado y el reconocimiento de canciones conservan sus controles.
+
+### Cambios de la versión 10.5.2
 
 - **Inicio y Explorar.** Al deslizar una fila de canciones, Aeri prepara las columnas visibles y las que están a punto de entrar en pantalla. Mantiene el espacio de las demás para que el desplazamiento sea continuo.
 - **Playlists largas.** Aeri reutiliza los cálculos de duración y los resultados de búsqueda mientras la lista y los filtros sigan iguales. Si editas la lista o llegan más canciones, actualiza esos datos.
@@ -149,11 +154,11 @@ Google puede rechazar el acceso desde una vista WebView. Los contenidos que depe
 
 ## Instalación
 
-Si ya tienes Aeri con la misma firma, instala la versión 10.5.2 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
+Si ya tienes Aeri con la misma firma, instala la versión 10.5.3 encima con Wi-Fi y pulsa **Actualizar**. Se conserva la identidad del paquete. Desinstalar Aeri puede eliminar tu sesión y tus descargas privadas.
 
 ### Última versión pública
 
-Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **10.5.2** y su código interno es 28.
+Se necesita **Android 9 o posterior**, un dispositivo **ARM64** con soporte para aplicaciones de 64 bits y **OpenGL ES 3.0**. El paquete es `app.aerimusic.android` y la API objetivo es 35. La versión visible es **10.5.3** y su código interno es 29.
 
 1. Pulsa **[Descargar APK para Android](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/latest/download/Aeri-Android-arm64.apk)** desde el teléfono o la tablet. También puedes elegir la versión inicial en [Releases](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases) y abrir **Assets**.
 2. Abre `Aeri-Android-arm64.apk` en Descargas. Si Android solicita permiso para instalar desde el navegador o el gestor de archivos, concédelo solo si confías en el origen.

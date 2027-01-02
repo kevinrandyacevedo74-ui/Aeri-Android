@@ -981,3 +981,89 @@ fn song_columns_keep_visible_hit_boxes_scroll_range_and_ids() {
         }
     }
 }
+
+#[test]
+fn main_search_shows_native_edits_during_resize_and_submits_final_text_once() {
+    for (w,h) in [(720.,1600.),(1600.,720.),(1600.,2560.)] {
+        let ctx = Context::default();
+        let mut input_state = playlist::SearchInput::default();
+        let id = android_layout::search_id();
+        let mut query = String::new();
+        // Focus with a real touch sequence before the keyboard changes the
+        // available height, rather than forcing focus from test setup.
+        let mut pos = Pos2::ZERO;
+        for step in 0..3 {
+            use egui::{Event, TouchDeviceId, TouchId, TouchPhase, PointerButton, Modifiers};
+            let mut raw = input(w,h,2.,[0.,44.,0.,40.]);
+            if step != 0 {
+                let pressed = step == 1;
+                let phase = if pressed { TouchPhase::Start } else { TouchPhase::End };
+                raw.events = vec![
+                    Event::Touch { device_id: TouchDeviceId(1), id: TouchId(2), phase, pos, force: None },
+                    Event::PointerMoved(pos),
+                    Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE },
+                ];
+            }
+            ctx.run_ui(raw, |root| {
+                let mut ui = android_layout::content(root);
+                let (rect, field) = ui.allocate_exact_size(vec2(280.,44.), Sense::click());
+                let inner = Rect::from_min_size(rect.min + vec2(42.,4.), vec2(160.,36.));
+                pos = inner.center();
+                let edit = ui.interact(inner, id, Sense::click());
+                if edit.clicked() || field.clicked() { edit.request_focus(); }
+            }).textures_delta.clear();
+        }
+        assert!(ctx.memory(|m| m.has_focus(id)));
+        let serial = input_state.attach(false);
+        let updates = ["M", "Ma", "Más", "Más 🎵", "Más ", "", "Tu: canción"];
+        for (frame,text) in updates.into_iter().enumerate() {
+            let end = text.encode_utf16().count();
+            let message = format!("{serial}:{end}:{end}:{text}");
+            assert!(input_state.receive(playlist::Edit::parse(&message).unwrap(), false));
+            let raw = input(w,h,2.,[0.,44.,0.,if frame == 0 { 40. } else { h * 0.46 }]);
+            ctx.run_ui(raw, |root| {
+                let ui = android_layout::content(root);
+                let rect = Rect::from_min_size(ui.max_rect().min,vec2(160.,36.));
+                let edit = ui.interact(rect, id, Sense::click());
+                assert!(edit.has_focus());
+                assert_eq!(input_state.attach(false), serial);
+                let (_,range,submit) = input_state.apply(&mut query);
+                assert!(!submit);
+                assert_eq!(query, text);
+                assert_eq!(range, Some((end,end)));
+                android_layout::paint_query(&ui,rect,&query,"Buscar",range,
+                    egui::FontId::proportional(15.),egui::Color32::WHITE,egui::Color32::GRAY);
+                assert_eq!(input_state.apply(&mut query), (false, range, false));
+            }).textures_delta.clear();
+        }
+        let submit = format!("{serial}:11:11:Tú: canción");
+        assert!(input_state.receive(playlist::Edit::parse(&submit).unwrap(), true));
+        assert!(!input_state.receive(playlist::Edit::parse(&submit).unwrap(), true));
+        assert_eq!(input_state.apply(&mut query), (true, Some((11,11)), true));
+        assert_eq!(query, "Tú: canción");
+        assert_eq!(input_state.apply(&mut query), (false, None, false));
+    }
+}
+
+#[test]
+fn main_search_clear_and_reopen_reject_late_edits() {
+    let mut search = playlist::SearchInput::default();
+    let first = search.attach(false);
+    let delayed = || playlist::Edit::parse(&format!("{first}:0:4:Otra")).unwrap();
+    assert!(search.receive(delayed(), false));
+    let next = search.attach(true);
+    assert_ne!(first, next);
+    assert!(!search.receive(delayed(), true));
+    let mut query = String::new();
+    assert_eq!(search.apply(&mut query), (false, None, false));
+    assert!(query.is_empty());
+    let selected = || playlist::Edit::parse(&format!("{next}:1:3:A🎵B")).unwrap();
+    assert!(search.receive(selected(), false));
+    assert_eq!(search.apply(&mut query), (true, Some((1,3)), false));
+    search.close();
+    assert!(!search.receive(selected(), false));
+    assert_ne!(search.attach(false), next);
+    assert!(!search.receive(selected(), true));
+    assert_eq!(search.apply(&mut query), (false, None, false));
+    assert_eq!(query, "A🎵B");
+}

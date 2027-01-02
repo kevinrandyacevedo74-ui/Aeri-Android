@@ -264,11 +264,15 @@ pub fn reset_playlist_input() {
     LIST_EDIT.lock().unwrap().take();
 }
 
-pub fn playlist_field(ui: &egui::Ui, edit: &egui::Response, rect: egui::Rect, text: &str, clear: bool) {
+fn editor_bounds(ui: &egui::Ui, rect: egui::Rect, font: f32) -> [i32; 5] {
     let scale = ui.ctx().pixels_per_point();
     let area = rect.intersect(ui.clip_rect()).intersect(ui.ctx().content_rect());
     let px = |n: f32| (n * scale).round() as i32;
-    let bounds = [px(area.left()), px(area.top()), px(area.width().max(0.)), px(area.height().max(0.)), px(14.)];
+    [px(area.left()), px(area.top()), px(area.width().max(0.)), px(area.height().max(0.)), px(font)]
+}
+
+pub fn playlist_field(ui: &egui::Ui, edit: &egui::Response, rect: egui::Rect, text: &str, clear: bool) {
+    let bounds = editor_bounds(ui, rect, 14.);
     let tint = crate::theme::text().to_array();
     let key = egui::Id::unique("playlist-native-position");
     let state = (edit.id, bounds, tint);
@@ -276,6 +280,28 @@ pub fn playlist_field(ui: &egui::Ui, edit: &egui::Response, rect: egui::Rect, te
     ui.data_mut(|d| d.insert_temp(key, state));
     send("playlist-field", &serde_json::json!([edit.id.value().to_string(), bounds, tint, text,
         crate::tr!("ui-find-list"), clear]).to_string());
+}
+
+static SEARCH_EDIT: std::sync::LazyLock<Mutex<playlist::SearchInput>> =
+    std::sync::LazyLock::new(Default::default);
+
+pub fn search_input(query: &mut String) -> (bool, Option<(usize, usize)>, bool) {
+    SEARCH_EDIT.lock().unwrap().apply(query)
+}
+
+pub fn reset_search_input() {
+    SEARCH_EDIT.lock().unwrap().close();
+}
+
+pub fn search_field(ui: &egui::Ui, rect: egui::Rect, text: &str, hint: &str, clear: bool) {
+    let session = SEARCH_EDIT.lock().unwrap().attach(clear);
+    let bounds = editor_bounds(ui, rect, 15.);
+    let key = egui::Id::unique("main-search-position");
+    let state = (session, bounds);
+    if ui.data(|d| d.get_temp::<(u64, [i32; 5])>(key)) == Some(state) { return; }
+    ui.data_mut(|d| d.insert_temp(key, state));
+    // A prefix distinguishes main search sessions from numeric playlist IDs.
+    send("playlist-field", &serde_json::json!([format!("s{session}"), bounds, [], text, hint, clear]).to_string());
 }
 
 pub fn output(ctx: &egui::Context) {
@@ -296,12 +322,17 @@ pub fn output(ctx: &egui::Context) {
     let mode = if list { 3u8 } else if main { 2 } else if ime { 1 } else { 0 };
     let id = egui::Id::unique("android-keyboard");
     let old = ctx.data_mut(|d| std::mem::replace(d.get_temp_mut_or_default::<u8>(id), mode));
+    if old == 2 && !main { reset_search_input(); }
     if old == 3 && !list {
         ctx.data_mut(|d| d.remove::<(egui::Id, [i32; 5], [u8; 4])>(egui::Id::unique("playlist-native-position")));
+    }
+    // Both searches use the same EditText. Never hide it after another
+    // search has just taken ownership, or focus the generic keyboard over it.
+    if matches!(old, 2 | 3) && mode < 2 {
         send("playlist-close", "");
     }
-    if !list && (old != mode || (ime && ctx.input(|i| i.pointer.any_click()))) {
-        send("keyboard", match mode { 2 => "search", 1 => "1", _ => "0" });
+    if mode < 2 && (old != mode || (ime && ctx.input(|i| i.pointer.any_click()))) {
+        send("keyboard", if mode == 1 { "1" } else { "0" });
     }
 }
 
@@ -312,6 +343,13 @@ extern "system" fn Java_app_aerimusic_android_AeriActivity_edit(
     use egui::{Event, ImeEvent, Key};
     let Ok(text) = env.get_string(&value) else { return };
     let text = String::from(text);
+    if matches!(action, 12 | 13) {
+        if let Some(edit) = playlist::Edit::parse(&text)
+            && SEARCH_EDIT.lock().unwrap().receive(edit, action == 13) {
+            wake();
+        }
+        return;
+    }
     if action == 11 {
         if let Some(edit) = playlist::Edit::parse(&text) {
             *LIST_EDIT.lock().unwrap() = Some(edit);

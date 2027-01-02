@@ -1,8 +1,13 @@
-# Aeri para Android · Versión 10.5.2
+# Aeri para Android · Versión 10.5.3
 
 Adaptación experimental de [Aeri 0.5.0](https://github.com/grapedjuice/ytm-rs/tree/9029758d54691e3540fad7bff7286d135a4a01bb) bajo [GPL-3.0-only](../LICENSE). Esta compilación de prueba requiere Android 9 o posterior, ARM64 y OpenGL ES 3.0. Tiene como objetivo la API 35 y usa el identificador `app.aerimusic.android`. La paridad funcional y visual sigue pendiente de pruebas sobre Android.
 
 ## Novedades
+
+- **Teclado del buscador principal.** La barra usa el editor de Android para escribir, corregir, seleccionar y borrar texto. Al pulsar **Buscar**, Aeri recibe la consulta completa, incluida la última palabra que acaba de confirmar el teclado.
+- **Cambio de buscador.** Al limpiar la barra o pasar al filtro de una playlist, Aeri descarta las pulsaciones pendientes del campo anterior. El dictado y el reconocimiento de canciones conservan sus controles.
+
+## Cambios de la versión 10.5.2
 
 - **Inicio y Explorar.** Al deslizar una fila de canciones, Aeri prepara las columnas visibles y las que están a punto de entrar en pantalla. Mantiene el espacio de las demás para que el desplazamiento sea continuo.
 - **Playlists largas.** Aeri reutiliza los cálculos de duración y los resultados de búsqueda mientras la lista y los filtros sigan iguales. Si editas la lista o llegan más canciones, actualiza esos datos.
@@ -102,6 +107,7 @@ El editor se identifica por playlist y conserva su conexión con el teclado dura
 | 10.5.0 | `10.5.0-android.26` | 26 |
 | 10.5.1 | `10.5.1-android.27` | 27 |
 | 10.5.2 | `10.5.2-android.28` | 28 |
+| 10.5.3 | `10.5.3-android.29` | 29 |
 
 La etiqueta de publicación debe coincidir con el nombre del manifiesto precedido de `v`. Su sufijo numérico debe coincidir con el código del APK para que el actualizador pueda verificarlo. Conserva la firma y aumenta el código en cada actualización.
 
@@ -155,7 +161,9 @@ El verificador también ejecuta las pruebas originales del modelo, la cola y el 
 
 ## Comprobación del teclado
 
-1. Instala la versión 10 sobre una versión anterior. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
+Con la versión 10.5.3, prueba el buscador principal con el teclado del fabricante y con Gboard. Toca la barra, escribe «Más música», acepta una corrección, borra una letra, pega otra palabra y pulsa **Buscar** sin esperar. Comprueba que ves la frase completa en los resultados. Repite con la lupa, con la pantalla girada y tras volver de una playlist. Borra la consulta y prueba el dictado y el reconocimiento de canciones.
+
+1. Prueba con listas de 3 y de 30 canciones y coloca su buscador cerca del borde inferior.
 2. En vertical y horizontal, toca el filtro con un teclado alto y con uno compacto. Comprueba que mantiene el foco, que la consulta sigue visible y que los resultados se filtran al escribir.
 3. Mantén pulsada la consulta, pégala de nuevo y comprueba los acentos. Prueba también las acciones del portapapeles desde el teclado si este las ofrece.
 4. Cierra el teclado, desplázate por los resultados y abre otra playlist. Comprueba que la consulta y el foco no pasan a la siguiente lista.

@@ -9,7 +9,7 @@ import android.view.inputmethod.*;
 import android.widget.EditText;
 import org.json.*;
 
-// One real Editable for the active playlist. Moving the view must not replace
+// One Editable shared by the main and playlist searches. Moving the view must not replace
 // its InputConnection, selection handles, composing spans or clipboard menu.
 final class PlaylistEditor extends EditText {
     private String owner;
@@ -35,6 +35,12 @@ final class PlaylistEditor extends EditText {
         });
         setOnEditorActionListener((v, action, event) -> {
             if (event != null && event.getAction() != KeyEvent.ACTION_DOWN) return true;
+            if (mainSearch()) {
+                // Submit one atomic snapshot, even if the IME committed its
+                // last word immediately before the action. Rust closes us.
+                publishEdit(true);
+                return true;
+            }
             AeriActivity.command("keyboard-closed", 0);
             close();
             return true;
@@ -46,26 +52,56 @@ final class PlaylistEditor extends EditText {
         if (start >= 0 && end >= 0) publishEdit();
     }
 
-    private void publishEdit() {
+    private boolean mainSearch() { return owner != null && owner.startsWith("s"); }
+
+    private void publishEdit() { publishEdit(false); }
+
+    private void publishEdit(boolean submit) {
         if (binding || owner == null) return;
         Editable text = getText();
         int a = getSelectionStart(), b = getSelectionEnd();
         if (a < 0 || b < 0) a = b = text.length();
-        AeriActivity.edit(11, owner + ":" + a + ":" + b + ":" + text);
+        boolean main = mainSearch();
+        String id = main ? owner.substring(1) : owner;
+        AeriActivity.edit(main ? (submit ? 13 : 12) : 11, id + ":" + a + ":" + b + ":" + text);
     }
 
     @Override public InputConnection onCreateInputConnection(EditorInfo attrs) {
         InputConnection base = super.onCreateInputConnection(attrs);
         if (base == null) return null;
-        // Some IMEs send DEL as a key pair instead of deleteSurroundingText.
-        // Dispatch directly to the active editor before NativeActivity can consume it.
         String active = owner;
         return new InputConnectionWrapper(base, false) {
+            private boolean current() {
+                return active != null && active.equals(owner) && hasFocus();
+            }
+            @Override public boolean setComposingText(CharSequence text, int cursor) {
+                return current() && super.setComposingText(text, cursor);
+            }
+            @Override public boolean commitText(CharSequence text, int cursor) {
+                if (!current()) return false;
+                if (mainSearch() && ("\n".contentEquals(text) || "\r".contentEquals(text)))
+                    return performEditorAction(EditorInfo.IME_ACTION_SEARCH);
+                return super.commitText(text, cursor);
+            }
+            @Override public boolean deleteSurroundingText(int before, int after) {
+                return current() && super.deleteSurroundingText(before, after);
+            }
+            @Override public boolean performEditorAction(int action) {
+                return current() && super.performEditorAction(action);
+            }
             @Override public boolean sendKeyEvent(KeyEvent event) {
+                if (!current()) return false;
                 int key = event.getKeyCode();
+                // Some IMEs send raw keys instead of committing a string.
+                // NativeActivity can consume these before the EditText.
+                if (mainSearch()) {
+                    if (key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_NUMPAD_ENTER)
+                        return event.getAction() != KeyEvent.ACTION_DOWN || performEditorAction(EditorInfo.IME_ACTION_SEARCH);
+                    if (event.getUnicodeChar() != 0)
+                        return PlaylistEditor.this.dispatchKeyEvent(event);
+                }
                 if (key != KeyEvent.KEYCODE_DEL && key != KeyEvent.KEYCODE_FORWARD_DEL)
                     return super.sendKeyEvent(event);
-                if (active == null || !active.equals(owner) || !hasFocus()) return false;
                 return PlaylistEditor.this.dispatchKeyEvent(event);
             }
         };
@@ -77,6 +113,7 @@ final class PlaylistEditor extends EditText {
             String id = data.getString(0);
             JSONArray rect = data.getJSONArray(1);
             boolean opening = !id.equals(owner);
+            boolean rebind = opening && hasFocus();
             owner = id;
             if (opening || data.getBoolean(5)) {
                 binding = true;
@@ -108,6 +145,7 @@ final class PlaylistEditor extends EditText {
             setVisibility(VISIBLE);
             if (opening || !hasFocus()) {
                 requestFocus();
+                if (rebind) getContext().getSystemService(InputMethodManager.class).restartInput(this);
                 post(() -> {
                     if (id.equals(owner) && hasFocus())
                         getContext().getSystemService(InputMethodManager.class).showSoftInput(this, 0);

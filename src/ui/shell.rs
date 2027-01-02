@@ -1453,6 +1453,10 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         }
         let search_icon = if sl.accent_icon { app.accent_color() } else { theme::text_dim() };
         icon_at(ui, pos2(rect.left() + 22.0, rect.center().y), icon::SEARCH, 17.0, search_icon);
+        #[cfg(target_os = "android")]
+        let (typed, selection, submitted) = crate::android::search_input(&mut app.search_text);
+        #[cfg(not(target_os = "android"))]
+        let (typed, submitted) = (false, false);
         let clearable = !app.search_text.is_empty();
         let inner = Rect::from_min_max(pos2(rect.left() + 42.0, rect.top() + 4.0), pos2((rect.right() - if clearable || cfg!(target_os = "android") { 78.0 } else { 46.0 }).max(rect.left()+43.), rect.bottom() - 4.0));
         // Up and Down walk the suggestions (past either end back to what was typed). Taken
@@ -1490,14 +1494,27 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         } else {
             hint
         };
-        // A panel can appear or disappear as the keyboard opens. Keep
-        // the text cursor and composition independent of sibling widget IDs.
-        let editor = egui::TextEdit::singleline(&mut app.search_text);
+        // Android keeps composition, selection, deletion and paste on one
+        // Editable. Draw its latest snapshot on the native surface.
         #[cfg(target_os = "android")]
-        let editor = editor.id(super::android_layout::search_id());
+        let edit = {
+            let edit = ui.interact(inner, super::android_layout::search_id(), Sense::click()).accessible_name(hint);
+            if edit.clicked() { edit.request_focus(); }
+            if edit.has_focus() {
+                super::android_layout::paint_query(ui, inner, &app.search_text, display_hint,
+                    selection.or(Some((0, 0))), theme::regular(15.), theme::text(), theme::text_faint());
+            } else {
+                let (label, color) = if clearable { (app.search_text.as_str(), theme::text()) }
+                    else { (display_hint, theme::text_faint()) };
+                text_at(ui, pos2(inner.left(), inner.center().y - 9.), label, theme::regular(15.), color, inner.width());
+            }
+            edit
+        };
+        #[cfg(not(target_os = "android"))]
         let edit = ui.put(
             inner,
-            editor.hint_text(egui::RichText::new(display_hint).color(theme::text_faint()))
+            egui::TextEdit::singleline(&mut app.search_text)
+                .hint_text(egui::RichText::new(display_hint).color(theme::text_faint()))
                 .font(theme::regular(15.0))
                 .frame(egui::Frame::NONE)
                 .align(egui::Align2::LEFT_CENTER)
@@ -1560,7 +1577,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
         if (field.clicked() && !submit_icon) || ui.input(|i| i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::F)) {
             edit.request_focus();
         }
-        if edit.changed() {
+        if typed || edit.changed() {
             app.suggest_sel = None;
             let now = ui.input(|i| i.time);
             let delay = 0.22;
@@ -1573,7 +1590,9 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 app.suggestions = Default::default();
             }
         }
-        if submit_icon || (edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) {
+        let enter = (edit.lost_focus() || (cfg!(target_os = "android") && edit.has_focus()))
+            && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if submitted || submit_icon || enter {
             #[cfg(target_os = "android")]
             {
                 edit.surrender_focus();
@@ -1596,6 +1615,12 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 app.suggestions = Default::default();
                 app.actions.push(Action::Go(Page::Search(q)));
             }
+        }
+
+        #[cfg(target_os = "android")]
+        if ui.memory(|m| m.has_focus(edit.id)) {
+            app.search_focused = true;
+            crate::android::search_field(ui, inner, &app.search_text, display_hint, clearable && app.search_text.is_empty());
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

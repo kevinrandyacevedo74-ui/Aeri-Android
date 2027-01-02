@@ -1,5 +1,10 @@
 # Versiones de Aeri Android
 
+## [Aeri Android 10.5.3](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.5.3-android.29)
+
+- **Teclado del buscador principal.** La barra usa el editor de Android para escribir, corregir, seleccionar y borrar texto. Al pulsar **Buscar**, Aeri recibe la consulta completa, incluida la última palabra que acaba de confirmar el teclado.
+- **Cambio de buscador.** Al limpiar la barra o pasar al filtro de una playlist, Aeri descarta las pulsaciones pendientes del campo anterior. El dictado y el reconocimiento de canciones conservan sus controles.
+
 ## [Aeri Android 10.5.2](https://github.com/kevinrandyacevedo74-ui/Aeri-Android/releases/tag/v10.5.2-android.28)
 
 - **Inicio y Explorar.** Al deslizar una fila de canciones, Aeri prepara las columnas visibles y las que están a punto de entrar en pantalla. Mantiene el espacio de las demás para que el desplazamiento sea continuo.

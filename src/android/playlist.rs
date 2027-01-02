@@ -59,6 +59,52 @@ impl Edit {
     }
 }
 
+// The main search shares the native editor with playlists, but has a separate
+// mailbox. Only snapshots from this opening of the field may change its text.
+#[derive(Default)]
+pub struct SearchInput {
+    serial: u64,
+    open: bool,
+    last: Option<Edit>,
+    submit: bool,
+}
+
+impl SearchInput {
+    pub fn attach(&mut self, reset: bool) -> u64 {
+        if reset || !self.open {
+            self.close();
+            self.serial = self.serial.wrapping_add(1);
+            self.open = true;
+        }
+        self.serial
+    }
+
+    pub fn close(&mut self) {
+        self.open = false;
+        self.last = None;
+        self.submit = false;
+    }
+
+    pub fn receive(&mut self, edit: Edit, submit: bool) -> bool {
+        if !self.open || self.serial != edit.owner || self.submit { return false; }
+        self.last = Some(edit);
+        self.submit = submit;
+        true
+    }
+
+    pub fn apply(&mut self, query: &mut String) -> (bool, Option<(usize, usize)>, bool) {
+        let Some(edit) = self.last.as_mut() else { return (false, None, false) };
+        let changed = if let Some(text) = edit.text.take() && text != *query {
+            *query = text;
+            true
+        } else { false };
+        let range = edit.selection;
+        let submit = self.submit;
+        if submit { self.close(); }
+        (changed, Some(range), submit)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -58,6 +58,7 @@ stubs = {
             private final int action, key;
             public KeyEvent(int action, int key) { this.action=action; this.key=key; }
             public int getKeyCode() { return key; }
+            public int getUnicodeChar() { return key==29 ? 'a' : 0; }
             public int getAction() { return action; }
         }""",
     "android/view/inputmethod/InputMethodManager": """
@@ -150,11 +151,30 @@ stubs = {
             public void setSelection(int i) { setSelection(i,i); }
             public void setSelection(int a, int b) { selection=a; last=b; onSelectionChanged(a,b); }
             public InputConnection onCreateInputConnection(EditorInfo info) {
-                return new InputConnectionWrapper(null,false);
+                return new InputConnectionWrapper(null,false) {
+                    private int composing=-1;
+                    public boolean setComposingText(CharSequence value,int cursor) {
+                        if (composing<0) composing=selection;
+                        setText(text.substring(0,composing)+value+text.substring(last));
+                        return true;
+                    }
+                    public boolean commitText(CharSequence value,int cursor) {
+                        setComposingText(value,cursor);
+                        composing=-1;
+                        return true;
+                    }
+                    public boolean performEditorAction(int action) {
+                        return submit.run(EditText.this, action, null);
+                    }
+                };
             }
             public boolean dispatchKeyEvent(KeyEvent event) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
                     int start=selection, end=last;
+                    if (event.getUnicodeChar()!=0) {
+                        setText(text.substring(0,start)+(char)event.getUnicodeChar()+text.substring(end));
+                        return true;
+                    }
                     if (start==end) {
                         if (event.getKeyCode()==KeyEvent.KEYCODE_DEL && start>0) start=text.offsetByCodePoints(start,-1);
                         if (event.getKeyCode()==KeyEvent.KEYCODE_FORWARD_DEL && end<text.length()) end=text.offsetByCodePoints(end,1);
@@ -195,9 +215,12 @@ stubs = {
         public class JSONArray {
             private final String state;
             public JSONArray(String s) { state=s; }
-            public String getString(int i) { return i==0 ? (state.equals("other") ? "2" : "1") : ""; }
+            public String getString(int i) {
+                if (state.startsWith("s")) return i==0 ? state.split("-")[0] : "";
+                return i==0 ? (state.equals("other") ? "2" : "1") : "";
+            }
             public JSONArray getJSONArray(int i) { return this; }
-            public int getInt(int i) { return i==4 ? 15 : state.equals("clipped") ? 0 : 80; }
+            public int getInt(int i) { return i==4 ? 15 : state.endsWith("clipped") ? 0 : 80; }
             public boolean getBoolean(int i) { return state.equals("clear"); }
         }""",
     "app/aerimusic/android/KeyboardTest": r"""
@@ -287,6 +310,45 @@ stubs = {
                 assert field.submit.run(field, EditorInfo.IME_ACTION_SEARCH, null);
                 assert !field.hasFocus() && AeriActivity.events.endsWith("keyboard-closed|");
                 System.out.println("Playlist editor movement and selection simulation OK");
+                AeriActivity.events="";
+                field.place("s9");
+                InputConnection main = field.onCreateInputConnection(info);
+                assert main.setComposingText("Mu",1);
+                assert main.setComposingText("Músi",1);
+                assert AeriActivity.events.endsWith("129:4:4:Músi|");
+                int requests=field.requests, writes=field.writes;
+                field.place("s9-clipped");
+                field.place("s9");
+                assert field.requests==requests && field.writes==writes && field.hasFocus();
+                assert main.commitText("Música",1);
+                assert main.commitText(": 🎵",1);
+                assert AeriActivity.events.endsWith("129:10:10:Música: 🎵|");
+                assert main.sendKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_DEL));
+                assert main.sendKeyEvent(new KeyEvent(0,29));
+                assert main.sendKeyEvent(new KeyEvent(1,29));
+                assert field.toString().equals("Música: a");
+                assert main.performEditorAction(EditorInfo.IME_ACTION_SEARCH);
+                assert AeriActivity.events.endsWith("139:9:9:Música: a|");
+                field.place("s10");
+                assert !main.commitText("late",1) && !main.performEditorAction(3);
+                assert !main.setComposingText("late",1) && !main.deleteSurroundingText(1,0);
+                InputConnection cleared=field.onCreateInputConnection(info);
+                assert cleared.commitText("Sol",1) && cleared.commitText("\n",1);
+                assert AeriActivity.events.endsWith("1310:3:3:Sol|");
+                field.place("other");
+                assert !cleared.commitText("late",1);
+                assert AeriActivity.events.endsWith("112:0:0:|");
+                field.place("s11");
+                InputConnection enter=field.onCreateInputConnection(info);
+                assert enter.commitText("Luna",1);
+                assert enter.sendKeyEvent(new KeyEvent(0,KeyEvent.KEYCODE_ENTER));
+                String submitted=AeriActivity.events;
+                assert submitted.endsWith("1311:4:4:Luna|");
+                assert enter.sendKeyEvent(new KeyEvent(1,KeyEvent.KEYCODE_ENTER));
+                assert AeriActivity.events.equals(submitted);
+                field.close();
+                assert !enter.commitText("late",1);
+                System.out.println("Main search typing, composition, resize, clear and submission simulation OK");
                 System.out.println("Keyboard simulation OK");
             }
         }"""
